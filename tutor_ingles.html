@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+        if (localStorage.getItem("grabando") === "true") {
+            alert("⛔ Esta función está deshabilitada temporalmente porque hay una grabación en curso. Detén la grabación o espera a que finalice.");
+            window.history.back();
+        }
+    </script>
+    <title>Multimedia Online - Academia de Inglés IA con Avatar Parlante</title>
+    <meta name="description" content="Aprende y practica inglés hablado gratis con un profesor avatar parlante con IA. Transcripción en vivo, sincronización palabra por palabra y corrección escrita al instante." />
+    <meta name="author" content="Lic. Antonio Ramírez Bogantes" />
+    <link rel="icon" type="image/x-icon" href="img/principal.ico" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        html, body { height: 100vh; margin: 0; overflow: hidden; }
+        .main-wrapper { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        .main-content {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 3px 6px;
+            overflow: hidden;
+        }
+        .tool-box {
+            width: 99.4%;
+            max-width: 1760px;
+            height: 100%;
+            min-height: 0;
+            background: #ffffff;
+            border: 3px solid #0d6efd;
+            border-radius: 14px;
+            padding: 7px 12px;
+            box-shadow: 0 6px 18px rgba(13, 110, 253, 0.15);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+        .studio-layout {
+            flex: 1;
+            display: flex;
+            gap: 12px;
+            min-height: 0;
+        }
+        /* COLUMNA IZQUIERDA: AVATAR + BOTONES DE CONTROL DE CLASE */
+        .avatar-panel {
+            width: 360px;
+            min-width: 320px;
+            background: linear-gradient(180deg, #0b132b 0%, #1c2541 100%);
+            border: 2px solid #0d6efd;
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            color: #f8fafc;
+            min-height: 0;
+        }
+        .avatar-frame {
+            position: relative;
+            width: 100%;
+            max-width: 265px;
+            aspect-ratio: 1 / 1;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 2px solid rgba(56, 189, 248, 0.5);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            background: radial-gradient(circle at 50% 30%, #2563eb 0%, #0f172a 78%);
+        }
+        #avatarCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .live-badge-overlay {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #e2e8f0;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+        .avatar-controls-box {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        /* COLUMNA DERECHA: CAJAS DE TEXTO EN VIVO, CORRECCIÓN ESCRITA Y CUADERNO */
+        .boards-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            min-width: 0;
+            min-height: 0;
+        }
+        .live-board-card {
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 7px 11px;
+            text-align: left;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+        .board-label {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 3px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        /* Caja 1: Teleprompter karaoke del profesor */
+        .teleprompter-card {
+            background: #0f172a;
+            border-color: #0d6efd;
+            color: #f8fafc;
+        }
+        #karaokeEnglishBox {
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.4;
+            min-height: 26px;
+            color: #e2e8f0;
+        }
+        .k-word {
+            display: inline-block;
+            padding: 0 3px;
+            border-radius: 4px;
+            transition: background-color 0.08s, color 0.08s, transform 0.08s;
+        }
+        .k-word.active-word {
+            background: #facc15;
+            color: #0f172a;
+            transform: scale(1.06);
+        }
+        #spanishSubBox {
+            font-size: 12.5px;
+            color: #93c5fd;
+            margin-top: 2px;
+        }
+
+        /* Caja 2 y 3: Fila doble de Transcripción en Vivo + Comparador Escrito */
+        .dual-boxes-row {
+            display: grid;
+            grid-template-columns: 1fr 1.25fr;
+            gap: 8px;
+        }
+        .student-live-card {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+        #studentSpokenBox {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1e293b;
+            min-height: 38px;
+            background: #ffffff;
+            border: 1px dashed #cbd5e1;
+            border-radius: 6px;
+            padding: 5px 8px;
+        }
+        .correction-card {
+            background: #fffbeb;
+            border-color: #f59e0b;
+        }
+        .compare-line {
+            font-size: 13px;
+            line-height: 1.35;
+        }
+        .err-strike {
+            background: #fee2e2;
+            color: #b91c1c;
+            text-decoration: line-through;
+            padding: 0 4px;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+        .fix-highlight {
+            background: #dcfce7;
+            color: #15803d;
+            padding: 0 5px;
+            border-radius: 4px;
+            font-weight: 800;
+        }
+
+        /* Caja 4: Cuaderno de conversación e historial */
+        .notebook-card {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: #f8fafc;
+        }
+        #chatFeed {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px;
+        }
+        #chatFeed::-webkit-scrollbar { width: 6px; }
+        #chatFeed::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+        .msg-row {
+            padding: 6px 10px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            line-height: 1.35;
+            max-width: 90%;
+        }
+        .msg-tutor {
+            align-self: flex-start;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e293b;
+        }
+        .msg-user {
+            align-self: flex-end;
+            background: #0d6efd;
+            color: #ffffff;
+        }
+        .mic-pulse {
+            animation: pulseRed 1.1s infinite;
+        }
+        @keyframes pulseRed {
+            0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.75); }
+            70% { box-shadow: 0 0 0 11px rgba(220, 53, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <div id="navbar-placeholder"></div>
+        <script src="navbar.js"></script>
+
+        <div class="main-content">
+            <div class="tool-box">
+                <h1 class="visually-hidden">Academia de Inglés con Inteligencia Artificial y Avatar Parlante</h1>
+                <h2 class="visually-hidden">Practica conversación en inglés con transcripción en vivo, sincronización de texto y corrección escrita</h2>
+
+                <!-- BARRA SUPERIOR DE CONFIGURACIÓN -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-1 mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fw-bold text-primary" style="font-size: 1.05rem;">🎓 Estudio de Inglés IA (Conversación y Escritura)</span>
+                        <span id="tutorStatusBadge" class="badge bg-secondary-subtle text-dark border">En espera · Pulsa Iniciar Clase</span>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <!-- Selector Hombre / Mujer -->
+                        <div class="btn-group btn-group-sm" role="group" title="Elige tu profesor: Alex (voz masculina) o Sophia (voz femenina)">
+                            <input type="radio" class="btn-check" name="avatarGender" id="optMale" value="male" checked>
+                            <label class="btn btn-outline-primary fw-bold" for="optMale">👨 Prof. Alex</label>
+
+                            <input type="radio" class="btn-check" name="avatarGender" id="optFemale" value="female">
+                            <label class="btn btn-outline-primary fw-bold" for="optFemale">👩 Prof. Sophia</label>
+                        </div>
+
+                        <select id="levelSelect" class="form-select form-select-sm" style="width: auto;" title="Selecciona tu nivel actual de inglés">
+                            <option value="principiante" selected>Nivel: Principiante</option>
+                            <option value="intermedio">Nivel: Intermedio</option>
+                            <option value="avanzado">Nivel: Avanzado</option>
+                        </select>
+
+                        <select id="rateSelect" class="form-select form-select-sm" style="width: auto;" title="Velocidad de pronunciación del profesor">
+                            <option value="0.68">🐢 Muy lento (0.68x)</option>
+                            <option value="0.92" selected>🗣️ Normal (0.92x)</option>
+                            <option value="1.12">⚡ Fluido nativo (1.12x)</option>
+                        </select>
+
+                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Pega una estrofa de una canción en inglés para analizar cómo se escribe y cómo se pronuncia">
+                            🎶 Practicar Canción
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CUERPO PRINCIPAL: AVATAR IZQUIERDA + 4 CAJAS DE TEXTO DERECHA -->
+                <div class="studio-layout">
+                    <!-- COLUMNA IZQUIERDA: AVATAR + BOTONES DE CLASE -->
+                    <div class="avatar-panel">
+                        <div class="avatar-frame">
+                            <span id="avatarNameTag" class="live-badge-overlay">👨 Prof. Alex · EN-US</span>
+                            <canvas id="avatarCanvas" width="320" height="320" title="Avatar parlante sincronizado palabra por palabra con el texto"></canvas>
+                        </div>
+
+                        <!-- BOTONES PRINCIPALES ESTILO PLATAFORMA DE PAGO -->
+                        <div class="avatar-controls-box">
+                            <div class="d-grid gap-1">
+                                <button type="button" id="btnStartClass" class="btn btn-success btn-sm fw-bold py-1" title="Iniciar sesión interactiva con saludo y primera pregunta del profesor">
+                                    ▶️ Iniciar Clase Interactiva
+                                </button>
+                                <button type="button" id="btnMicTalk" class="btn btn-danger btn-sm fw-bold py-1" title="Activa tu micrófono y habla en inglés; verás tus palabras escribirse en vivo">
+                                    🎙️ Hablar en Inglés (Micrófono)
+                                </button>
+                            </div>
+
+                            <div class="d-flex gap-1">
+                                <button type="button" id="btnRepeatSlow" class="btn btn-outline-info btn-sm flex-fill py-1 fw-bold" style="font-size: 11px;" title="Volver a escuchar al profesor pronunciando despacio">
+                                    🐢 Repetir Lento
+                                </button>
+                                <button type="button" id="btnStopClass" class="btn btn-outline-light btn-sm flex-fill py-1 fw-bold" style="font-size: 11px;" title="Detener audio y pausar la clase actual">
+                                    ⏹️ Detener
+                                </button>
+                            </div>
+
+                            <div class="d-flex gap-1 pt-1 border-top border-secondary">
+                                <button type="button" class="btn btn-dark btn-sm flex-fill py-0 topic-btn" style="font-size:10.5px;" data-topic="Work and daily routine">💼 Trabajo</button>
+                                <button type="button" class="btn btn-dark btn-sm flex-fill py-0 topic-btn" style="font-size:10.5px;" data-topic="Travel and restaurant">✈️ Viajes</button>
+                                <button type="button" class="btn btn-dark btn-sm flex-fill py-0 topic-btn" style="font-size:10.5px;" data-topic="Technology and programming">💻 Tech</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COLUMNA DERECHA: CAJAS DE TEXTO EN VIVO Y CORRECCIÓN ESCRITA -->
+                    <div class="boards-column">
+                        <!-- CAJA 1: TEXTO DEL PROFESOR ILUMINADO PALABRA POR PALABRA -->
+                        <div class="live-board-card teleprompter-card">
+                            <div class="board-label text-info">
+                                <span>🔊 Lo que dice el profesor (Lectura sincronizada palabra por palabra)</span>
+                                <button type="button" id="btnReplayNormal" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size:10.5px;" title="Volver a escuchar esta frase a velocidad normal">🔊 Escuchar de nuevo</button>
+                            </div>
+                            <div id="karaokeEnglishBox">Pulsa "▶️ Iniciar Clase Interactiva" para comenzar a practicar.</div>
+                            <div id="spanishSubBox">🇪🇸 Aquí verás la traducción al español de cada frase que pronuncie tu profesor.</div>
+                        </div>
+
+                        <!-- CAJAS 2 Y 3: LO QUE DICES EN VIVO + CORRECCIÓN DE ESCRITURA -->
+                        <div class="dual-boxes-row">
+                            <!-- CAJA 2: TRANSCRIPCIÓN EN VIVO DE TU VOZ -->
+                            <div class="live-board-card student-live-card">
+                                <div class="board-label text-secondary">
+                                    <span>🎙️ Lo que dijiste / escribiste</span>
+                                    <span id="confidenceTag" class="badge bg-light text-dark border" style="font-size:10px;">Esperando voz...</span>
+                                </div>
+                                <div id="studentSpokenBox">Tus palabras en inglés aparecerán aquí mientras hablas...</div>
+                            </div>
+
+                            <!-- CAJA 3: CORRECCIÓN ESCRITA Y GRAMATICAL EN TIEMPO REAL -->
+                            <div class="live-board-card correction-card">
+                                <div class="board-label text-warning-emphasis">
+                                    <span>✍️ Corrección de Escritura y Pronunciación</span>
+                                    <button type="button" id="btnHearCorrection" class="btn btn-success btn-sm py-0 px-2 d-none" style="font-size:10.5px;" title="Escuchar cómo suena la frase escrita correctamente">🔊 Oír forma correcta</button>
+                                </div>
+                                <div id="writtenCorrectionBox" class="compare-line text-muted">
+                                    Aquí verás comparada tu frase contra la forma correcta de escribirla y decirla en inglés.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CAJA 4: CUADERNO DE LA LECCIÓN + ENTRADA DE TEXTO MANUAL -->
+                        <div class="live-board-card notebook-card">
+                            <div class="board-label text-primary">
+                                <span>📓 Cuaderno de la Clase (Historial de práctica)</span>
+                                <button type="button" id="btnClearNotebook" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:10px;" title="Limpiar el historial de esta sesión">🧹 Limpiar cuaderno</button>
+                            </div>
+
+                            <div id="chatFeed"></div>
+
+                            <!-- Barra de escritura manual / preguntas en español -->
+                            <div class="d-flex gap-2 align-items-center mt-2 pt-1 border-top">
+                                <input type="text" id="userTextInput" class="form-control form-control-sm" placeholder="Escribe una oración en inglés para revisarla, o pregunta en español (ej: ¿Cómo se dice 'tengo que trabajar hoy'?)..." title="Escribe aquí en inglés o español y pulsa Enviar">
+                                <button type="button" id="btnSendText" class="btn btn-primary btn-sm fw-bold px-3" title="Enviar texto al profesor para revisión">
+                                    Revisar y Enviar ➤
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="footer-placeholder"></div>
+        <script src="footer.js"></script>
+    </div>
+
+    <!-- Modal para Practicar Inglés con Letras de Canciones -->
+    <div class="modal fade" id="songPracticeModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-warning border-2">
+                <div class="modal-header bg-warning text-dark py-2">
+                    <h6 class="modal-title fw-bold">🎶 Practicar Escritura y Pronunciación con una Canción</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body text-start small">
+                    <p class="mb-2 text-muted">Pega una estrofa en inglés. El profesor la pondrá en la caja sincronizada palabra por palabra y te explicará cómo pronunciarla:</p>
+                    <textarea id="songLyricsInput" class="form-control" rows="4" placeholder="Ejemplo:
+I want to break free from your lies
+You're so self satisfied I don't need you..."></textarea>
+                </div>
+                <div class="modal-footer py-1">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="btnAnalyzeSong" class="btn btn-primary btn-sm fw-bold">🗣️ Cargar en Pantalla y Escuchar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    (() => {
+        'use strict';
+
+        const WORKER_BASE_URL = "https://generador-ia.agregandovaloralmundo-arb.workers.dev";
+
+        const avatarCanvas = document.getElementById('avatarCanvas');
+        const ctx = avatarCanvas.getContext('2d');
+        const optMale = document.getElementById('optMale');
+        const optFemale = document.getElementById('optFemale');
+        const avatarNameTag = document.getElementById('avatarNameTag');
+        const levelSelect = document.getElementById('levelSelect');
+        const rateSelect = document.getElementById('rateSelect');
+        const tutorStatusBadge = document.getElementById('tutorStatusBadge');
+
+        const btnStartClass = document.getElementById('btnStartClass');
+        const btnMicTalk = document.getElementById('btnMicTalk');
+        const btnRepeatSlow = document.getElementById('btnRepeatSlow');
+        const btnStopClass = document.getElementById('btnStopClass');
+        const btnReplayNormal = document.getElementById('btnReplayNormal');
+
+        const karaokeEnglishBox = document.getElementById('karaokeEnglishBox');
+        const spanishSubBox = document.getElementById('spanishSubBox');
+        const studentSpokenBox = document.getElementById('studentSpokenBox');
+        const confidenceTag = document.getElementById('confidenceTag');
+        const writtenCorrectionBox = document.getElementById('writtenCorrectionBox');
+        const btnHearCorrection = document.getElementById('btnHearCorrection');
+
+        const chatFeed = document.getElementById('chatFeed');
+        const btnClearNotebook = document.getElementById('btnClearNotebook');
+        const userTextInput = document.getElementById('userTextInput');
+        const btnSendText = document.getElementById('btnSendText');
+
+        const btnSongMode = document.getElementById('btnSongMode');
+        const songPracticeModal = new bootstrap.Modal(document.getElementById('songPracticeModal'));
+        const songLyricsInput = document.getElementById('songLyricsInput');
+        const btnAnalyzeSong = document.getElementById('btnAnalyzeSong');
+
+        let currentGender = 'male';
+        let isSpeaking = false;
+        let mouthOpenness = 0;
+        let mouthWidthFactor = 1;
+        let targetOpenness = 0;
+        let targetWidth = 1;
+        let blinkAmount = 0;
+
+        let lastEnglishReply = "Hello! Welcome to your English class. Tell me, what is your name and what do you do?";
+        let lastSpanishReply = "¡Hola! Bienvenido a tu clase de inglés. Dime, ¿cómo te llamas y a qué te dedicas?";
+        let lastCorrectedSentence = "";
+        let conversationHistory = [];
+        let voicesList = [];
+
+        /* ============================================================
+           1. AVATAR ANIMADO EN CANVAS (HOMBRE / MUJER CON SINCRONIZACIÓN LABIAL)
+           ============================================================ */
+        function dibujarAvatar(ts) {
+            const w = avatarCanvas.width;
+            const h = avatarCanvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            mouthOpenness += (targetOpenness - mouthOpenness) * 0.34;
+            mouthWidthFactor += (targetWidth - mouthWidthFactor) * 0.30;
+
+            const cycle = (ts % 3600);
+            blinkAmount = (cycle > 3420) ? Math.sin(((cycle - 3420) / 180) * Math.PI) : 0;
+
+            const headBob = isSpeaking ? Math.sin(ts * 0.013) * 2.5 : Math.sin(ts * 0.002) * 1;
+            const cx = w / 2;
+            const cy = h / 2 + 8 + headBob;
+
+            ctx.save();
+
+            if (isSpeaking) {
+                ctx.beginPath();
+                ctx.arc(cx, cy - 10, 124 + mouthOpenness * 7, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+                ctx.fill();
+            }
+
+            // Cabello largo si es mujer
+            if (currentGender === 'female') {
+                ctx.fillStyle = '#3b1d14';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy + 14, 88, 110, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Cuello y vestimenta
+            ctx.fillStyle = currentGender === 'male' ? '#d99b72' : '#e5ad89';
+            ctx.fillRect(cx - 24, cy + 58, 48, 42);
+
+            ctx.fillStyle = currentGender === 'male' ? '#1e3a8a' : '#0f766e';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + 132, 110, 56, 0, Math.PI, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(cx - 26, cy + 84);
+            ctx.lineTo(cx, cy + 114);
+            ctx.lineTo(cx + 26, cy + 84);
+            ctx.closePath();
+            ctx.fill();
+
+            // Rostro
+            ctx.fillStyle = currentGender === 'male' ? '#e6ab82' : '#f1be9c';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy - 6, 66, 82, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Orejas
+            ctx.beginPath();
+            ctx.ellipse(cx - 67, cy - 4, 9, 16, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx + 67, cy - 4, 9, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cabello frontal
+            ctx.fillStyle = currentGender === 'male' ? '#1e293b' : '#4a2518';
+            ctx.beginPath();
+            if (currentGender === 'male') {
+                ctx.arc(cx, cy - 28, 68, Math.PI * 1.02, Math.PI * 1.98);
+                ctx.quadraticCurveTo(cx + 55, cy - 64, cx, cy - 58);
+                ctx.quadraticCurveTo(cx - 55, cy - 64, cx - 68, cy - 26);
+            } else {
+                ctx.arc(cx, cy - 24, 70, Math.PI * 0.95, Math.PI * 2.05);
+                ctx.quadraticCurveTo(cx + 20, cy - 42, cx - 68, cy - 12);
+            }
+            ctx.fill();
+
+            // Cejas
+            const browLift = isSpeaking ? mouthOpenness * 3.5 : 0;
+            ctx.strokeStyle = currentGender === 'male' ? '#1e293b' : '#3b1d14';
+            ctx.lineWidth = currentGender === 'male' ? 4.5 : 3.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx - 42, cy - 30 - browLift);
+            ctx.quadraticCurveTo(cx - 27, cy - 35 - browLift, cx - 13, cy - 29 - browLift);
+            ctx.moveTo(cx + 13, cy - 29 - browLift);
+            ctx.quadraticCurveTo(cx + 27, cy - 35 - browLift, cx + 42, cy - 30 - browLift);
+            ctx.stroke();
+
+            // Ojos
+            [-27, 27].forEach(offsetX => {
+                const ex = cx + offsetX;
+                const ey = cy - 14;
+                const eyeH = Math.max(1.5, 10 * (1 - blinkAmount));
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.ellipse(ex, ey, 13, eyeH, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (blinkAmount < 0.75) {
+                    ctx.fillStyle = currentGender === 'male' ? '#1e3a8a' : '#065f46';
+                    ctx.beginPath();
+                    ctx.arc(ex, ey, 5.5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(ex, ey, 2.8, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(ex - 2, ey - 2, 1.4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            // Nariz
+            ctx.strokeStyle = 'rgba(120, 68, 42, 0.45)';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 8);
+            ctx.lineTo(cx - 4, cy + 12);
+            ctx.lineTo(cx + 4, cy + 14);
+            ctx.stroke();
+
+            // Boca sincronizada
+            const my = cy + 34;
+            const mw = 21 * mouthWidthFactor;
+            const mh = Math.max(2.5, mouthOpenness * 17);
+
+            if (mouthOpenness < 0.08) {
+                ctx.strokeStyle = currentGender === 'male' ? '#9a3412' : '#be123c';
+                ctx.lineWidth = 3.2;
+                ctx.beginPath();
+                ctx.moveTo(cx - 19, my - 1);
+                ctx.quadraticCurveTo(cx, my + 6, cx + 19, my - 1);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#7f1d1d';
+                ctx.beginPath();
+                ctx.ellipse(cx, my + 2, mw, mh, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (mh > 6) {
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.beginPath();
+                    ctx.ellipse(cx, my - mh * 0.42, mw * 0.72, mh * 0.28, 0, 0, Math.PI);
+                    ctx.fill();
+                }
+
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath();
+                ctx.ellipse(cx, my + mh * 0.48, mw * 0.55, mh * 0.32, 0, Math.PI, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = currentGender === 'male' ? '#9a3412' : '#be123c';
+                ctx.lineWidth = currentGender === 'male' ? 2.5 : 3.2;
+                ctx.beginPath();
+                ctx.ellipse(cx, my + 2, mw, mh, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+            requestAnimationFrame(dibujarAvatar);
+        }
+        requestAnimationFrame(dibujarAvatar);
+
+        /* ============================================================
+           2. CAJA KARAOKE PALABRA POR PALABRA + VOZ NEURONAL EN-US
+           ============================================================ */
+        function cargarVoces() {
+            voicesList = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        }
+        cargarVoces();
+        if (window.speechSynthesis) {
+            window.speechSynthesis.onvoiceschanged = cargarVoces;
+        }
+
+        function seleccionarVozIngles(genero) {
+            if (!voicesList.length) cargarVoces();
+            const enVoices = voicesList.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+            if (!enVoices.length) return null;
+
+            const preferidasMujer = ['aria', 'jenny', 'samantha', 'zira', 'victoria', 'female', 'google us english'];
+            const preferidasHombre = ['andrew', 'guy', 'david', 'mark', 'daniel', 'alex', 'male'];
+            const lista = genero === 'female' ? preferidasMujer : preferidasHombre;
+
+            for (const kw of lista) {
+                const match = enVoices.find(v => v.name.toLowerCase().includes(kw));
+                if (match) return match;
+            }
+            return enVoices[0];
+        }
+
+        function prepararCajaKaraoke(textoIngles, textoEspanol) {
+            karaokeEnglishBox.innerHTML = '';
+            const tokens = textoIngles.split(/(\s+)/);
+            let charPos = 0;
+            tokens.forEach(tok => {
+                if (/^\s+$/.test(tok)) {
+                    karaokeEnglishBox.appendChild(document.createTextNode(tok));
+                } else if (tok.length > 0) {
+                    const span = document.createElement('span');
+                    span.className = 'k-word';
+                    span.textContent = tok;
+                    span.dataset.start = String(charPos);
+                    span.dataset.end = String(charPos + tok.length);
+                    karaokeEnglishBox.appendChild(span);
+                }
+                charPos += tok.length;
+            });
+            spanishSubBox.textContent = textoEspanol ? `🇪🇸 ${textoEspanol}` : '';
+        }
+
+        function iluminarPalabraEnIndice(charIndex) {
+            const spans = karaokeEnglishBox.querySelectorAll('.k-word');
+            spans.forEach(sp => {
+                const s = parseInt(sp.dataset.start, 10);
+                const e = parseInt(sp.dataset.end, 10);
+                if (charIndex >= s - 1 && charIndex <= e) {
+                    sp.classList.add('active-word');
+                } else {
+                    sp.classList.remove('active-word');
+                }
+            });
+        }
+
+        function calcularVisemaPorPalabra(palabra) {
+            const p = (palabra || '').toLowerCase();
+            if (/[ou]/.test(p)) return { open: 0.78, width: 0.72 };
+            if (/[ae]/.test(p)) return { open: 0.92, width: 1.12 };
+            if (/[i]/.test(p))  return { open: 0.48, width: 1.25 };
+            if (/^[mbp]/.test(p)) return { open: 0.12, width: 0.95 };
+            return { open: 0.62, width: 1.0 };
+        }
+
+        function hablarConAvatar(textoIngles, textoEspanol, velocidadForzada = null) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+
+            lastEnglishReply = textoIngles;
+            lastSpanishReply = textoEspanol || '';
+            prepararCajaKaraoke(textoIngles, textoEspanol);
+
+            const utter = new SpeechSynthesisUtterance(textoIngles);
+            utter.lang = 'en-US';
+            utter.rate = velocidadForzada || parseFloat(rateSelect.value) || 0.92;
+            utter.pitch = currentGender === 'female' ? 1.08 : 0.96;
+
+            const voz = seleccionarVozIngles(currentGender);
+            if (voz) utter.voice = voz;
+
+            let fallbackPulse = null;
+            let wordStepIdx = 0;
+            const spans = Array.from(karaokeEnglishBox.querySelectorAll('.k-word'));
+
+            utter.onstart = () => {
+                isSpeaking = true;
+                tutorStatusBadge.className = 'badge bg-primary';
+                tutorStatusBadge.textContent = '🗣️ Profesor hablando...';
+                targetOpenness = 0.65;
+
+                fallbackPulse = setInterval(() => {
+                    if (!isSpeaking) return;
+                    targetOpenness = 0.25 + Math.random() * 0.65;
+                    targetWidth = 0.82 + Math.random() * 0.35;
+                }, 135);
+            };
+
+            utter.onboundary = (ev) => {
+                if (ev.name === 'word') {
+                    iluminarPalabraEnIndice(ev.charIndex);
+                    const sub = textoIngles.slice(ev.charIndex, ev.charIndex + (ev.charLength || 4));
+                    const vis = calcularVisemaPorPalabra(sub);
+                    targetOpenness = vis.open;
+                    targetWidth = vis.width;
+                    setTimeout(() => { if (isSpeaking) targetOpenness = 0.15; }, 110);
+                }
+            };
+
+            const finalizar = () => {
+                isSpeaking = false;
+                targetOpenness = 0;
+                targetWidth = 1;
+                if (fallbackPulse) clearInterval(fallbackPulse);
+                spans.forEach(sp => sp.classList.remove('active-word'));
+                tutorStatusBadge.className = 'badge bg-success-subtle text-success border border-success-subtle';
+                tutorStatusBadge.textContent = 'Tu turno · Pulsa 🎙️ Hablar';
+            };
+
+            utter.onend = finalizar;
+            utter.onerror = finalizar;
+            window.speechSynthesis.speak(utter);
+        }
+
+        /* ============================================================
+           3. BOTONES DE CONTROL DEL AVATAR (INICIAR, DETENER, REPETIR)
+           ============================================================ */
+        function actualizarGeneroAvatar(saludar = true) {
+            currentGender = optFemale.checked ? 'female' : 'male';
+            avatarNameTag.textContent = currentGender === 'female'
+                ? '👩 Prof. Sophia · EN-US'
+                : '👨 Prof. Alex · EN-US';
+            if (saludar) {
+                const en = currentGender === 'female'
+                    ? "Hi! I am Sophia, your English teacher. Press the microphone button and tell me how you are today."
+                    : "Hello! I am Alex, your English teacher. Press the microphone button and tell me how you are today.";
+                const es = currentGender === 'female'
+                    ? "¡Hola! Soy Sophia, tu profesora de inglés. Presiona el botón del micrófono y dime cómo estás hoy."
+                    : "¡Hola! Soy Alex, tu profesor de inglés. Presiona el botón del micrófono y dime cómo estás hoy.";
+                agregarAlCuaderno('tutor', en, es);
+                hablarConAvatar(en, es);
+            }
+        }
+        optMale.addEventListener('change', () => actualizarGeneroAvatar(true));
+        optFemale.addEventListener('change', () => actualizarGeneroAvatar(true));
+
+        btnStartClass.addEventListener('click', () => {
+            actualizarGeneroAvatar(true);
+        });
+
+        btnRepeatSlow.addEventListener('click', () => {
+            hablarConAvatar(lastEnglishReply, lastSpanishReply, 0.65);
+        });
+
+        btnReplayNormal.addEventListener('click', () => {
+            hablarConAvatar(lastEnglishReply, lastSpanishReply);
+        });
+
+        btnStopClass.addEventListener('click', () => {
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            if (recognition && listeningNow) recognition.stop();
+            isSpeaking = false;
+            targetOpenness = 0;
+            tutorStatusBadge.className = 'badge bg-secondary-subtle text-dark border';
+            tutorStatusBadge.textContent = 'Clase pausada';
+        });
+
+        btnHearCorrection.addEventListener('click', () => {
+            if (lastCorrectedSentence) {
+                hablarConAvatar(lastCorrectedSentence, 'Forma correcta de escribirlo y pronunciarlo.', 0.85);
+            }
+        });
+
+        /* ============================================================
+           4. RECONOCIMIENTO DE VOZ EN VIVO (TRANSCRIPCIÓN INSTANTÁNEA)
+           ============================================================ */
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let listeningNow = false;
+
+        if (SpeechRec) {
+            recognition = new SpeechRec();
+            recognition.lang = 'en-US';
+            recognition.interimResults = true; // Escribe en la caja mientras el usuario habla
+            recognition.maxAlternatives = 3;
+
+            recognition.onstart = () => {
+                listeningNow = true;
+                if (window.speechSynthesis) window.speechSynthesis.cancel();
+                btnMicTalk.classList.add('mic-pulse');
+                btnMicTalk.innerHTML = '⏹️ Escuchando... (Habla)';
+                tutorStatusBadge.className = 'badge bg-danger';
+                tutorStatusBadge.textContent = '🎙️ Escuchando tu inglés...';
+                studentSpokenBox.innerHTML = '<span class="text-primary">🎙️ Escuchando...</span>';
+            };
+
+            recognition.onresult = (event) => {
+                let interimText = '';
+                let finalText = '';
+                let confianza = 90;
+                let alternativas = [];
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalText += transcript;
+                        confianza = Math.round((event.results[i][0].confidence || 0.88) * 100);
+                        alternativas = Array.from(event.results[i]).map(r => r.transcript);
+                    } else {
+                        interimText += transcript;
+                    }
+                }
+
+                if (interimText) {
+                    studentSpokenBox.innerHTML = `<span class="text-muted">${interimText}</span>`;
+                }
+                if (finalText) {
+                    studentSpokenBox.textContent = finalText;
+                    confidenceTag.textContent = `Claridad: ${confianza}%`;
+                    procesarEntradaAlumno(finalText, true, confianza, alternativas);
+                }
+            };
+
+            recognition.onerror = (e) => {
+                listeningNow = false;
+                btnMicTalk.classList.remove('mic-pulse');
+                btnMicTalk.innerHTML = '🎙️ Hablar en Inglés (Micrófono)';
+                if (e.error === 'not-allowed') {
+                    Swal.fire('Permiso requerido', 'Autoriza el micrófono en Chrome o Edge para hablar con el profesor.', 'warning');
+                }
+            };
+
+            recognition.onend = () => {
+                listeningNow = false;
+                btnMicTalk.classList.remove('mic-pulse');
+                btnMicTalk.innerHTML = '🎙️ Hablar en Inglés (Micrófono)';
+            };
+        }
+
+        btnMicTalk.addEventListener('click', () => {
+            if (!recognition) {
+                Swal.fire('Navegador compatible', 'Usa Google Chrome o Microsoft Edge para hablar por micrófono.', 'info');
+                return;
+            }
+            if (listeningNow) recognition.stop();
+            else recognition.start();
+        });
+
+        /* ============================================================
+           5. COMPARADOR ESCRITO Y EVALUACIÓN DEL PROFESOR
+           ============================================================ */
+        function mostrarComparacionEscrita(fraseUsuario, fraseCorrecta, explicacionEs, esPerfecta) {
+            btnHearCorrection.classList.add('d-none');
+            lastCorrectedSentence = fraseCorrecta || '';
+
+            if (esPerfecta) {
+                writtenCorrectionBox.innerHTML = `
+                    <div><span class="fix-highlight">✅ ¡Excelente escritura y pronunciación!</span></div>
+                    <div class="mt-1 text-dark">Así se escribe correctamente: <b>"${fraseUsuario}"</b></div>
+                `;
+                return;
+            }
+
+            if (fraseCorrecta) {
+                btnHearCorrection.classList.remove('d-none');
+            }
+            writtenCorrectionBox.innerHTML = `
+                <div>❌ <b>Dijiste:</b> <span class="err-strike">${fraseUsuario}</span></div>
+                <div class="mt-1">✅ <b>Se escribe así:</b> <span class="fix-highlight">${fraseCorrecta}</span></div>
+                <div class="mt-1 text-dark" style="font-size:11.5px;">💡 ${explicacionEs}</div>
+            `;
+        }
+
+        function agregarAlCuaderno(rol, textoEn, textoEs = '') {
+            const div = document.createElement('div');
+            div.className = `msg-row ${rol === 'user' ? 'msg-user' : 'msg-tutor'}`;
+            if (rol === 'user') {
+                div.innerHTML = `<b>🧑 Tú:</b> ${textoEn}`;
+            } else {
+                const prof = currentGender === 'female' ? '👩 Prof. Sophia' : '👨 Prof. Alex';
+                div.innerHTML = `
+                    <div class="d-flex justify-content-between">
+                        <b class="text-primary">${prof}:</b>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none btn-mini-play" style="font-size:11px;">🔊 Oír</button>
+                    </div>
+                    <div class="fw-semibold">${textoEn}</div>
+                    ${textoEs ? `<div class="text-muted" style="font-size:11px;">🇪🇸 ${textoEs}</div>` : ''}
+                `;
+                div.querySelector('.btn-mini-play').addEventListener('click', () => {
+                    hablarConAvatar(textoEn, textoEs);
+                });
+            }
+            chatFeed.appendChild(div);
+            chatFeed.scrollTop = chatFeed.scrollHeight;
+        }
+
+        function evaluarGramaticaYEscrituraLocal(frase, confianza) {
+            const raw = frase.trim();
+            const low = raw.toLowerCase();
+
+            // 1. Edad con "have" en lugar de "am"
+            const mAge = low.match(/\bi have (\d+) years?( old)?\b/);
+            if (mAge) {
+                const corr = `I am ${mAge[1]} years old.`;
+                return {
+                    perfect: false,
+                    corrected: corr,
+                    explain: "En inglés se usa el verbo 'to be' (I am) para la edad, nunca 'I have'.",
+                    replyEn: `Nice! Just a small writing correction: say "${corr}" instead of "I have". Tell me more about your family.`,
+                    replyEs: `¡Bien! Solo una pequeña corrección escrita: di "${corr}" en lugar de "I have". Cuéntame más de tu familia.`
+                };
+            }
+
+            // 2. "Yesterday I go..."
+            if (/\byesterday i go\b/.test(low)) {
+                const corr = raw.replace(/yesterday i go/i, "Yesterday I went");
+                return {
+                    perfect: false,
+                    corrected: corr,
+                    explain: "Al hablar en pasado ('yesterday'), el verbo 'go' cambia a 'went'.",
+                    replyEn: `Good effort! Because you said "yesterday", write and say "${corr}". Where did you go?`,
+                    replyEs: `¡Buen esfuerzo! Como dijiste "yesterday", escribe y di "${corr}". ¿A dónde fuiste?`
+                };
+            }
+
+            // 3. "I am agree"
+            if (/\bi am agree\b/.test(low)) {
+                const corr = raw.replace(/i am agree/i, "I agree");
+                return {
+                    perfect: false,
+                    corrected: corr,
+                    explain: "En inglés 'agree' ya es un verbo; no lleva 'am' antes.",
+                    replyEn: `Almost perfect! Write "${corr}" without "am". What else do you think?`,
+                    replyEs: `¡Casi perfecto! Escribe "${corr}" sin "am". ¿Qué más opinas?`
+                };
+            }
+
+            // 4. "I want learn" -> "I want to learn"
+            if (/\bi want ([a-z]+)\b/.test(low) && !/\bi want (to|a|an|the|my|some|it|this|that)\b/.test(low)) {
+                const corr = raw.replace(/\bi want ([a-z]+)\b/i, "I want to $1");
+                return {
+                    perfect: false,
+                    corrected: corr,
+                    explain: "Después de 'want' + otro verbo, siempre debes colocar 'to'.",
+                    replyEn: `Good sentence! Remember to add "to": "${corr}". Why do you want to do that?`,
+                    replyEs: `¡Buena oración! Recuerda agregar "to": "${corr}". ¿Por qué quieres hacer eso?`
+                };
+            }
+
+            // 5. Baja claridad fonética del micrófono
+            if (confianza && confianza < 68) {
+                return {
+                    perfect: false,
+                    corrected: raw,
+                    explain: `Claridad detectada: ${confianza}%. Vocaliza cada palabra un poco más despacio.`,
+                    replyEn: `I heard "${raw}". Let's practice it slowly so your pronunciation becomes crystal clear. Repeat after me: ${raw}`,
+                    replyEs: `Escuché "${raw}". Practiquémoslo despacio para que tu pronunciación sea muy clara. Repite después de mí.`
+                };
+            }
+
+            return null;
+        }
+
+        async function procesarEntradaAlumno(texto, fuePorVoz = false, confianza = 95, alternativas = []) {
+            const limpio = texto.trim();
+            if (!limpio) return;
+
+            studentSpokenBox.textContent = limpio;
+            if (!fuePorVoz) confidenceTag.textContent = 'Texto escrito';
+            agregarAlCuaderno('user', limpio);
+            userTextInput.value = '';
+
+            tutorStatusBadge.className = 'badge bg-info text-dark';
+            tutorStatusBadge.textContent = '✍️ Revisando gramática...';
+
+            conversationHistory.push({ role: 'user', content: limpio });
+            if (conversationHistory.length > 8) conversationHistory = conversationHistory.slice(-8);
+
+            // 1. Consulta al Worker de Cloudflare si tiene ruta /tutor configurada
+            try {
+                const resp = await fetch(`${WORKER_BASE_URL}/tutor`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: limpio,
+                        level: levelSelect.value,
+                        gender: currentGender,
+                        spoken: fuePorVoz,
+                        confidence: confianza,
+                        alternatives: alternativas,
+                        history: conversationHistory
+                    })
+                });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (data && data.reply_en) {
+                        conversationHistory.push({ role: 'assistant', content: data.reply_en });
+                        mostrarComparacionEscrita(
+                            limpio,
+                            data.corrected_en || limpio,
+                            data.correction_es || '',
+                            !data.correction_es
+                        );
+                        agregarAlCuaderno('tutor', data.reply_en, data.reply_es || '');
+                        hablarConAvatar(data.reply_en, data.reply_es || '');
+                        return;
+                    }
+                }
+            } catch {}
+
+            // 2. Evaluación local inmediata
+            const fix = evaluarGramaticaYEscrituraLocal(limpio, confianza);
+            if (fix) {
+                mostrarComparacionEscrita(limpio, fix.corrected, fix.explain, false);
+                agregarAlCuaderno('tutor', fix.replyEn, fix.replyEs);
+                hablarConAvatar(fix.replyEn, fix.replyEs);
+                return;
+            }
+
+            const capitalizada = limpio.charAt(0).toUpperCase() + limpio.slice(1) + (/[.?!]$/.test(limpio) ? '' : '.');
+            mostrarComparacionEscrita(limpio, capitalizada, '', true);
+
+            const continuaciones = [
+                {
+                    en: `Well done! "${capitalizada}" is written and pronounced correctly. What do you like to do in your free time?`,
+                    es: `¡Bien hecho! "${capitalizada}" está bien escrito y pronunciado. ¿Qué te gusta hacer en tu tiempo libre?`
+                },
+                {
+                    en: `Great job! Your English is clear. Could you tell me what you did yesterday?`,
+                    es: `¡Gran trabajo! Tu inglés es claro. ¿Podrías decirme qué hiciste ayer?`
+                },
+                {
+                    en: `Excellent! Keep going like that. What are your goals for this year?`,
+                    es: `¡Excelente! Sigue así. ¿Cuáles son tus metas para este año?`
+                }
+            ];
+            const nextTurn = continuaciones[conversationHistory.length % continuaciones.length];
+            agregarAlCuaderno('tutor', nextTurn.en, nextTurn.es);
+            hablarConAvatar(nextTurn.en, nextTurn.es);
+        }
+
+        btnSendText.addEventListener('click', () => procesarEntradaAlumno(userTextInput.value, false, 100));
+        userTextInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') procesarEntradaAlumno(userTextInput.value, false, 100);
+        });
+
+        btnClearNotebook.addEventListener('click', () => {
+            chatFeed.innerHTML = '';
+            studentSpokenBox.textContent = 'Tus palabras en inglés aparecerán aquí mientras hablas...';
+            writtenCorrectionBox.textContent = 'Aquí verás comparada tu frase contra la forma correcta de escribirla y decirla en inglés.';
+            btnHearCorrection.classList.add('d-none');
+        });
+
+        document.querySelectorAll('.topic-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const topic = btn.dataset.topic;
+                const qEn = `Let's practice talking about ${topic}. Tell me one sentence about your experience.`;
+                const qEs = `Practiquemos hablando sobre ${topic}. Dime una oración sobre tu experiencia.`;
+                agregarAlCuaderno('tutor', qEn, qEs);
+                hablarConAvatar(qEn, qEs);
+            });
+        });
+
+        // Modal de letras de canciones
+        btnSongMode.addEventListener('click', () => songPracticeModal.show());
+        btnAnalyzeSong.addEventListener('click', () => {
+            const letra = songLyricsInput.value.trim();
+            if (!letra) return;
+            songPracticeModal.hide();
+            const primeraLinea = letra.split('\n').map(l => l.trim()).filter(Boolean)[0] || letra;
+            studentSpokenBox.textContent = `🎶 Letra cargada: ${primeraLinea}`;
+            mostrarComparacionEscrita(
+                primeraLinea,
+                primeraLinea,
+                'Observa cada palabra iluminándose arriba mientras el profesor la lee despacio.',
+                false
+            );
+            const es = `Escucha cómo se pronuncia esta línea de la canción y luego presiona Hablar en Inglés para repetirla.`;
+            agregarAlCuaderno('tutor', primeraLinea, es);
+            hablarConAvatar(primeraLinea, es, 0.78);
+        });
+    })();
+    </script>
+</body>
+</html>
