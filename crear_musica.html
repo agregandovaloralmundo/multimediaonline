@@ -10,7 +10,7 @@
         }
     </script>
     <title>Multimedia Online - Estudio de Creación Musical IA (Libre de Copyright)</title>
-    <meta name="description" content="Crea canciones originales de 1 a 4 minutos, letras, melodías con coro vocal y pistas musicales con IA gratis y 100% libres de derechos de autor." />
+    <meta name="description" content="Crea canciones originales de 1 a 4 minutos, letras, melodías y pistas musicales con IA gratis y 100% libres de derechos de autor." />
     <meta name="author" content="Lic. Antonio Ramírez Bogantes" />
     <link rel="icon" type="image/x-icon" href="img/principal.ico" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -129,7 +129,7 @@
         <div class="main-content">
             <div class="tool-box">
                 <h1 class="visually-hidden">Estudio de Creación Musical con Inteligencia Artificial Gratis</h1>
-                <h2 class="visually-hidden">Genera canciones originales con melodía vocal, batería, acordes y letra sin derechos de autor</h2>
+                <h2 class="visually-hidden">Genera canciones originales con voz, batería, acordes y letra sin derechos de autor</h2>
 
                 <!-- ENCABEZADO -->
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-1 mb-2">
@@ -140,6 +140,9 @@
                     <div class="d-flex align-items-center gap-2">
                         <span id="timerDisplay" class="badge bg-dark text-warning font-monospace">00:00 / 03:00</span>
                         <span id="studioStatus" class="badge bg-secondary-subtle text-dark border">Listo para componer</span>
+                        <button type="button" id="btnClearStudioTop" class="btn btn-outline-danger btn-sm fw-bold" title="Detiene todo, reinicia el reloj y limpia los campos para una nueva canción">
+                            🧹 Limpiar / Nuevo
+                        </button>
                         <button type="button" id="btnSendToVideoEditor" class="btn btn-outline-primary btn-sm fw-bold">
                             🎬 Usar en Editor de Videos
                         </button>
@@ -210,9 +213,9 @@
                                 <div class="col-5">
                                     <label class="form-label fw-bold small mb-1">🎤 Modo de Voz</label>
                                     <select id="singerGenderSelect" class="form-select form-select-sm">
-                                        <option value="choir_synth" selected>🎶 Coro Vocal Melódico (Entonado)</option>
-                                        <option value="female">👩 Dama (Voz Neuronal)</option>
-                                        <option value="male">👨 Caballero (Voz Neuronal)</option>
+                                        <option value="male" selected>👨 Caballero (Lee Letra)</option>
+                                        <option value="female">👩 Dama (Lee Letra)</option>
+                                        <option value="choir_synth">🎶 Coro Melódico (Sin letra)</option>
                                         <option value="instrumental">🎹 Solo Instrumental</option>
                                     </select>
                                 </div>
@@ -229,7 +232,7 @@
                             <!-- Mezclador rápido -->
                             <div class="bg-white border rounded p-2">
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <label class="small fw-bold text-secondary mb-0">🥁 Potencia de Batería, Bajo y Coro:</label>
+                                    <label class="small fw-bold text-secondary mb-0">🥁 Potencia de Batería y Bajo:</label>
                                     <span id="drumVolLabel" class="badge bg-success-subtle text-success">95%</span>
                                 </div>
                                 <input type="range" id="drumVolumeRange" class="form-range" min="40" max="130" value="95">
@@ -242,11 +245,14 @@
                                 ✨ Componer Canción Original con IA
                             </button>
                             <div class="d-flex gap-1">
+                                <button type="button" id="btnClearStudioLeft" class="btn btn-outline-danger btn-sm fw-bold" style="font-size: 11px;">
+                                    🧹 Limpiar
+                                </button>
                                 <button type="button" id="btnRandomHitIdea" class="btn btn-outline-secondary btn-sm flex-fill" style="font-size: 11px;">
                                     🎲 Idea Aleatoria
                                 </button>
-                                <button type="button" id="btnExportToVocalAI" class="btn btn-outline-primary btn-sm flex-fill fw-bold" style="font-size: 11px;" title="Copia tu letra y estilo y abre un generador abierto con voz humana de estudio">
-                                    🎙️ Cantar con IA Externa (Gratis)
+                                <button type="button" id="btnExportToVocalAI" class="btn btn-outline-primary btn-sm flex-fill fw-bold" style="font-size: 11px;" title="Copia tu letra y estilo y abre un estudio externo gratuito con voz humana real">
+                                    🎙️ Cantar con Voz Humana (IA)
                                 </button>
                             </div>
                         </div>
@@ -257,10 +263,10 @@
                         <div class="visualizer-stage">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                                 <div>
-                                    <span class="badge bg-success me-1" id="songGenreBadge">BALADA / NAVIDEÑA · 104 BPM</span>
+                                    <span class="badge bg-success me-1" id="songGenreBadge">BALADA / NAVIDEÑA · 104 BPM · 3 MIN</span>
                                     <strong id="songTitleDisplay" style="font-size: 15px;">"Noche de Luces y Hogar"</strong>
                                     <div id="chordProgressionDisplay" class="text-info" style="font-size: 11.5px;">
-                                        Progresión: F – G – Em – Am · Coro Vocal Entonado + Batería + Melodía (3:00 min)
+                                        Progresión: F – G – Em – Am · Batería + Melodía + Voz (3:00 min)
                                     </div>
                                 </div>
 
@@ -275,7 +281,7 @@
                                         ⏹️ Detener
                                     </button>
                                     <button type="button" id="btnDownloadWav" class="btn btn-warning btn-sm fw-bold text-dark">
-                                        ⬇️ Descargar Audio (.WAV)
+                                        ⬇️ Descargar Pista (.WAV)
                                     </button>
                                 </div>
                             </div>
@@ -285,12 +291,12 @@
 
                         <div class="lyrics-box-card">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="fw-bold text-primary small">📝 Letra Original y Estructura Musical (Puedes editar cualquier verso o copiarla para estudio vocal)</span>
+                                <span class="fw-bold text-primary small">📝 Letra Original y Estructura Musical (Puedes editar cualquier verso)</span>
                                 <button type="button" id="btnCopyLyrics" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
                                     📋 Copiar Letra
                                 </button>
                             </div>
-                            <textarea id="lyricsEditor" class="form-control" spellcheck="false">[Intro Instrumental - Melodía cálida con coro vocal]
+                            <textarea id="lyricsEditor" class="form-control" spellcheck="false">[Intro Instrumental - Melodía cálida]
 
 [Verso 1]
 Las luces en la calle empiezan a brillar
@@ -358,6 +364,8 @@ Que esta noche mágica nunca tenga final
         const btnComposeAI = document.getElementById('btnComposeAI');
         const btnRandomHitIdea = document.getElementById('btnRandomHitIdea');
         const btnExportToVocalAI = document.getElementById('btnExportToVocalAI');
+        const btnClearStudioTop = document.getElementById('btnClearStudioTop');
+        const btnClearStudioLeft = document.getElementById('btnClearStudioLeft');
         const studioStatus = document.getElementById('studioStatus');
         const timerDisplay = document.getElementById('timerDisplay');
 
@@ -375,6 +383,11 @@ Que esta noche mágica nunca tenga final
 
         const eqCanvas = document.getElementById('eqCanvas');
         const eqCtx = eqCanvas.getContext('2d');
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.getVoices();
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
 
         function getSelectedDurationSec() {
             return parseInt(durationSelect.value, 10) || 180;
@@ -397,7 +410,6 @@ Que esta noche mágica nunca tenga final
             drumVolLabel.textContent = `${drumVolumeRange.value}%`;
         });
 
-        // Progresiones y frases melódicas expresivas (suben y bajan de tono con ritmo musical)
         const GENRE_CONFIG = {
             balada_romantica: {
                 label: "BALADA / NAVIDEÑA",
@@ -408,7 +420,6 @@ Que esta noche mágica nunca tenga final
                     [164.81, 196.00, 246.94, 329.63],
                     [220.00, 261.63, 329.63, 440.00]
                 ],
-                // Frase melódica con notas largas y giros ascendentes/descendentes (step -> índice de nota)
                 melody: [
                     { step: 0, note: 2, dur: 4 },
                     { step: 4, note: 3, dur: 2 },
@@ -547,9 +558,6 @@ Que esta noche mágica nunca tenga final
             return buffer;
         }
 
-        /* ============================================================
-           1. VISUALIZADOR DE ONDA EN VIVO
-           ============================================================ */
         function dibujarEcualizador(ts) {
             const w = eqCanvas.width;
             const h = eqCanvas.height;
@@ -574,9 +582,6 @@ Que esta noche mágica nunca tenga final
         }
         requestAnimationFrame(dibujarEcualizador);
 
-        /* ============================================================
-           2. SINTETIZADOR VOCAL ENTONADO (FORMANTES + VIBRATO) + BANDA
-           ============================================================ */
         function detenerTodoAudio() {
             isPlayingMusic = false;
             if (beatTimer) { clearInterval(beatTimer); beatTimer = null; }
@@ -587,17 +592,39 @@ Que esta noche mágica nunca tenga final
             studioStatus.textContent = 'Detenido';
         }
 
-        // Sintetiza una voz coral entonada ("Aah/Ooh") con formantes vocales y vibrato real
+        /* ============================================================
+           BOTÓN LIMPIAR / NUEVO: DETIENE TODO, REINICIA RELOJ Y ENFOCA
+           ============================================================ */
+        function limpiarEstudioCompleto() {
+            detenerTodoAudio();
+            sixteenthStep = 0;
+            elapsedSeconds = 0;
+            const totalDuration = getSelectedDurationSec();
+            timerDisplay.textContent = `00:00 / ${formatTime(totalDuration)}`;
+
+            refSongInput.value = '';
+            songIdeaInput.value = '';
+            lyricsEditor.value = '';
+            songTitleDisplay.textContent = '"Nueva Canción Original"';
+            actualizarBadgesMusicales();
+
+            studioStatus.className = 'badge bg-info-subtle text-dark border';
+            studioStatus.textContent = 'Estudio limpio · Listo para nueva canción';
+
+            refSongInput.focus();
+        }
+
+        btnClearStudioTop.addEventListener('click', limpiarEstudioCompleto);
+        btnClearStudioLeft.addEventListener('click', limpiarEstudioCompleto);
+
         function sintetizarVozCoralEntonada(ctx, freq, startTime, durSec, barIndex, gainLevel) {
             const osc = ctx.createOscillator();
             const vibrato = ctx.createOscillator();
             const vibratoGain = ctx.createGain();
 
-            // Onda rica en armónicos como las cuerdas vocales humanas
             osc.type = 'sawtooth';
             osc.frequency.setValueAtTime(freq, startTime);
 
-            // Vibrato expresivo de cantante (5.4 Hz) que entra suavemente tras el ataque
             vibrato.type = 'sine';
             vibrato.frequency.setValueAtTime(5.4, startTime);
             vibratoGain.gain.setValueAtTime(0, startTime);
@@ -606,7 +633,6 @@ Que esta noche mágica nunca tenga final
             vibrato.connect(vibratoGain);
             vibratoGain.connect(osc.frequency);
 
-            // Dos filtros formantes vocales (alternando vocales Aah / Ooh según el compás)
             const isOoh = barIndex % 2 === 1;
             const f1 = ctx.createBiquadFilter();
             f1.type = 'bandpass';
@@ -636,15 +662,15 @@ Que esta noche mágica nunca tenga final
             vibrato.stop(startTime + durSec + 0.02);
         }
 
-        function sintetizarPaso16(ctx, step16, time, cfg, bpm, boost, useVocalChoir) {
+        function sintetizarPaso16(ctx, step16, time, cfg, bpm, boost, useVocalChoir, isSpeakingVoice) {
             const sixteenthDur = (60 / bpm) / 4;
             const beatDur = 60 / bpm;
             const barIndex = Math.floor(step16 / 16);
             const posInBar = step16 % 16;
             const chord = cfg.chords[barIndex % cfg.chords.length];
             const isReggaeton = genreSelect.value === 'urbano_reggaeton';
+            const mixFactor = isSpeakingVoice ? 0.65 : 1.0;
 
-            // 1. BOMBO (KICK)
             const kickSteps = isReggaeton ? [0, 4, 8, 12] : [0, 6, 8, 14];
             if (kickSteps.includes(posInBar)) {
                 const kickOsc = ctx.createOscillator();
@@ -652,7 +678,7 @@ Que esta noche mágica nunca tenga final
                 kickOsc.type = 'sine';
                 kickOsc.frequency.setValueAtTime(160, time);
                 kickOsc.frequency.exponentialRampToValueAtTime(42, time + 0.16);
-                kickGain.gain.setValueAtTime(0.52 * boost, time);
+                kickGain.gain.setValueAtTime(0.50 * boost * mixFactor, time);
                 kickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
                 kickOsc.connect(kickGain);
                 kickGain.connect(ctx.destination);
@@ -660,7 +686,6 @@ Que esta noche mágica nunca tenga final
                 kickOsc.stop(time + 0.23);
             }
 
-            // 2. CAJA / SNARE
             const snareSteps = isReggaeton ? [3, 6, 11, 14] : [4, 12];
             if (snareSteps.includes(posInBar)) {
                 const noise = ctx.createBufferSource();
@@ -669,7 +694,7 @@ Que esta noche mágica nunca tenga final
                 filter.type = 'bandpass';
                 filter.frequency.setValueAtTime(1450, time);
                 const snareGain = ctx.createGain();
-                snareGain.gain.setValueAtTime(0.34 * boost, time);
+                snareGain.gain.setValueAtTime(0.32 * boost * mixFactor, time);
                 snareGain.gain.exponentialRampToValueAtTime(0.001, time + 0.17);
                 noise.connect(filter);
                 filter.connect(snareGain);
@@ -678,7 +703,6 @@ Que esta noche mágica nunca tenga final
                 noise.stop(time + 0.18);
             }
 
-            // 3. PLATILLO HI-HAT
             if (posInBar % 2 === 0) {
                 const hat = ctx.createBufferSource();
                 hat.buffer = getNoiseBuffer(ctx);
@@ -686,7 +710,7 @@ Que esta noche mágica nunca tenga final
                 hp.type = 'highpass';
                 hp.frequency.setValueAtTime(7500, time);
                 const hatGain = ctx.createGain();
-                hatGain.gain.setValueAtTime((posInBar % 4 === 2 ? 0.13 : 0.07) * boost, time);
+                hatGain.gain.setValueAtTime((posInBar % 4 === 2 ? 0.12 : 0.065) * boost * mixFactor, time);
                 hatGain.gain.exponentialRampToValueAtTime(0.001, time + 0.055);
                 hat.connect(hp);
                 hp.connect(hatGain);
@@ -695,14 +719,13 @@ Que esta noche mágica nunca tenga final
                 hat.stop(time + 0.06);
             }
 
-            // 4. LÍNEA DE BAJO CON GROOVE
             if ([0, 3, 6, 8, 11, 14].includes(posInBar)) {
                 const bassOsc = ctx.createOscillator();
                 const bassGain = ctx.createGain();
                 bassOsc.type = 'triangle';
                 const noteMult = (posInBar === 14) ? 1.5 : 1;
                 bassOsc.frequency.setValueAtTime((chord[0] / 2) * noteMult, time);
-                bassGain.gain.setValueAtTime(0.26 * boost, time);
+                bassGain.gain.setValueAtTime(0.25 * boost * mixFactor, time);
                 bassGain.gain.exponentialRampToValueAtTime(0.001, time + sixteenthDur * 2.4);
                 bassOsc.connect(bassGain);
                 bassGain.connect(ctx.destination);
@@ -710,7 +733,6 @@ Que esta noche mágica nunca tenga final
                 bassOsc.stop(time + sixteenthDur * 2.5);
             }
 
-            // 5. COLCHÓN DE ACORDES SUAVES
             if (posInBar === 0) {
                 chord.slice(0, 3).forEach(freq => {
                     const padOsc = ctx.createOscillator();
@@ -718,7 +740,7 @@ Que esta noche mágica nunca tenga final
                     padOsc.type = 'triangle';
                     padOsc.frequency.setValueAtTime(freq, time);
                     padGain.gain.setValueAtTime(0.001, time);
-                    padGain.gain.linearRampToValueAtTime(0.06, time + 0.14);
+                    padGain.gain.linearRampToValueAtTime(0.055 * mixFactor, time + 0.14);
                     padGain.gain.exponentialRampToValueAtTime(0.001, time + beatDur * 3.85);
                     padOsc.connect(padGain);
                     padGain.connect(ctx.destination);
@@ -727,28 +749,24 @@ Que esta noche mágica nunca tenga final
                 });
             }
 
-            // 6. FRASE MELÓDICA EXPRESIVA + CORO VOCAL ENTONADO (sube y baja con ritmo humano)
             const melNote = cfg.melody.find(m => m.step === posInBar);
             if (melNote) {
                 const noteDur = melNote.dur * sixteenthDur;
-                // Variación sutil en compases pares para que la melodía responda como una canción real
                 const idx = (barIndex % 2 === 1 && melNote.note > 0) ? melNote.note - 1 : melNote.note;
                 const freq = chord[idx % chord.length];
 
-                // Piano/Bell melódico suave
                 const leadOsc = ctx.createOscillator();
                 const leadGain = ctx.createGain();
                 leadOsc.type = 'sine';
                 leadOsc.frequency.setValueAtTime(freq, time);
                 leadGain.gain.setValueAtTime(0.001, time);
-                leadGain.gain.linearRampToValueAtTime(0.11, time + 0.03);
+                leadGain.gain.linearRampToValueAtTime(0.10 * mixFactor, time + 0.03);
                 leadGain.gain.exponentialRampToValueAtTime(0.001, time + noteDur * 0.95);
                 leadOsc.connect(leadGain);
                 leadGain.connect(ctx.destination);
                 leadOsc.start(time);
                 leadOsc.stop(time + noteDur);
 
-                // Si el modo es "Coro Vocal Melódico", canta la melodía entonada con formantes y vibrato
                 if (useVocalChoir) {
                     sintetizarVozCoralEntonada(ctx, freq, time, noteDur * 0.96, barIndex, boost);
                 }
@@ -764,28 +782,26 @@ Que esta noche mágica nunca tenga final
                 return;
             }
 
-            // Pausa instrumental larga cuando encuentra etiquetas [Intro...] o [Puente...]
             if (/^\[.*(intro|puente|solo|instrumental).*\]$/i.test(linea)) {
                 singBlockTimer = setTimeout(() => {
                     cantarPorLineasNeuronales(lineas, indice + 1, lang, singerMode);
-                }, 9000);
+                }, 7000);
                 return;
             }
 
-            // Ignora títulos de sección como [Verso 1] o [Coro]
             if (/^\[.*\]$/.test(linea)) {
                 singBlockTimer = setTimeout(() => {
                     cantarPorLineasNeuronales(lineas, indice + 1, lang, singerMode);
-                }, 2200);
+                }, 1600);
                 return;
             }
 
             const utter = new SpeechSynthesisUtterance(linea);
             utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
-            utter.rate = 0.84;
-            // Sube ligeramente el tono en líneas impares y lo relaja en pares para dar cadencia musical
-            const basePitch = singerMode === 'female' ? 1.14 : 0.88;
-            utter.pitch = basePitch + (indice % 2 === 0 ? 0.06 : -0.04);
+            utter.rate = 0.86;
+            utter.volume = 1.0;
+            const basePitch = singerMode === 'female' ? 1.12 : 0.90;
+            utter.pitch = basePitch + (indice % 2 === 0 ? 0.05 : -0.03);
 
             const voices = window.speechSynthesis.getVoices();
             const targetLang = lang === 'en' ? 'en' : 'es';
@@ -801,7 +817,12 @@ Que esta noche mágica nunca tenga final
             utter.onend = () => {
                 singBlockTimer = setTimeout(() => {
                     cantarPorLineasNeuronales(lineas, indice + 1, lang, singerMode);
-                }, 1400);
+                }, 1200);
+            };
+            utter.onerror = () => {
+                singBlockTimer = setTimeout(() => {
+                    cantarPorLineasNeuronales(lineas, indice + 1, lang, singerMode);
+                }, 1200);
             };
 
             window.speechSynthesis.speak(utter);
@@ -820,6 +841,7 @@ Que esta noche mágica nunca tenga final
             const sixteenthMs = ((60 / bpm) / 4) * 1000;
             const singerMode = singerGenderSelect.value;
             const useVocalChoir = conVoz && singerMode === 'choir_synth';
+            const isSpeakingVoice = conVoz && (singerMode === 'male' || singerMode === 'female');
 
             isPlayingMusic = true;
             sixteenthStep = 0;
@@ -827,19 +849,19 @@ Que esta noche mágica nunca tenga final
             timerDisplay.textContent = `00:00 / ${formatTime(totalDuration)}`;
 
             studioStatus.className = 'badge bg-success';
-            studioStatus.textContent = useVocalChoir
-                ? `🎶 Reproduciendo con Coro Vocal Melódico (${formatTime(totalDuration)})...`
-                : (conVoz && singerMode !== 'instrumental'
-                    ? `🎤 Reproduciendo con Voz Neuronal (${formatTime(totalDuration)})...`
-                    : `🎹 Reproduciendo Pista Instrumental (${formatTime(totalDuration)})...`);
+            studioStatus.textContent = isSpeakingVoice
+                ? `🎤 Reproduciendo con Voz (${singerMode === 'male' ? 'Caballero' : 'Dama'}) (${formatTime(totalDuration)})...`
+                : (useVocalChoir
+                    ? `🎶 Reproduciendo con Coro Melódico (${formatTime(totalDuration)})...`
+                    : `🎹 Reproduciendo Solo Pista (${formatTime(totalDuration)})...`);
 
             const boost = (parseInt(drumVolumeRange.value, 10) || 95) / 100;
-            sintetizarPaso16(audioCtx, sixteenthStep++, audioCtx.currentTime, cfg, bpm, boost, useVocalChoir);
+            sintetizarPaso16(audioCtx, sixteenthStep++, audioCtx.currentTime, cfg, bpm, boost, useVocalChoir, isSpeakingVoice);
 
             beatTimer = setInterval(() => {
                 if (!isPlayingMusic) return;
                 const currentBoost = (parseInt(drumVolumeRange.value, 10) || 95) / 100;
-                sintetizarPaso16(audioCtx, sixteenthStep++, audioCtx.currentTime, cfg, bpm, currentBoost, useVocalChoir);
+                sintetizarPaso16(audioCtx, sixteenthStep++, audioCtx.currentTime, cfg, bpm, currentBoost, useVocalChoir, isSpeakingVoice);
             }, sixteenthMs);
 
             clockTimer = setInterval(() => {
@@ -853,9 +875,9 @@ Que esta noche mágica nunca tenga final
                 }
             }, 1000);
 
-            if (conVoz && (singerMode === 'female' || singerMode === 'male') && 'speechSynthesis' in window) {
+            if (isSpeakingVoice && 'speechSynthesis' in window) {
                 const lineas = lyricsEditor.value.split('\n').filter(l => l.trim().length > 0);
-                cantarPorLineasNeuronales(lineas, 0, songLangSelect.value, singerMode);
+                setTimeout(() => cantarPorLineasNeuronales(lineas, 0, songLangSelect.value, singerMode), 800);
             }
         }
 
@@ -863,9 +885,6 @@ Que esta noche mágica nunca tenga final
         btnPlayBeatOnly.addEventListener('click', () => iniciarPistaMusical(false));
         btnStopAudio.addEventListener('click', detenerTodoAudio);
 
-        /* ============================================================
-           3. EXPORTACIÓN DE AUDIO .WAV CON LA DURACIÓN SELECCIONADA
-           ============================================================ */
         btnDownloadWav.addEventListener('click', async () => {
             const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.balada_romantica;
             const bpm = parseInt(bpmSelect.value, 10) || 104;
@@ -886,7 +905,7 @@ Que esta noche mágica nunca tenga final
 
             for (let step = 0; step < total16Steps; step++) {
                 const t = step * sixteenthDur;
-                sintetizarPaso16(offlineCtx, step, t, cfg, bpm, boost, includeChoir);
+                sintetizarPaso16(offlineCtx, step, t, cfg, bpm, boost, includeChoir, false);
             }
 
             const renderedBuffer = await offlineCtx.startRendering();
@@ -943,9 +962,6 @@ Que esta noche mágica nunca tenga final
             return new Blob([out], { type: 'audio/wav' });
         }
 
-        /* ============================================================
-           4. COMPOSICIÓN CON IA CLOUDFLARE + PUENTE A ESTUDIO VOCAL
-           ============================================================ */
         btnSearchYoutubeRef.addEventListener('click', () => {
             const q = encodeURIComponent(refSongInput.value.trim() || 'musica navideña instrumental');
             window.open(`https://www.youtube.com/results?search_query=${q}`, '_blank', 'noopener');
@@ -969,8 +985,8 @@ Que esta noche mágica nunca tenga final
 
             Swal.fire({
                 icon: 'success',
-                title: '¡Letra y Estilo Copiados al Portapapeles!',
-                html: 'Ya tienes tu letra original copiada.<br><br>Elige un generador vocal gratuito en la nube para pegar la letra y obtener voz humana de estudio:',
+                title: '¡Letra y Estilo Copiados!',
+                html: 'Tu letra original ya está copiada.<br><br>Elige un estudio vocal gratuito en la nube para pegar la letra y obtener voz humana de estudio:',
                 showDenyButton: true,
                 showCancelButton: true,
                 confirmButtonText: '🚀 Abrir ACE-Step (Hugging Face Gratis)',
@@ -998,7 +1014,7 @@ Que esta noche mágica nunca tenga final
         btnComposeAI.addEventListener('click', async () => {
             const referencia = refSongInput.value.trim();
             const ideaUsuario = songIdeaInput.value.trim();
-            const idea = ideaUsuario || (referencia ? `Canción inspirada en el estilo y emoción de: ${referencia}` : "Una canción comercial pegajosa sobre cumplir metas y disfrutar la vida");
+            const ideaBase = ideaUsuario || (referencia ? `Canción inspirada en: ${referencia}` : "Una canción comercial pegajosa sobre cumplir metas y disfrutar la vida");
             const genero = genreSelect.options[genreSelect.selectedIndex].text;
             const cantante = singerGenderSelect.options[singerGenderSelect.selectedIndex].text;
             const idioma = songLangSelect.options[songLangSelect.selectedIndex].text;
@@ -1013,7 +1029,7 @@ Que esta noche mágica nunca tenga final
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        idea: `${idea}. Escribe una canción COMPLETA para durar ${durMin} minutos con estructura larga: [Intro Instrumental], [Verso 1] (4 líneas), [Pre-Coro] (2 líneas), [Coro] (4 líneas muy pegajosas), [Verso 2] (4 líneas), [Coro], [Puente Musical - Solo Instrumental], [Coro Final] (4 líneas).`,
+                        idea: `${ideaBase} (Estructura completa para ${durMin} minutos: Intro, Verso 1, Pre-Coro, Coro, Verso 2, Coro, Puente Musical y Coro Final)`,
                         referencia,
                         genero,
                         cantante,
@@ -1021,23 +1037,28 @@ Que esta noche mágica nunca tenga final
                         bpm: bpmSelect.value
                     })
                 });
-                if (resp.ok) {
-                    const data = await resp.json();
-                    if (data && data.lyrics) {
-                        songTitleDisplay.textContent = `"${data.title || 'Nuevo Éxito Original'}"`;
-                        if (data.chords) chordProgressionDisplay.textContent = `Acordes: ${data.chords} · Duración: ${durMin}:00 min`;
-                        lyricsEditor.value = data.lyrics;
-                        actualizarBadgesMusicales();
-                        studioStatus.className = 'badge bg-success';
-                        studioStatus.textContent = `✅ Canción original de ${durMin} min lista`;
-                        btnComposeAI.disabled = false;
-                        return;
-                    }
-                }
-            } catch {}
+                const raw = await resp.text();
+                let data = null;
+                try { data = JSON.parse(raw); } catch {}
 
-            studioStatus.className = 'badge bg-warning text-dark';
-            studioStatus.textContent = '⚠️ Verifica tu conexión o recarga con Ctrl+F5';
+                if (data && data.lyrics) {
+                    songTitleDisplay.textContent = `"${data.title || 'Nuevo Éxito Original'}"`;
+                    if (data.chords) chordProgressionDisplay.textContent = `Acordes: ${data.chords} · Duración: ${durMin}:00 min`;
+                    lyricsEditor.value = data.lyrics;
+                    actualizarBadgesMusicales();
+                    studioStatus.className = 'badge bg-success';
+                    studioStatus.textContent = `✅ Canción original de ${durMin} min lista`;
+                    btnComposeAI.disabled = false;
+                    return;
+                } else {
+                    studioStatus.className = 'badge bg-warning text-dark';
+                    studioStatus.textContent = `⚠️ Respuesta IA incompleta (${resp.status})`;
+                }
+            } catch (err) {
+                studioStatus.className = 'badge bg-danger';
+                studioStatus.textContent = `⚠️ Error de red: ${err.message}`;
+            }
+
             btnComposeAI.disabled = false;
         });
 
@@ -1051,7 +1072,7 @@ Que esta noche mágica nunca tenga final
             Swal.fire({
                 icon: 'info',
                 title: `Pista de ${durMin} Minutos Lista para tus Videos`,
-                text: 'Pulsa "⬇️ Descargar Audio (.WAV)" para guardar la pista con coro melódico o solo instrumental e impórtala directo en el Editor de Videos.',
+                text: 'Pulsa "⬇️ Descargar Pista (.WAV)" para guardar el audio e impórtalo directo en el Editor de Videos.',
                 confirmButtonText: 'Entendido'
             });
         });
