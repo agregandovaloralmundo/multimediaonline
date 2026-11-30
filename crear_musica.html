@@ -118,15 +118,20 @@
             min-height: 0;
             display: none;
             flex-direction: column;
-            gap: 6px;
+            justify-content: space-between;
+            gap: 10px;
+            overflow-y: auto;
+            padding: 6px 2px;
         }
-        #aceStepFrame {
-            flex: 1;
-            width: 100%;
-            min-height: 0;
-            border: 1.5px solid #0d6efd;
-            border-radius: 8px;
-            background: #0f172a;
+        .engine-card {
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
         }
         .badge-copyright {
             background: #dcfce7;
@@ -179,7 +184,7 @@
                                         ▶️ Buscar en YouTube
                                     </button>
                                 </div>
-                                <textarea id="mainPromptInput" class="form-control form-control-sm" rows="3" placeholder="Digite el link de referencia o escriba el tema y estilo de su canción..."></textarea>
+                                <textarea id="mainPromptInput" class="form-control form-control-sm" rows="3" placeholder="Ej: Una canción navideña alegre y emotiva para celebrar en familia con guitarras y buenos bajos..."></textarea>
                             </div>
 
                             <!-- Género y Duración -->
@@ -255,8 +260,8 @@
                                 <button type="button" id="btnRandomHitIdea" class="btn btn-outline-secondary btn-sm" style="font-size: 11.5px;">
                                     🎲 Idea Aleatoria
                                 </button>
-                                <button type="button" id="btnToggleVocalBooth" class="btn btn-primary btn-sm flex-fill fw-bold" style="font-size: 11.5px;" title="Abre aquí mismo el estudio vocal abierto ACE-Step para generar canto humano real sin costo ni copyright">
-                                    🎙️ Cabina Vocal IA (Canto Real Gratis)
+                                <button type="button" id="btnToggleVocalBooth" class="btn btn-primary btn-sm flex-fill fw-bold" style="font-size: 11.5px;" title="Abre los estudios vocales abiertos gratuitos para generar canto humano real sin costo ni copyright">
+                                    🎙️ Cantar con Voz Humana Real (Gratis)
                                 </button>
                             </div>
                         </div>
@@ -293,7 +298,7 @@
                             <canvas id="eqCanvas" width="900" height="46"></canvas>
                         </div>
 
-                        <!-- TARJETA CON PESTAÑAS: LETRA COMPLETA / CABINA VOCAL INTEGRADA -->
+                        <!-- TARJETA CON PESTAÑAS: LETRA COMPLETA / CABINA VOCAL ABIERTA -->
                         <div class="lyrics-box-card">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1 pb-1 border-bottom">
                                 <div class="btn-group btn-group-sm" role="group">
@@ -301,12 +306,12 @@
                                         📝 Letra Completa y Pista Local
                                     </button>
                                     <button type="button" id="tabVocalBoothBtn" class="btn btn-outline-primary fw-bold">
-                                        🎙️ Cabina Vocal IA (Voz Humana Real · Licencia Abierta)
+                                        🎙️ Estudios Vocales Gratis (Voz Humana Real · Sin Copyright)
                                     </button>
                                 </div>
                                 <div class="d-flex gap-1">
                                     <button type="button" id="btnCopyLyrics" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
-                                        📋 Copiar Letra y Estilo
+                                        📋 Copiar Letra
                                     </button>
                                 </div>
                             </div>
@@ -361,17 +366,43 @@ Brillando fuerte, vamos a llegar
 Que este gran momento acaba de empezar
 ¡Oh, sí, acaba de empezar!</textarea>
 
-                            <!-- VISTA 2: CABINA VOCAL INTEGRADA ACE-STEP (SIN PAGOS NI COPYRIGHT) -->
+                            <!-- VISTA 2: LANZADOR DE ESTUDIOS VOCALES ABIERTOS (SIN 404 NI COPYRIGHT) -->
                             <div id="vocalBoothContainer">
-                                <div class="alert alert-primary py-1 px-2 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2" style="font-size: 11.5px;">
-                                    <span>
-                                        ✅ <b>Tu letra ya fue copiada automáticamente.</b> Pégala en <b>Lyrics (Ctrl + V)</b> abajo, ajusta la duración (hasta 240s) y pulsa <b>Generate</b>. Licencia abierta Apache 2.0 (apta para YouTube monetizado).
-                                    </span>
-                                    <a href="https://huggingface.co/spaces/ACE-Step/ACE-Step" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm py-0 px-2 fw-bold" style="font-size: 11px;">
-                                        ↗️ Abrir en pestaña grande
-                                    </a>
+                                <div class="alert alert-success py-2 px-3 mb-0" style="font-size: 12px;">
+                                    ✅ <b>¡Tu letra ya está copiada al portapapeles!</b> Elige cualquiera de estos estudios gratuitos de código abierto (<b>Licencia Apache 2.0 / MIT</b>, 100 % aptos para monetizar en tu canal de YouTube sin pagar suscripción):
                                 </div>
-                                <iframe id="aceStepFrame" title="Cabina Vocal IA ACE-Step" allow="clipboard-read; clipboard-write; autoplay"></iframe>
+
+                                <!-- Etiquetas listas para copiar -->
+                                <div class="bg-light border rounded p-2">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-bold small text-dark">🏷️ Etiquetas de Estilo y Bajos (Copia y pega en "Tags / Style"):</span>
+                                        <button type="button" id="btnCopyStyleTags" class="btn btn-outline-success btn-sm py-0 px-2 fw-bold" style="font-size: 11px;">
+                                            📋 Copiar Tags
+                                        </button>
+                                    </div>
+                                    <input type="text" id="styleTagsInput" class="form-control form-control-sm font-monospace" readonly value="latin pop, warm acoustic guitar, deep punchy bass, emotional male vocals, studio mix, high quality">
+                                </div>
+
+                                <!-- Motores activos -->
+                                <div class="engine-card">
+                                    <div>
+                                        <div class="fw-bold text-primary">1. ACE-Step Studio (Hugging Face Oficial · Apache 2.0)</div>
+                                        <div class="small text-muted">Genera canciones completas de hasta 4 minutos cantadas con voz humana real e instrumentos. Pega tu letra en <b>Lyrics</b> y los tags en <b>Tags</b>.</div>
+                                    </div>
+                                    <button type="button" id="btnOpenAceStep" class="btn btn-primary btn-sm fw-bold px-3 text-nowrap">
+                                        🚀 Abrir ACE-Step
+                                    </button>
+                                </div>
+
+                                <div class="engine-card">
+                                    <div>
+                                        <div class="fw-bold text-success">2. DiffRhythm / YuE Vocal AI (Hugging Face · Licencia Abierta)</div>
+                                        <div class="small text-muted">Alternativa rápida y gratuita para canciones completas con melodía vocal sincronizada y buenos bajos, sin restricciones comerciales.</div>
+                                    </div>
+                                    <button type="button" id="btnOpenDiffRhythm" class="btn btn-success btn-sm fw-bold px-3 text-nowrap">
+                                        🎵 Abrir DiffRhythm
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -389,7 +420,6 @@ Que este gran momento acaba de empezar
         'use strict';
 
         const WORKER_BASE_URL = "https://generador-ia.agregandovaloralmundo-arb.workers.dev";
-        const ACE_STEP_EMBED_URL = "https://ace-step-ace-step.hf.space";
 
         const mainPromptInput = document.getElementById('mainPromptInput');
         const btnSearchYoutubeRef = document.getElementById('btnSearchYoutubeRef');
@@ -416,7 +446,10 @@ Que este gran momento acaba de empezar
         const tabLyricsBtn = document.getElementById('tabLyricsBtn');
         const tabVocalBoothBtn = document.getElementById('tabVocalBoothBtn');
         const vocalBoothContainer = document.getElementById('vocalBoothContainer');
-        const aceStepFrame = document.getElementById('aceStepFrame');
+        const styleTagsInput = document.getElementById('styleTagsInput');
+        const btnCopyStyleTags = document.getElementById('btnCopyStyleTags');
+        const btnOpenAceStep = document.getElementById('btnOpenAceStep');
+        const btnOpenDiffRhythm = document.getElementById('btnOpenDiffRhythm');
 
         const btnPlayFullSong = document.getElementById('btnPlayFullSong');
         const btnPlayBeatOnly = document.getElementById('btnPlayBeatOnly');
@@ -443,40 +476,49 @@ Que este gran momento acaba de empezar
             return `${m}:${s}`;
         }
 
+        function actualizarTagsEstilo() {
+            const genreTags = {
+                pop_latino: "latin pop, catchy melody, warm guitar, deep punchy bass, studio mix",
+                balada_romantica: "emotional latin ballad, warm piano, acoustic guitar, soft strings, deep bass",
+                urbano_reggaeton: "reggaeton, latin urban, heavy 808 sub bass, dembow percussion, modern hit",
+                rock_pop: "pop rock, electric guitars, energetic live drums, driving bassline",
+                electronica_dance: "electronic dance pop, synth lead, deep club bass, energetic beat",
+                salsa_tropical: "tropical cumbia pop, festive brass, Latin percussion, groovy bass",
+                lofi_cinematic: "cinematic ambient, warm piano, atmospheric pads, deep warm bass"
+            };
+            const base = genreTags[genreSelect.value] || genreTags.pop_latino;
+            const voiceTag = singerGenderSelect.value === 'female' ? "emotional female vocals" : "emotional male vocals";
+            const langTag = songLangSelect.value === 'en' ? "english lyrics" : "spanish lyrics";
+            styleTagsInput.value = `${base}, ${voiceTag}, ${langTag}, high quality`;
+        }
+
         function syncDurationDisplay() {
             const total = getSelectedDurationSec();
             timerDisplay.textContent = `00:00 / ${formatTime(total)}`;
             actualizarBadgesMusicales();
+            actualizarTagsEstilo();
         }
         durationSelect.addEventListener('change', syncDurationDisplay);
+        singerGenderSelect.addEventListener('change', actualizarTagsEstilo);
+        songLangSelect.addEventListener('change', actualizarTagsEstilo);
 
         drumVolumeRange.addEventListener('input', () => {
             drumVolLabel.textContent = `${drumVolumeRange.value}%`;
         });
 
-        /* ============================================================
-           CAMBIO ENTRE EDITOR DE LETRA Y CABINA VOCAL INTEGRADA ACE-STEP
-           ============================================================ */
-        async function mostrarVistaLetra() {
+        function mostrarVistaLetra() {
             vocalBoothContainer.style.display = 'none';
             lyricsEditor.style.display = 'block';
             tabLyricsBtn.className = 'btn btn-primary fw-bold';
             tabVocalBoothBtn.className = 'btn btn-outline-primary fw-bold';
         }
 
-        async function mostrarCabinaVocalIntegrada() {
+        async function mostrarCabinaVocalAbierta() {
             detenerTodoAudio();
-            const estilo = genreSelect.options[genreSelect.selectedIndex].text;
-            const ref = mainPromptInput.value.trim();
-            const paquete = `${lyricsEditor.value}\n\n[Estilo sugerido: ${estilo}${ref ? ` - ${ref}` : ''}]`;
-
+            actualizarTagsEstilo();
             try {
-                await navigator.clipboard.writeText(paquete);
+                await navigator.clipboard.writeText(lyricsEditor.value);
             } catch {}
-
-            if (!aceStepFrame.src) {
-                aceStepFrame.src = ACE_STEP_EMBED_URL;
-            }
 
             lyricsEditor.style.display = 'none';
             vocalBoothContainer.style.display = 'flex';
@@ -484,12 +526,27 @@ Que este gran momento acaba de empezar
             tabVocalBoothBtn.className = 'btn btn-primary fw-bold';
 
             studioStatus.className = 'badge bg-primary';
-            studioStatus.textContent = '🎙️ Cabina Vocal IA activa (Letra copiada al portapapeles)';
+            studioStatus.textContent = '🎙️ Letra copiada · Elige estudio vocal abierto abajo';
         }
 
         tabLyricsBtn.addEventListener('click', mostrarVistaLetra);
-        tabVocalBoothBtn.addEventListener('click', mostrarCabinaVocalIntegrada);
-        btnToggleVocalBooth.addEventListener('click', mostrarCabinaVocalIntegrada);
+        tabVocalBoothBtn.addEventListener('click', mostrarCabinaVocalAbierta);
+        btnToggleVocalBooth.addEventListener('click', mostrarCabinaVocalAbierta);
+
+        btnCopyStyleTags.addEventListener('click', () => {
+            navigator.clipboard.writeText(styleTagsInput.value);
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Tags de estilo copiados', showConfirmButton: false, timer: 1500 });
+        });
+
+        btnOpenAceStep.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(lyricsEditor.value); } catch {}
+            window.open('https://huggingface.co/spaces/ACE-Step/ACE-Step', '_blank', 'noopener');
+        });
+
+        btnOpenDiffRhythm.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(lyricsEditor.value); } catch {}
+            window.open('https://huggingface.co/spaces/ASLP-lab/DiffRhythm', '_blank', 'noopener');
+        });
 
         const GENRE_CONFIG = {
             pop_latino: {
@@ -1115,7 +1172,7 @@ Que este gran momento acaba de empezar
                     return;
                 } else {
                     studioStatus.className = 'badge bg-warning text-dark';
-                    studioStatus.textContent = `⚠️ Respuesta IA vacía (${resp.status})`;
+                    studioStatus.textContent = `⚠️ ${data && data.error ? data.error : `Error servidor (${resp.status})`}`;
                 }
             } catch (err) {
                 studioStatus.className = 'badge bg-danger';
@@ -1126,10 +1183,8 @@ Que este gran momento acaba de empezar
         });
 
         btnCopyLyrics.addEventListener('click', () => {
-            const estilo = genreSelect.options[genreSelect.selectedIndex].text;
-            const textoCompleto = `${lyricsEditor.value}\n\n[Estilo: ${estilo}]`;
-            navigator.clipboard.writeText(textoCompleto);
-            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Letra completa y estilo copiados', showConfirmButton: false, timer: 1600 });
+            navigator.clipboard.writeText(lyricsEditor.value);
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Letra completa copiada', showConfirmButton: false, timer: 1600 });
         });
 
         btnSendToVideoEditor.addEventListener('click', () => {
@@ -1137,7 +1192,7 @@ Que este gran momento acaba de empezar
             Swal.fire({
                 icon: 'info',
                 title: `Pista de ${durMin} Minutos Lista para tus Videos`,
-                text: 'Pulsa "⬇️ Descargar Pista (.WAV)" o descarga tu canción cantada desde la Cabina Vocal IA e impórtala directo en el Editor de Videos.',
+                text: 'Pulsa "⬇️ Descargar Pista (.WAV)" o descarga tu canción cantada desde los Estudios Vocales Gratis e impórtala directo en el Editor de Videos.',
                 confirmButtonText: 'Entendido'
             });
         });
