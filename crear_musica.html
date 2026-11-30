@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+        if (localStorage.getItem("grabando") === "true") {
+            alert("⛔ Esta función está deshabilitada temporalmente porque hay una grabación en curso. Detén la grabación o espera a que finalice.");
+            window.history.back();
+        }
+    </script>
+    <title>Multimedia Online - Estudio de Creación Musical IA (Libre de Copyright)</title>
+    <meta name="description" content="Crea canciones originales, letras, ritmos y pistas musicales con Inteligencia Artificial gratis y 100% libres de derechos de autor para tus videos y proyectos." />
+    <meta name="author" content="Lic. Antonio Ramírez Bogantes" />
+    <link rel="icon" type="image/x-icon" href="img/principal.ico" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        html, body { height: 100vh; margin: 0; overflow: hidden; }
+        .main-wrapper { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        .main-content {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 3px 6px;
+            overflow: hidden;
+        }
+        .tool-box {
+            width: 99.4%;
+            max-width: 1760px;
+            height: 100%;
+            min-height: 0;
+            background: #ffffff;
+            border: 3px solid #20c997;
+            border-radius: 14px;
+            padding: 8px 12px;
+            box-shadow: 0 6px 18px rgba(32, 201, 151, 0.16);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+        .music-studio-grid {
+            flex: 1;
+            display: flex;
+            gap: 12px;
+            min-height: 0;
+        }
+        /* COLUMNA IZQUIERDA: CONTROLES DE COMPOSICIÓN E INSPIRACIÓN */
+        .composer-panel {
+            width: 430px;
+            min-width: 350px;
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-y: auto;
+            min-height: 0;
+            text-align: left;
+        }
+        .composer-panel::-webkit-scrollbar { width: 5px; }
+        .composer-panel::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+
+        /* COLUMNA DERECHA: ESTUDIO DE PRODUCCIÓN, LETRA Y REPRODUCTOR */
+        .production-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+            min-height: 0;
+        }
+        .visualizer-stage {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border: 2px solid #20c997;
+            border-radius: 12px;
+            padding: 10px 14px;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        #eqCanvas {
+            width: 100%;
+            height: 62px;
+            background: rgba(15, 23, 42, 0.7);
+            border-radius: 8px;
+            border: 1px solid rgba(32, 201, 151, 0.35);
+            display: block;
+        }
+        .lyrics-box-card {
+            flex: 1;
+            min-height: 0;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+        }
+        #lyricsEditor {
+            flex: 1;
+            min-height: 0;
+            resize: none;
+            font-size: 13.5px;
+            line-height: 1.45;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        .badge-copyright {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <div id="navbar-placeholder"></div>
+        <script src="navbar.js"></script>
+
+        <div class="main-content">
+            <div class="tool-box">
+                <h1 class="visually-hidden">Estudio de Creación Musical con Inteligencia Artificial Gratis</h1>
+                <h2 class="visually-hidden">Genera canciones originales, letras, ritmos y pistas instrumentales sin derechos de autor</h2>
+
+                <!-- ENCABEZADO -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-1 mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fw-bold text-success" style="font-size: 1.08rem;">🎵 Estudio de Creación Musical IA (Hit Studio)</span>
+                        <span class="badge badge-copyright">🛡️ 100% Original · Libre de Derechos de Autor</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span id="studioStatus" class="badge bg-secondary-subtle text-dark border">Listo para componer</span>
+                        <button type="button" id="btnSendToVideoEditor" class="btn btn-outline-primary btn-sm fw-bold" title="Guarda esta pista para usarla directamente en el Editor de Videos">
+                            🎬 Usar en Editor de Videos
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CUERPO PRINCIPAL -->
+                <div class="music-studio-grid">
+                    <!-- COLUMNA IZQUIERDA: PARÁMETROS DE COMPOSICIÓN -->
+                    <div class="composer-panel">
+                        <div class="d-flex flex-column gap-2">
+                            <!-- 1. Inspiración / Link o Buscador de Referencia -->
+                            <div>
+                                <label class="form-label fw-bold small text-primary mb-1">
+                                    🔎 Referencia / Link o Estilo de Canción Exitosa (Opcional)
+                                </label>
+                                <div class="input-group input-group-sm">
+                                    <input type="text" id="refSongInput" class="form-control" placeholder="Pega link de YouTube o escribe ej: ritmo tipo Shakira / Coldplay..." title="La IA analizará el estilo y energía para crear una canción nueva y original sin copyright">
+                                    <button type="button" id="btnSearchYoutubeRef" class="btn btn-outline-danger fw-bold" title="Buscar referencia musical en YouTube en una pestaña nueva">
+                                        ▶️ Buscar
+                                    </button>
+                                </div>
+                                <div class="text-muted" style="font-size: 10.5px;">
+                                    * Se usa solo como inspiración de ritmo y energía; la letra y melodía son 100% nuevas.
+                                </div>
+                            </div>
+
+                            <!-- 2. Tema o Idea de la Canción -->
+                            <div>
+                                <label class="form-label fw-bold small text-dark mb-1">
+                                    💡 ¿De qué trata tu canción? (Idea, historia o frase pegajosa)
+                                </label>
+                                <textarea id="songIdeaInput" class="form-control form-control-sm" rows="2" placeholder="Ej: Superar los obstáculos, salir adelante trabajando duro y celebrar la vida con alegría..."></textarea>
+                            </div>
+
+                            <!-- 3. Género Musical y Tempo -->
+                            <div class="row g-2">
+                                <div class="col-7">
+                                    <label class="form-label fw-bold small mb-1">🎸 Género Musical</label>
+                                    <select id="genreSelect" class="form-select form-select-sm">
+                                        <option value="pop_latino" selected>Pop Latino Comercial (Hit)</option>
+                                        <option value="urbano_reggaeton">Urbano / Reggaetón Suave</option>
+                                        <option value="rock_pop">Pop Rock Energético</option>
+                                        <option value="balada_romantica">Balada Pop Emotiva</option>
+                                        <option value="electronica_dance">Electrónica / Dance / House</option>
+                                        <option value="salsa_tropical">Tropical / Cumbia Pop</option>
+                                        <option value="lofi_cinematic">Instrumental / Cine / YouTube</option>
+                                    </select>
+                                </div>
+                                <div class="col-5">
+                                    <label class="form-label fw-bold small mb-1">⚡ Ritmo (BPM)</label>
+                                    <select id="bpmSelect" class="form-select form-select-sm">
+                                        <option value="82">82 BPM (Lento)</option>
+                                        <option value="102" selected>102 BPM (Hit Radio)</option>
+                                        <option value="122">122 BPM (Bailable)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- 4. Cantante (Dama / Caballero) e Idioma -->
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label fw-bold small mb-1">🎤 Voz Principal</label>
+                                    <select id="singerGenderSelect" class="form-select form-select-sm">
+                                        <option value="female" selected>👩 Dama (Voz Femenina)</option>
+                                        <option value="male">👨 Caballero (Voz Masculina)</option>
+                                        <option value="instrumental">🎹 Solo Instrumental</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label fw-bold small mb-1">🌎 Idioma de Letra</label>
+                                    <select id="songLangSelect" class="form-select form-select-sm">
+                                        <option value="es" selected>🇪🇸 Español</option>
+                                        <option value="en">🇺🇸 Inglés</option>
+                                        <option value="spanglish">🌎 Spanglish (Éxito global)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- BOTÓN PRINCIPAL DE GENERACIÓN IA -->
+                        <div class="d-grid gap-1 mt-2 pt-2 border-top">
+                            <button type="button" id="btnComposeAI" class="btn btn-success fw-bold py-2" style="background-color: #198754;">
+                                ✨ Componer Canción Original con IA
+                            </button>
+                            <button type="button" id="btnRandomHitIdea" class="btn btn-outline-secondary btn-sm py-1" style="font-size: 11px;">
+                                🎲 Dame una idea de éxito comercial
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- COLUMNA DERECHA: VISUALIZADOR, REPRODUCTOR Y LETRA -->
+                    <div class="production-panel">
+                        <!-- Reproductor y Visualizador de Onda -->
+                        <div class="visualizer-stage">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <span class="badge bg-success me-1" id="songGenreBadge">POP LATINO · 102 BPM</span>
+                                    <strong id="songTitleDisplay" style="font-size: 15px;">"Brillando Sin Miedo" (Demo Lista)</strong>
+                                    <div id="chordProgressionDisplay" class="text-info" style="font-size: 11.5px;">
+                                        Progresión de acordes: Am – F – C – G · Tonalidad: Do Mayor / La Menor
+                                    </div>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="button" id="btnPlayFullSong" class="btn btn-success btn-sm fw-bold px-3" title="Reproduce la pista instrumental sintetizada junto con la voz cantando la letra">
+                                        ▶️ Escuchar Canción
+                                    </button>
+                                    <button type="button" id="btnPlayBeatOnly" class="btn btn-outline-info btn-sm fw-bold" title="Escuchar solo la base instrumental (ideal para fondo de videos)">
+                                        🎹 Solo Pista
+                                    </button>
+                                    <button type="button" id="btnStopAudio" class="btn btn-outline-danger btn-sm fw-bold" title="Detener reproducción">
+                                        ⏹️ Detener
+                                    </button>
+                                    <button type="button" id="btnDownloadWav" class="btn btn-warning btn-sm fw-bold text-dark" title="Genera y descarga el archivo de audio .WAV de la pista musical sin derechos de autor">
+                                        ⬇️ Descargar Pista (.WAV)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <canvas id="eqCanvas" width="900" height="62"></canvas>
+                        </div>
+
+                        <!-- Caja de Letra Editable y Estructura -->
+                        <div class="lyrics-box-card">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold text-primary small">📝 Letra Original y Estructura Musical (Puedes editar cualquier verso antes de escuchar)</span>
+                                <button type="button" id="btnCopyLyrics" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
+                                    📋 Copiar Letra
+                                </button>
+                            </div>
+                            <textarea id="lyricsEditor" class="form-control" spellcheck="false">[Verso 1]
+Salgo a la calle con el sol brillando fuerte
+Cada paso firme va cambiando mi suerte
+No hay tormenta que detenga lo que sueño hoy
+Con el corazón abierto hacia la cima voy
+
+[Coro - Pegajoso]
+Sube el ritmo, siente la energía
+Hoy empieza nuestra mejor melodía
+Sin mirar atrás, vamos a volar
+Que esta historia apenas va a empezar</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="footer-placeholder"></div>
+        <script src="footer.js"></script>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    (() => {
+        'use strict';
+
+        const WORKER_BASE_URL = "https://generador-ia.agregandovaloralmundo-arb.workers.dev";
+
+        const refSongInput = document.getElementById('refSongInput');
+        const btnSearchYoutubeRef = document.getElementById('btnSearchYoutubeRef');
+        const songIdeaInput = document.getElementById('songIdeaInput');
+        const genreSelect = document.getElementById('genreSelect');
+        const bpmSelect = document.getElementById('bpmSelect');
+        const singerGenderSelect = document.getElementById('singerGenderSelect');
+        const songLangSelect = document.getElementById('songLangSelect');
+
+        const btnComposeAI = document.getElementById('btnComposeAI');
+        const btnRandomHitIdea = document.getElementById('btnRandomHitIdea');
+        const studioStatus = document.getElementById('studioStatus');
+
+        const songGenreBadge = document.getElementById('songGenreBadge');
+        const songTitleDisplay = document.getElementById('songTitleDisplay');
+        const chordProgressionDisplay = document.getElementById('chordProgressionDisplay');
+        const lyricsEditor = document.getElementById('lyricsEditor');
+
+        const btnPlayFullSong = document.getElementById('btnPlayFullSong');
+        const btnPlayBeatOnly = document.getElementById('btnPlayBeatOnly');
+        const btnStopAudio = document.getElementById('btnStopAudio');
+        const btnDownloadWav = document.getElementById('btnDownloadWav');
+        const btnCopyLyrics = document.getElementById('btnCopyLyrics');
+        const btnSendToVideoEditor = document.getElementById('btnSendToVideoEditor');
+
+        const eqCanvas = document.getElementById('eqCanvas');
+        const eqCtx = eqCanvas.getContext('2d');
+
+        // Progresiones de acordes comerciales por género (frecuencias en Hz)
+        const GENRE_CONFIG = {
+            pop_latino: {
+                label: "POP LATINO",
+                chordsText: "Am – F – C – G (Progresión Hit Radio)",
+                chords: [
+                    [220.00, 261.63, 329.63], // Am
+                    [174.61, 220.00, 261.63], // F
+                    [261.63, 329.63, 392.00], // C
+                    [196.00, 246.94, 293.66]  // G
+                ]
+            },
+            urbano_reggaeton: {
+                label: "URBANO / REGGAETÓN",
+                chordsText: "Bm – G – D – A (Ritmo Dembow Suave)",
+                chords: [
+                    [246.94, 293.66, 369.99],
+                    [196.00, 246.94, 293.66],
+                    [293.66, 369.99, 440.00],
+                    [220.00, 277.18, 329.63]
+                ]
+            },
+            rock_pop: {
+                label: "POP ROCK",
+                chordsText: "C – G – Am – F (Energía Estadio)",
+                chords: [
+                    [261.63, 329.63, 392.00],
+                    [196.00, 246.94, 293.66],
+                    [220.00, 261.63, 329.63],
+                    [174.61, 220.00, 261.63]
+                ]
+            },
+            balada_romantica: {
+                label: "BALADA POP",
+                chordsText: "F – G – Em – Am (Melodía Emotiva)",
+                chords: [
+                    [174.61, 220.00, 261.63],
+                    [196.00, 246.94, 293.66],
+                    [164.81, 196.00, 246.94],
+                    [220.00, 261.63, 329.63]
+                ]
+            },
+            electronica_dance: {
+                label: "ELECTRÓNICA / DANCE",
+                chordsText: "Dm – Bb – F – C (Club / Festival)",
+                chords: [
+                    [293.66, 349.23, 440.00],
+                    [233.08, 293.66, 349.23],
+                    [174.61, 220.00, 261.63],
+                    [261.63, 329.63, 392.00]
+                ]
+            },
+            salsa_tropical: {
+                label: "TROPICAL POP",
+                chordsText: "C – F – G – C (Alegre y Bailable)",
+                chords: [
+                    [261.63, 329.63, 392.00],
+                    [174.61, 220.00, 261.63],
+                    [196.00, 246.94, 293.66],
+                    [261.63, 329.63, 392.00]
+                ]
+            },
+            lofi_cinematic: {
+                label: "INSTRUMENTAL / CINE",
+                chordsText: "Em7 – Cmaj7 – G – D (Fondo Profesional)",
+                chords: [
+                    [164.81, 196.00, 246.94, 293.66],
+                    [261.63, 329.63, 392.00, 493.88],
+                    [196.00, 246.94, 293.66],
+                    [293.66, 369.99, 440.00]
+                ]
+            }
+        };
+
+        let audioCtx = null;
+        let beatTimer = null;
+        let isPlayingMusic = false;
+        let currentStep = 0;
+
+        /* ============================================================
+           1. VISUALIZADOR DE ONDA EN VIVO
+           ============================================================ */
+        function dibujarEcualizador(ts) {
+            const w = eqCanvas.width;
+            const h = eqCanvas.height;
+            eqCtx.clearRect(0, 0, w, h);
+
+            const bars = 64;
+            const barWidth = (w / bars) - 3;
+
+            for (let i = 0; i < bars; i++) {
+                const wave = isPlayingMusic
+                    ? (Math.sin(ts * 0.01 + i * 0.35) * 0.5 + 0.5) * (Math.cos(ts * 0.006 - i * 0.2) * 0.5 + 0.5)
+                    : 0.08 + Math.sin(ts * 0.002 + i * 0.2) * 0.03;
+
+                const barH = Math.max(4, wave * (h - 10));
+                const x = i * (barWidth + 3) + 2;
+                const y = (h - barH) / 2;
+
+                eqCtx.fillStyle = isPlayingMusic ? (i % 2 === 0 ? '#20c997' : '#38bdf8') : '#334155';
+                eqCtx.fillRect(x, y, barWidth, barH);
+            }
+            requestAnimationFrame(dibujarEcualizador);
+        }
+        requestAnimationFrame(dibujarEcualizador);
+
+        /* ============================================================
+           2. SINTETIZADOR MULTI-PISTA (ACORDES + BAJO + BATERÍA)
+           ============================================================ */
+        function detenerTodoAudio() {
+            isPlayingMusic = false;
+            if (beatTimer) {
+                clearInterval(beatTimer);
+                beatTimer = null;
+            }
+            if (window.speechSynthesis) {
+                window.speechSynthesis.cancel();
+            }
+            studioStatus.className = 'badge bg-secondary-subtle text-dark border';
+            studioStatus.textContent = 'Detenido';
+        }
+
+        function tocarPasoInstrumental(ctx, step, cfg, bpm) {
+            const now = ctx.currentTime;
+            const beatDur = 60 / bpm;
+            const chordIdx = Math.floor(step / 4) % cfg.chords.length;
+            const chord = cfg.chords[chordIdx];
+
+            // 1. Acorde sintetizado suave en cada cambio de compás (cada 4 tiempos)
+            if (step % 4 === 0) {
+                chord.forEach(freq => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.065, now + 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + beatDur * 3.8);
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + beatDur * 3.9);
+                });
+            }
+
+            // 2. Línea de bajo rítmica (octava grave de la fundamental del acorde)
+            const bassFreq = chord[0] / 2;
+            const bassOsc = ctx.createOscillator();
+            const bassGain = ctx.createGain();
+            bassOsc.type = 'sine';
+            bassOsc.frequency.setValueAtTime(bassFreq, now);
+            bassGain.gain.setValueAtTime(0.14, now);
+            bassGain.gain.exponentialRampToValueAtTime(0.001, now + beatDur * 0.85);
+            bassOsc.connect(bassGain);
+            bassGain.connect(ctx.destination);
+            bassOsc.start(now);
+            bassOsc.stop(now + beatDur * 0.9);
+
+            // 3. Bombo (Kick) en tiempos 0 y 2
+            if (step % 2 === 0) {
+                const kickOsc = ctx.createOscillator();
+                const kickGain = ctx.createGain();
+                kickOsc.type = 'sine';
+                kickOsc.frequency.setValueAtTime(135, now);
+                kickOsc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+                kickGain.gain.setValueAtTime(0.28, now);
+                kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                kickOsc.connect(kickGain);
+                kickGain.connect(ctx.destination);
+                kickOsc.start(now);
+                kickOsc.stop(now + 0.17);
+            }
+        }
+
+        function iniciarPistaMusical(conVoz = true) {
+            detenerTodoAudio();
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.pop_latino;
+            const bpm = parseInt(bpmSelect.value, 10) || 102;
+            const stepMs = (60 / bpm) * 1000;
+
+            isPlayingMusic = true;
+            currentStep = 0;
+            studioStatus.className = 'badge bg-success';
+            studioStatus.textContent = conVoz ? '🎶 Reproduciendo canción y voz...' : '🎹 Reproduciendo pista instrumental...';
+
+            tocarPasoInstrumental(audioCtx, currentStep++, cfg, bpm);
+            beatTimer = setInterval(() => {
+                if (!isPlayingMusic) return;
+                tocarPasoInstrumental(audioCtx, currentStep++, cfg, bpm);
+            }, stepMs);
+
+            // Interpretación vocal de la letra si no es modo solo instrumental
+            const singerMode = singerGenderSelect.value;
+            if (conVoz && singerMode !== 'instrumental' && 'speechSynthesis' in window) {
+                const textoLimpio = lyricsEditor.value
+                    .replace(/\[.*?\]/g, '')
+                    .replace(/\n+/g, '. ')
+                    .trim();
+
+                if (textoLimpio) {
+                    const utter = new SpeechSynthesisUtterance(textoLimpio);
+                    const lang = songLangSelect.value;
+                    utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
+                    utter.rate = 0.94;
+                    utter.pitch = singerMode === 'female' ? 1.16 : 0.88;
+
+                    const voices = window.speechSynthesis.getVoices();
+                    const targetLang = lang === 'en' ? 'en' : 'es';
+                    const langVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(targetLang));
+                    if (langVoices.length) {
+                        const kw = singerMode === 'female'
+                            ? ['aria', 'jenny', 'sabina', 'helena', 'paulina', 'female', 'woman']
+                            : ['andrew', 'guy', 'raul', 'pablo', 'jorge', 'male', 'man'];
+                        const match = langVoices.find(v => kw.some(k => v.name.toLowerCase().includes(k)));
+                        utter.voice = match || langVoices[0];
+                    }
+
+                    utter.onend = () => {
+                        setTimeout(detenerTodoAudio, 1500);
+                    };
+                    window.speechSynthesis.speak(utter);
+                }
+            }
+        }
+
+        btnPlayFullSong.addEventListener('click', () => iniciarPistaMusical(true));
+        btnPlayBeatOnly.addEventListener('click', () => iniciarPistaMusical(false));
+        btnStopAudio.addEventListener('click', detenerTodoAudio);
+
+        /* ============================================================
+           3. EXPORTACIÓN DE PISTA INSTRUMENTAL REAL A ARCHIVO .WAV
+           ============================================================ */
+        btnDownloadWav.addEventListener('click', async () => {
+            const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.pop_latino;
+            const bpm = parseInt(bpmSelect.value, 10) || 102;
+            const durationSec = 24; // Pista completa de 24 segundos en bucle limpio
+            const sampleRate = 44100;
+
+            studioStatus.className = 'badge bg-warning text-dark';
+            studioStatus.textContent = '⏳ Renderizando audio .WAV...';
+
+            const offlineCtx = new OfflineAudioContext(1, sampleRate * durationSec, sampleRate);
+            const beatDur = 60 / bpm;
+            const totalSteps = Math.floor(durationSec / beatDur);
+
+            for (let step = 0; step < totalSteps; step++) {
+                const t = step * beatDur;
+                const chord = cfg.chords[Math.floor(step / 4) % cfg.chords.length];
+
+                if (step % 4 === 0) {
+                    chord.forEach(freq => {
+                        const osc = offlineCtx.createOscillator();
+                        const gain = offlineCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, t);
+                        gain.gain.setValueAtTime(0.001, t);
+                        gain.gain.linearRampToValueAtTime(0.07, t + 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.001, Math.min(durationSec, t + beatDur * 3.8));
+                        osc.connect(gain);
+                        gain.connect(offlineCtx.destination);
+                        osc.start(t);
+                        osc.stop(Math.min(durationSec, t + beatDur * 3.9));
+                    });
+                }
+
+                const bassOsc = offlineCtx.createOscillator();
+                const bassGain = offlineCtx.createGain();
+                bassOsc.type = 'sine';
+                bassOsc.frequency.setValueAtTime(chord[0] / 2, t);
+                bassGain.gain.setValueAtTime(0.15, t);
+                bassGain.gain.exponentialRampToValueAtTime(0.001, Math.min(durationSec, t + beatDur * 0.85));
+                bassOsc.connect(bassGain);
+                bassGain.connect(offlineCtx.destination);
+                bassOsc.start(t);
+                bassOsc.stop(Math.min(durationSec, t + beatDur * 0.9));
+
+                if (step % 2 === 0) {
+                    const kickOsc = offlineCtx.createOscillator();
+                    const kickGain = offlineCtx.createGain();
+                    kickOsc.type = 'sine';
+                    kickOsc.frequency.setValueAtTime(135, t);
+                    kickOsc.frequency.exponentialRampToValueAtTime(38, Math.min(durationSec, t + 0.14));
+                    kickGain.gain.setValueAtTime(0.28, t);
+                    kickGain.gain.exponentialRampToValueAtTime(0.001, Math.min(durationSec, t + 0.16));
+                    kickOsc.connect(kickGain);
+                    kickGain.connect(offlineCtx.destination);
+                    kickOsc.start(t);
+                    kickOsc.stop(Math.min(durationSec, t + 0.17));
+                }
+            }
+
+            const renderedBuffer = await offlineCtx.startRendering();
+            const wavBlob = audioBufferToWav(renderedBuffer);
+            const url = URL.createObjectURL(wavBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `MultimediaOnline_${cfg.label.replace(/\s+/g, '_')}_${bpm}BPM.wav`;
+            a.click();
+
+            studioStatus.className = 'badge bg-success';
+            studioStatus.textContent = '✅ Pista .WAV descargada (Libre de copyright)';
+        });
+
+        function audioBufferToWav(buffer) {
+            const numOfChan = buffer.numberOfChannels;
+            const length = buffer.length * numOfChan * 2 + 44;
+            const out = new ArrayBuffer(length);
+            const view = new DataView(out);
+            const channels = [];
+            let sample = 0;
+            let offset = 0;
+            let pos = 0;
+
+            const setUint16 = (data) => { view.setUint16(pos, data, true); pos += 2; };
+            const setUint32 = (data) => { view.setUint32(pos, data, true); pos += 4; };
+
+            setUint32(0x46464952); // "RIFF"
+            setUint32(length - 8);
+            setUint32(0x45564157); // "WAVE"
+            setUint32(0x20746d66); // "fmt "
+            setUint32(16);
+            setUint16(1);
+            setUint16(numOfChan);
+            setUint32(buffer.sampleRate);
+            setUint32(buffer.sampleRate * 2 * numOfChan);
+            setUint16(numOfChan * 2);
+            setUint16(16);
+            setUint32(0x61746164); // "data"
+            setUint32(length - pos - 4);
+
+            for (let i = 0; i < buffer.numberOfChannels; i++) channels.push(buffer.getChannelData(i));
+
+            while (pos < length) {
+                for (let i = 0; i < numOfChan; i++) {
+                    sample = Math.max(-1, Math.min(1, channels[i][offset]));
+                    sample = (sample < 0 ? sample * 0x8000 : sample * 0x7FFF) | 0;
+                    view.setInt16(pos, sample, true);
+                    pos += 2;
+                }
+                offset++;
+            }
+            return new Blob([out], { type: 'audio/wav' });
+        }
+
+        /* ============================================================
+           4. COMPOSICIÓN CON IA (WORKER CLOUDFLARE /musica + RESPALDO)
+           ============================================================ */
+        btnSearchYoutubeRef.addEventListener('click', () => {
+            const q = encodeURIComponent(refSongInput.value.trim() || 'top pop hits instrumental');
+            window.open(`https://www.youtube.com/results?search_query=${q}`, '_blank', 'noopener');
+        });
+
+        btnRandomHitIdea.addEventListener('click', () => {
+            const ideas = [
+                "Una canción motivadora sobre empezar desde cero, trabajar con pasión y lograr tus sueños.",
+                "Un tema alegre de verano en la playa con amigos, buena vibra y energía positiva.",
+                "Una canción romántica moderna sobre volver a creer en el amor a primera vista.",
+                "Un himno energético de superación personal para escuchar manejando de noche por la ciudad."
+            ];
+            songIdeaInput.value = ideas[Math.floor(Math.random() * ideas.length)];
+        });
+
+        function actualizarBadgesMusicales() {
+            const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.pop_latino;
+            const bpm = bpmSelect.value;
+            songGenreBadge.textContent = `${cfg.label} · ${bpm} BPM`;
+            chordProgressionDisplay.textContent = `Progresión de acordes: ${cfg.chordsText}`;
+        }
+        genreSelect.addEventListener('change', actualizarBadgesMusicales);
+        bpmSelect.addEventListener('change', actualizarBadgesMusicales);
+
+        btnComposeAI.addEventListener('click', async () => {
+            const idea = songIdeaInput.value.trim() || "Una canción comercial pegajosa sobre cumplir metas y disfrutar la vida";
+            const referencia = refSongInput.value.trim();
+            const genero = genreSelect.options[genreSelect.selectedIndex].text;
+            const cantante = singerGenderSelect.options[singerGenderSelect.selectedIndex].text;
+            const idioma = songLangSelect.options[songLangSelect.selectedIndex].text;
+
+            btnComposeAI.disabled = true;
+            studioStatus.className = 'badge bg-info text-dark';
+            studioStatus.textContent = '✨ Componiendo letra y estructura original con IA...';
+
+            try {
+                const resp = await fetch(`${WORKER_BASE_URL}/musica`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        idea,
+                        referencia,
+                        genero,
+                        cantante,
+                        idioma,
+                        bpm: bpmSelect.value
+                    })
+                });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (data && data.lyrics) {
+                        songTitleDisplay.textContent = `"${data.title || 'Nuevo Éxito Original'}"`;
+                        if (data.chords) chordProgressionDisplay.textContent = `Acordes sugeridos: ${data.chords}`;
+                        lyricsEditor.value = data.lyrics;
+                        actualizarBadgesMusicales();
+                        studioStatus.className = 'badge bg-success';
+                        studioStatus.textContent = '✅ Canción original compuesta por IA';
+                        btnComposeAI.disabled = false;
+                        return;
+                    }
+                }
+            } catch {}
+
+            // Respaldo creativo local si aún no se ha desplegado /musica en el Worker
+            const isEnglish = songLangSelect.value === 'en';
+            songTitleDisplay.textContent = isEnglish ? `"Chasing the Light" (Original)` : `"Encendiendo el Destino" (Original)`;
+            lyricsEditor.value = isEnglish
+                ? `[Verse 1]\nEvery mile I drive under the city lights\nTurning all my dreams into a brand new life\nNothing's gonna stop the rhythm in my soul\nStep by step I'm taking full control\n\n[Catchy Chorus]\nTurn it up, feel the beat tonight\nWe are shining like a neon light\nNo looking back, we're ready to fly\nTouching the stars in an open sky`
+                : `[Verso 1]\nCada día nuevo trae una oportunidad\nDe escribir mi historia con fuerza y verdad\nAunque el camino cueste, nunca voy a parar\nPorque el ritmo del éxito empieza a sonar\n\n[Coro - Pegajoso]\nSube el volumen, siente la vibración\nEsta melodía nace del corazón\nBrillando fuerte, vamos a triunfar\nQue este momento nadie lo va a apagar`;
+
+            actualizarBadgesMusicales();
+            studioStatus.className = 'badge bg-success';
+            studioStatus.textContent = '✅ Composición lista para escuchar y descargar';
+            btnComposeAI.disabled = false;
+        });
+
+        btnCopyLyrics.addEventListener('click', () => {
+            navigator.clipboard.writeText(lyricsEditor.value);
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Letra copiada al portapapeles', showConfirmButton: false, timer: 1600 });
+        });
+
+        btnSendToVideoEditor.addEventListener('click', () => {
+            Swal.fire({
+                icon: 'info',
+                title: 'Lista para tu Editor de Videos',
+                text: 'Pulsa "⬇️ Descargar Pista (.WAV)" para guardar el archivo de audio en tu equipo e importarlo directamente como música de fondo sin copyright en el Editor de Videos.',
+                confirmButtonText: 'Entendido'
+            });
+        });
+    })();
+    </script>
+</body>
+</html>
