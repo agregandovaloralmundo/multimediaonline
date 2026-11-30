@@ -10,7 +10,7 @@
         }
     </script>
     <title>Multimedia Online - Estudio de Creación Musical IA (Libre de Copyright)</title>
-    <meta name="description" content="Crea canciones originales de 1 a 4 minutos, letras, melodías y pistas musicales con IA gratis y 100% libres de derechos de autor." />
+    <meta name="description" content="Crea canciones originales, letras, melodías y pistas instrumentales de 1 a 4 minutos con Inteligencia Artificial gratis y 100% libres de derechos de autor." />
     <meta name="author" content="Lic. Antonio Ramírez Bogantes" />
     <link rel="icon" type="image/x-icon" href="img/principal.ico" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -36,7 +36,7 @@
             background: #ffffff;
             border: 3px solid #20c997;
             border-radius: 14px;
-            padding: 8px 12px;
+            padding: 10px 14px;
             box-shadow: 0 6px 18px rgba(32, 201, 151, 0.16);
             display: flex;
             flex-direction: column;
@@ -46,16 +46,16 @@
         .music-studio-grid {
             flex: 1;
             display: flex;
-            gap: 12px;
+            gap: 14px;
             min-height: 0;
         }
         .composer-panel {
-            width: 440px;
-            min-width: 360px;
+            width: 445px;
+            min-width: 365px;
             background: #f8fafc;
             border: 1.5px solid #cbd5e1;
             border-radius: 12px;
-            padding: 10px;
+            padding: 14px 16px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -70,7 +70,7 @@
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 10px;
             min-width: 0;
             min-height: 0;
         }
@@ -98,7 +98,7 @@
             background: #ffffff;
             border: 1.5px solid #cbd5e1;
             border-radius: 12px;
-            padding: 8px 12px;
+            padding: 10px 14px;
             display: flex;
             flex-direction: column;
             text-align: left;
@@ -108,7 +108,7 @@
             min-height: 0;
             resize: none;
             font-size: 13.5px;
-            line-height: 1.48;
+            line-height: 1.5;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             font-family: 'Segoe UI', system-ui, sans-serif;
@@ -129,19 +129,19 @@
         <div class="main-content">
             <div class="tool-box">
                 <h1 class="visually-hidden">Estudio de Creación Musical con Inteligencia Artificial Gratis</h1>
-                <h2 class="visually-hidden">Genera canciones originales con voz, batería, acordes y letra sin derechos de autor</h2>
+                <h2 class="visually-hidden">Genera canciones originales, letras, melodías y pistas musicales sin derechos de autor</h2>
 
                 <!-- ENCABEZADO -->
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-1 mb-2">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-2">
                     <div class="d-flex align-items-center gap-2">
-                        <span class="fw-bold text-success" style="font-size: 1.06rem;">🎵 Estudio de Creación Musical IA (Hit Studio Pro)</span>
+                        <span class="fw-bold text-success" style="font-size: 1.08rem;">🎵 Estudio de Creación Musical IA</span>
                         <span class="badge badge-copyright">🛡️ 100% Original · Libre de Derechos de Autor</span>
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <span id="timerDisplay" class="badge bg-dark text-warning font-monospace">00:00 / 03:00</span>
                         <span id="studioStatus" class="badge bg-secondary-subtle text-dark border">Listo para componer</span>
-                        <button type="button" id="btnClearStudioTop" class="btn btn-outline-danger btn-sm fw-bold" title="Detiene todo, reinicia el reloj y limpia los campos para una nueva canción">
-                            🧹 Limpiar / Nuevo
+                        <button type="button" id="btnClearStudio" class="btn btn-outline-danger btn-sm fw-bold" title="Detiene el audio, reinicia el reloj a 00:00 y borra los campos para empezar de cero">
+                            🧹 Limpiar Todo
                         </button>
                         <button type="button" id="btnSendToVideoEditor" class="btn btn-outline-primary btn-sm fw-bold">
                             🎬 Usar en Editor de Videos
@@ -151,28 +151,20 @@
 
                 <!-- CUERPO PRINCIPAL -->
                 <div class="music-studio-grid">
-                    <!-- COLUMNA IZQUIERDA -->
+                    <!-- COLUMNA IZQUIERDA (ESPACIADA Y LIMPIA) -->
                     <div class="composer-panel">
-                        <div class="d-flex flex-column gap-2">
-                            <!-- Referencia -->
+                        <div class="d-flex flex-column gap-3">
+                            <!-- ÚNICA CASILLA PRINCIPAL -->
                             <div>
-                                <label class="form-label fw-bold small text-primary mb-1">
-                                    🔎 Referencia / Link o Canción de Inspiración (Opcional)
-                                </label>
-                                <div class="input-group input-group-sm">
-                                    <input type="text" id="refSongInput" class="form-control" placeholder="Ej: estilo José Feliciano / Luis Aguilé Navidad...">
-                                    <button type="button" id="btnSearchYoutubeRef" class="btn btn-outline-danger fw-bold">
-                                        ▶️ Buscar
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label for="mainPromptInput" class="form-label fw-bold small text-primary mb-0">
+                                        💡 Digite el link o escriba la idea/estilo de su canción
+                                    </label>
+                                    <button type="button" id="btnSearchYoutubeRef" class="btn btn-outline-danger btn-sm py-0 px-2 fw-bold" style="font-size: 11px;" title="Buscar canciones de inspiración en YouTube">
+                                        ▶️ Buscar en YouTube
                                     </button>
                                 </div>
-                            </div>
-
-                            <!-- Tema o Idea -->
-                            <div>
-                                <label class="form-label fw-bold small text-dark mb-1">
-                                    💡 ¿De qué trata tu canción? (Tema, historia o mensaje)
-                                </label>
-                                <textarea id="songIdeaInput" class="form-control form-control-sm" rows="2" placeholder="Ej: Una canción navideña cálida y alegre estilo José Feliciano sobre la paz, la familia y celebrar diciembre..."></textarea>
+                                <textarea id="mainPromptInput" class="form-control form-control-sm" rows="3" placeholder="Digite el link de referencia o escriba el tema y estilo de su canción..."></textarea>
                             </div>
 
                             <!-- Género y Duración -->
@@ -180,8 +172,8 @@
                                 <div class="col-7">
                                     <label class="form-label fw-bold small mb-1">🎸 Género Musical</label>
                                     <select id="genreSelect" class="form-select form-select-sm">
-                                        <option value="balada_romantica" selected>Balada / Navideña Emotiva</option>
-                                        <option value="pop_latino">Pop Latino Comercial (Hit)</option>
+                                        <option value="pop_latino" selected>Pop Latino Comercial (Hit)</option>
+                                        <option value="balada_romantica">Balada / Navideña Emotiva</option>
                                         <option value="urbano_reggaeton">Urbano / Reggaetón con Pegada</option>
                                         <option value="rock_pop">Pop Rock Energético</option>
                                         <option value="electronica_dance">Electrónica / Dance / Club</option>
@@ -200,7 +192,7 @@
                                 </div>
                             </div>
 
-                            <!-- Tempo, Voz e Idioma -->
+                            <!-- Tempo, Audio/Voz e Idioma -->
                             <div class="row g-2">
                                 <div class="col-4">
                                     <label class="form-label fw-bold small mb-1">⚡ Tempo</label>
@@ -211,12 +203,12 @@
                                     </select>
                                 </div>
                                 <div class="col-5">
-                                    <label class="form-label fw-bold small mb-1">🎤 Modo de Voz</label>
+                                    <label class="form-label fw-bold small mb-1">🎧 Modo de Audio</label>
                                     <select id="singerGenderSelect" class="form-select form-select-sm">
-                                        <option value="male" selected>👨 Caballero (Lee Letra)</option>
-                                        <option value="female">👩 Dama (Lee Letra)</option>
+                                        <option value="instrumental" selected>🎹 Solo Instrumental Pro</option>
                                         <option value="choir_synth">🎶 Coro Melódico (Sin letra)</option>
-                                        <option value="instrumental">🎹 Solo Instrumental</option>
+                                        <option value="male">👨 Lectura Guía (Caballero)</option>
+                                        <option value="female">👩 Lectura Guía (Dama)</option>
                                     </select>
                                 </div>
                                 <div class="col-3">
@@ -231,7 +223,7 @@
 
                             <!-- Mezclador rápido -->
                             <div class="bg-white border rounded p-2">
-                                <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
                                     <label class="small fw-bold text-secondary mb-0">🥁 Potencia de Batería y Bajo:</label>
                                     <span id="drumVolLabel" class="badge bg-success-subtle text-success">95%</span>
                                 </div>
@@ -240,18 +232,15 @@
                         </div>
 
                         <!-- Botones de Acción -->
-                        <div class="d-grid gap-1 mt-2 pt-2 border-top">
+                        <div class="d-grid gap-2 mt-3 pt-2 border-top">
                             <button type="button" id="btnComposeAI" class="btn btn-success fw-bold py-2">
                                 ✨ Componer Canción Original con IA
                             </button>
-                            <div class="d-flex gap-1">
-                                <button type="button" id="btnClearStudioLeft" class="btn btn-outline-danger btn-sm fw-bold" style="font-size: 11px;">
-                                    🧹 Limpiar
-                                </button>
-                                <button type="button" id="btnRandomHitIdea" class="btn btn-outline-secondary btn-sm flex-fill" style="font-size: 11px;">
+                            <div class="d-flex gap-2">
+                                <button type="button" id="btnRandomHitIdea" class="btn btn-outline-secondary btn-sm flex-fill" style="font-size: 11.5px;">
                                     🎲 Idea Aleatoria
                                 </button>
-                                <button type="button" id="btnExportToVocalAI" class="btn btn-outline-primary btn-sm flex-fill fw-bold" style="font-size: 11px;" title="Copia tu letra y estilo y abre un estudio externo gratuito con voz humana real">
+                                <button type="button" id="btnExportToVocalAI" class="btn btn-outline-primary btn-sm flex-fill fw-bold" style="font-size: 11.5px;" title="Copia tu letra y estilo y abre un generador gratuito en la nube con voz humana real">
                                     🎙️ Cantar con Voz Humana (IA)
                                 </button>
                             </div>
@@ -263,19 +252,16 @@
                         <div class="visualizer-stage">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                                 <div>
-                                    <span class="badge bg-success me-1" id="songGenreBadge">BALADA / NAVIDEÑA · 104 BPM · 3 MIN</span>
-                                    <strong id="songTitleDisplay" style="font-size: 15px;">"Noche de Luces y Hogar"</strong>
+                                    <span class="badge bg-success me-1" id="songGenreBadge">POP LATINO · 104 BPM · 3 MIN</span>
+                                    <strong id="songTitleDisplay" style="font-size: 15px;">"Nueva Canción Original"</strong>
                                     <div id="chordProgressionDisplay" class="text-info" style="font-size: 11.5px;">
-                                        Progresión: F – G – Em – Am · Batería + Melodía + Voz (3:00 min)
+                                        Progresión: C – G – Am – F · Batería + Melodía + Bajo (3:00 min)
                                     </div>
                                 </div>
 
                                 <div class="d-flex flex-wrap gap-1">
                                     <button type="button" id="btnPlayFullSong" class="btn btn-success btn-sm fw-bold px-3">
-                                        ▶️ Escuchar Canción
-                                    </button>
-                                    <button type="button" id="btnPlayBeatOnly" class="btn btn-outline-info btn-sm fw-bold">
-                                        🎹 Solo Pista
+                                        ▶️ Escuchar Pista
                                     </button>
                                     <button type="button" id="btnStopAudio" class="btn btn-outline-danger btn-sm fw-bold">
                                         ⏹️ Detener
@@ -291,48 +277,24 @@
 
                         <div class="lyrics-box-card">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="fw-bold text-primary small">📝 Letra Original y Estructura Musical (Puedes editar cualquier verso)</span>
+                                <span class="fw-bold text-primary small">📝 Letra Original y Estructura Musical (Generada por IA o editable a tu gusto)</span>
                                 <button type="button" id="btnCopyLyrics" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
                                     📋 Copiar Letra
                                 </button>
                             </div>
-                            <textarea id="lyricsEditor" class="form-control" spellcheck="false">[Intro Instrumental - Melodía cálida]
+                            <textarea id="lyricsEditor" class="form-control" spellcheck="false" placeholder="Aquí aparecerá la letra original compuesta por la Inteligencia Artificial...">[Intro Instrumental - Melodía y ritmo]
 
 [Verso 1]
-Las luces en la calle empiezan a brillar
-El aire de diciembre invita a regresar
-La mesa está servida, la puerta abierta está
-No importa la distancia, hoy vuelves al hogar
-
-[Pre-Coro]
-Se escuchan las campanas, late fuerte el corazón
-La familia reunida canta esta canción
+Cada nuevo día trae una razón
+Para darle fuerza a este corazón
+Con la frente en alto vamos a avanzar
+Que los grandes sueños se hacen realidad
 
 [Coro - Pegajoso]
-Ven a celebrar que ya llegó la Navidad
-Llenemos esta casa de alegría y de paz
-Un abrazo sincero, una sonrisa más
-Que juntos en familia todo vuelve a brillar
-
-[Verso 2]
-Recuerdos de la infancia vuelven a nacer
-Los niños con sus risas nos hacen renacer
-Brindemos por la vida, por los que aquí están
-Y por los que en el cielo siempre nos cuidarán
-
-[Coro - Pegajoso]
-Ven a celebrar que ya llegó la Navidad
-Llenemos esta casa de alegría y de paz
-Un abrazo sincero, una sonrisa más
-Que juntos en familia todo vuelve a brillar
-
-[Puente Musical - Solo Instrumental con Melodía]
-
-[Coro Final]
-Ven a celebrar que ya llegó la Navidad
-Llenemos esta casa de alegría y de paz
-Que esta noche mágica nunca tenga final
-¡Feliz, feliz, feliz Navidad!</textarea>
+Sube la energía, siente el compás
+Esta melodía no se apaga jamás
+Brillando fuerte, vamos a triunfar
+Que este gran momento acaba de empezar</textarea>
                         </div>
                     </div>
                 </div>
@@ -350,9 +312,8 @@ Que esta noche mágica nunca tenga final
 
         const WORKER_BASE_URL = "https://generador-ia.agregandovaloralmundo-arb.workers.dev";
 
-        const refSongInput = document.getElementById('refSongInput');
+        const mainPromptInput = document.getElementById('mainPromptInput');
         const btnSearchYoutubeRef = document.getElementById('btnSearchYoutubeRef');
-        const songIdeaInput = document.getElementById('songIdeaInput');
         const genreSelect = document.getElementById('genreSelect');
         const durationSelect = document.getElementById('durationSelect');
         const bpmSelect = document.getElementById('bpmSelect');
@@ -364,8 +325,7 @@ Que esta noche mágica nunca tenga final
         const btnComposeAI = document.getElementById('btnComposeAI');
         const btnRandomHitIdea = document.getElementById('btnRandomHitIdea');
         const btnExportToVocalAI = document.getElementById('btnExportToVocalAI');
-        const btnClearStudioTop = document.getElementById('btnClearStudioTop');
-        const btnClearStudioLeft = document.getElementById('btnClearStudioLeft');
+        const btnClearStudio = document.getElementById('btnClearStudio');
         const studioStatus = document.getElementById('studioStatus');
         const timerDisplay = document.getElementById('timerDisplay');
 
@@ -375,7 +335,6 @@ Que esta noche mágica nunca tenga final
         const lyricsEditor = document.getElementById('lyricsEditor');
 
         const btnPlayFullSong = document.getElementById('btnPlayFullSong');
-        const btnPlayBeatOnly = document.getElementById('btnPlayBeatOnly');
         const btnStopAudio = document.getElementById('btnStopAudio');
         const btnDownloadWav = document.getElementById('btnDownloadWav');
         const btnCopyLyrics = document.getElementById('btnCopyLyrics');
@@ -411,23 +370,6 @@ Que esta noche mágica nunca tenga final
         });
 
         const GENRE_CONFIG = {
-            balada_romantica: {
-                label: "BALADA / NAVIDEÑA",
-                chordsText: "F – G – Em – Am (Melodía Expresiva)",
-                chords: [
-                    [174.61, 220.00, 261.63, 349.23],
-                    [196.00, 246.94, 293.66, 392.00],
-                    [164.81, 196.00, 246.94, 329.63],
-                    [220.00, 261.63, 329.63, 440.00]
-                ],
-                melody: [
-                    { step: 0, note: 2, dur: 4 },
-                    { step: 4, note: 3, dur: 2 },
-                    { step: 6, note: 2, dur: 2 },
-                    { step: 8, note: 1, dur: 4 },
-                    { step: 12, note: 2, dur: 4 }
-                ]
-            },
             pop_latino: {
                 label: "POP LATINO",
                 chordsText: "C – G – Am – F (Hit Comercial)",
@@ -444,6 +386,23 @@ Que esta noche mágica nunca tenga final
                     { step: 8, note: 2, dur: 3 },
                     { step: 11, note: 3, dur: 3 },
                     { step: 14, note: 1, dur: 2 }
+                ]
+            },
+            balada_romantica: {
+                label: "BALADA / NAVIDEÑA",
+                chordsText: "F – G – Em – Am (Melodía Expresiva)",
+                chords: [
+                    [174.61, 220.00, 261.63, 349.23],
+                    [196.00, 246.94, 293.66, 392.00],
+                    [164.81, 196.00, 246.94, 329.63],
+                    [220.00, 261.63, 329.63, 440.00]
+                ],
+                melody: [
+                    { step: 0, note: 2, dur: 4 },
+                    { step: 4, note: 3, dur: 2 },
+                    { step: 6, note: 2, dur: 2 },
+                    { step: 8, note: 1, dur: 4 },
+                    { step: 12, note: 2, dur: 4 }
                 ]
             },
             urbano_reggaeton: {
@@ -593,29 +552,25 @@ Que esta noche mágica nunca tenga final
         }
 
         /* ============================================================
-           BOTÓN LIMPIAR / NUEVO: DETIENE TODO, REINICIA RELOJ Y ENFOCA
+           BOTÓN ÚNICO: LIMPIAR TODO Y DEJAR CURSOR LISTO
            ============================================================ */
-        function limpiarEstudioCompleto() {
+        btnClearStudio.addEventListener('click', () => {
             detenerTodoAudio();
             sixteenthStep = 0;
             elapsedSeconds = 0;
             const totalDuration = getSelectedDurationSec();
             timerDisplay.textContent = `00:00 / ${formatTime(totalDuration)}`;
 
-            refSongInput.value = '';
-            songIdeaInput.value = '';
+            mainPromptInput.value = '';
             lyricsEditor.value = '';
             songTitleDisplay.textContent = '"Nueva Canción Original"';
             actualizarBadgesMusicales();
 
             studioStatus.className = 'badge bg-info-subtle text-dark border';
-            studioStatus.textContent = 'Estudio limpio · Listo para nueva canción';
+            studioStatus.textContent = 'Limpio · Listo para escribir';
 
-            refSongInput.focus();
-        }
-
-        btnClearStudioTop.addEventListener('click', limpiarEstudioCompleto);
-        btnClearStudioLeft.addEventListener('click', limpiarEstudioCompleto);
+            mainPromptInput.focus();
+        });
 
         function sintetizarVozCoralEntonada(ctx, freq, startTime, durSec, barIndex, gainLevel) {
             const osc = ctx.createOscillator();
@@ -828,20 +783,20 @@ Que esta noche mágica nunca tenga final
             window.speechSynthesis.speak(utter);
         }
 
-        function iniciarPistaMusical(conVoz = true) {
+        function iniciarPistaMusical() {
             detenerTodoAudio();
             if (!audioCtx) {
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             }
             if (audioCtx.state === 'suspended') audioCtx.resume();
 
-            const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.balada_romantica;
+            const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.pop_latino;
             const bpm = parseInt(bpmSelect.value, 10) || 104;
             const totalDuration = getSelectedDurationSec();
             const sixteenthMs = ((60 / bpm) / 4) * 1000;
             const singerMode = singerGenderSelect.value;
-            const useVocalChoir = conVoz && singerMode === 'choir_synth';
-            const isSpeakingVoice = conVoz && (singerMode === 'male' || singerMode === 'female');
+            const useVocalChoir = singerMode === 'choir_synth';
+            const isSpeakingVoice = (singerMode === 'male' || singerMode === 'female');
 
             isPlayingMusic = true;
             sixteenthStep = 0;
@@ -850,10 +805,10 @@ Que esta noche mágica nunca tenga final
 
             studioStatus.className = 'badge bg-success';
             studioStatus.textContent = isSpeakingVoice
-                ? `🎤 Reproduciendo con Voz (${singerMode === 'male' ? 'Caballero' : 'Dama'}) (${formatTime(totalDuration)})...`
+                ? `🎤 Reproduciendo con Lectura Guía (${formatTime(totalDuration)})...`
                 : (useVocalChoir
                     ? `🎶 Reproduciendo con Coro Melódico (${formatTime(totalDuration)})...`
-                    : `🎹 Reproduciendo Solo Pista (${formatTime(totalDuration)})...`);
+                    : `🎹 Reproduciendo Pista Instrumental (${formatTime(totalDuration)})...`);
 
             const boost = (parseInt(drumVolumeRange.value, 10) || 95) / 100;
             sintetizarPaso16(audioCtx, sixteenthStep++, audioCtx.currentTime, cfg, bpm, boost, useVocalChoir, isSpeakingVoice);
@@ -881,12 +836,11 @@ Que esta noche mágica nunca tenga final
             }
         }
 
-        btnPlayFullSong.addEventListener('click', () => iniciarPistaMusical(true));
-        btnPlayBeatOnly.addEventListener('click', () => iniciarPistaMusical(false));
+        btnPlayFullSong.addEventListener('click', iniciarPistaMusical);
         btnStopAudio.addEventListener('click', detenerTodoAudio);
 
         btnDownloadWav.addEventListener('click', async () => {
-            const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.balada_romantica;
+            const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.pop_latino;
             const bpm = parseInt(bpmSelect.value, 10) || 104;
             const durationSec = getSelectedDurationSec();
             const sampleRate = 44100;
@@ -963,24 +917,24 @@ Que esta noche mágica nunca tenga final
         }
 
         btnSearchYoutubeRef.addEventListener('click', () => {
-            const q = encodeURIComponent(refSongInput.value.trim() || 'musica navideña instrumental');
+            const q = encodeURIComponent(mainPromptInput.value.trim() || 'musica instrumental comercial');
             window.open(`https://www.youtube.com/results?search_query=${q}`, '_blank', 'noopener');
         });
 
         btnRandomHitIdea.addEventListener('click', () => {
             const ideas = [
-                "Una canción emotiva de Navidad estilo José Feliciano para reunir a toda la familia en casa y celebrar con alegría.",
+                "Una canción emotiva de celebración en familia para compartir alegría, paz y buenos deseos.",
                 "Un himno alegre de superación personal sobre trabajar duro y alcanzar los sueños.",
                 "Una canción romántica moderna sobre volver a creer en el amor bajo las estrellas.",
                 "Un tema bailable de verano con energía positiva para disfrutar un viaje por la costa."
             ];
-            songIdeaInput.value = ideas[Math.floor(Math.random() * ideas.length)];
+            mainPromptInput.value = ideas[Math.floor(Math.random() * ideas.length)];
         });
 
         btnExportToVocalAI.addEventListener('click', () => {
             const estilo = genreSelect.options[genreSelect.selectedIndex].text;
-            const ref = refSongInput.value.trim();
-            const paquete = `ESTILO: ${estilo}${ref ? ` (Inspirado en: ${ref})` : ''}\n\nLETRA ORIGINAL:\n${lyricsEditor.value}`;
+            const ref = mainPromptInput.value.trim();
+            const paquete = `ESTILO: ${estilo}${ref ? ` (Referencia: ${ref})` : ''}\n\nLETRA ORIGINAL:\n${lyricsEditor.value}`;
             navigator.clipboard.writeText(paquete);
 
             Swal.fire({
@@ -1002,7 +956,7 @@ Que esta noche mágica nunca tenga final
         });
 
         function actualizarBadgesMusicales() {
-            const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.balada_romantica;
+            const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.pop_latino;
             const bpm = bpmSelect.value;
             const durMin = Math.round(getSelectedDurationSec() / 60);
             songGenreBadge.textContent = `${cfg.label} · ${bpm} BPM · ${durMin} MIN`;
@@ -1012,9 +966,8 @@ Que esta noche mágica nunca tenga final
         bpmSelect.addEventListener('change', actualizarBadgesMusicales);
 
         btnComposeAI.addEventListener('click', async () => {
-            const referencia = refSongInput.value.trim();
-            const ideaUsuario = songIdeaInput.value.trim();
-            const ideaBase = ideaUsuario || (referencia ? `Canción inspirada en: ${referencia}` : "Una canción comercial pegajosa sobre cumplir metas y disfrutar la vida");
+            const entradaUsuario = mainPromptInput.value.trim();
+            const ideaBase = entradaUsuario || "Una canción comercial pegajosa sobre cumplir metas y disfrutar la vida";
             const genero = genreSelect.options[genreSelect.selectedIndex].text;
             const cantante = singerGenderSelect.options[singerGenderSelect.selectedIndex].text;
             const idioma = songLangSelect.options[songLangSelect.selectedIndex].text;
@@ -1030,7 +983,7 @@ Que esta noche mágica nunca tenga final
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         idea: `${ideaBase} (Estructura completa para ${durMin} minutos: Intro, Verso 1, Pre-Coro, Coro, Verso 2, Coro, Puente Musical y Coro Final)`,
-                        referencia,
+                        referencia: entradaUsuario,
                         genero,
                         cantante,
                         idioma,
@@ -1039,7 +992,13 @@ Que esta noche mágica nunca tenga final
                 });
                 const raw = await resp.text();
                 let data = null;
-                try { data = JSON.parse(raw); } catch {}
+                try {
+                    data = JSON.parse(raw);
+                } catch {
+                    if (raw && raw.trim().length > 30) {
+                        data = { title: "Nueva Canción Original", lyrics: raw.trim() };
+                    }
+                }
 
                 if (data && data.lyrics) {
                     songTitleDisplay.textContent = `"${data.title || 'Nuevo Éxito Original'}"`;
@@ -1052,7 +1011,7 @@ Que esta noche mágica nunca tenga final
                     return;
                 } else {
                     studioStatus.className = 'badge bg-warning text-dark';
-                    studioStatus.textContent = `⚠️ Respuesta IA incompleta (${resp.status})`;
+                    studioStatus.textContent = `⚠️ Respuesta IA vacía (${resp.status})`;
                 }
             } catch (err) {
                 studioStatus.className = 'badge bg-danger';
