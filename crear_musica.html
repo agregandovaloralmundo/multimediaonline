@@ -84,12 +84,6 @@
             flex-direction: column;
             gap: 8px;
         }
-        #realAudioPlayer {
-            width: 100%;
-            height: 40px;
-            border-radius: 8px;
-            outline: none;
-        }
         .lyrics-box-card {
             flex: 1;
             min-height: 0;
@@ -127,17 +121,17 @@
         <div class="main-content">
             <div class="tool-box">
                 <h1 class="visually-hidden">Estudio de Creación Musical con Inteligencia Artificial Gratis</h1>
-                <h2 class="visually-hidden">Genera canciones originales cantadas con voz humana real e instrumentos de estudio libre de derechos de autor</h2>
+                <h2 class="visually-hidden">Genera letras originales y produce canciones cantadas con voz humana real libres de derechos de autor</h2>
 
                 <!-- ENCABEZADO -->
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-2">
                     <div class="d-flex align-items-center gap-2">
                         <span class="fw-bold text-success" style="font-size: 1.08rem;">🎵 Estudio de Creación Musical IA (Voz Humana Real)</span>
-                        <span class="badge badge-copyright">🛡️ Licencia Abierta Apache 2.0 · Monetizable en YouTube</span>
+                        <span class="badge badge-copyright">🛡️ 100% Original · Libre de Derechos · Monetizable en YouTube</span>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <span id="studioStatus" class="badge bg-secondary-subtle text-dark border">Listo para componer y cantar</span>
-                        <button type="button" id="btnClearStudio" class="btn btn-outline-danger btn-sm fw-bold" title="Detiene el reproductor y limpia todo para empezar una canción nueva">
+                        <span id="studioStatus" class="badge bg-secondary-subtle text-dark border">Listo para componer</span>
+                        <button type="button" id="btnClearStudio" class="btn btn-outline-danger btn-sm fw-bold" title="Limpia todos los campos para empezar una canción nueva">
                             🧹 Limpiar Todo
                         </button>
                         <button type="button" id="btnSendToVideoEditor" class="btn btn-outline-primary btn-sm fw-bold">
@@ -218,32 +212,40 @@
                                 </div>
                             </div>
 
-                            <!-- Etiquetas de Producción Musical (Bajos, Instrumentos, Calidad) -->
+                            <!-- Etiquetas de Producción Musical -->
                             <div class="bg-white border rounded p-2">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <label for="styleTagsInput" class="small fw-bold text-secondary mb-0">🎛️ Sonido e Instrumentos (Editable):</label>
-                                    <button type="button" id="btnRandomHitIdea" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
-                                        🎲 Idea Rápida
-                                    </button>
+                                    <label for="styleTagsInput" class="small fw-bold text-secondary mb-0">🎛️ Estilo e Instrumentos (Para pegar en Style):</label>
+                                    <div class="d-flex gap-1">
+                                        <button type="button" id="btnCopyStyleTags" class="btn btn-outline-success btn-sm py-0 px-2 fw-bold" style="font-size: 11px;">
+                                            📋 Copiar Estilo
+                                        </button>
+                                        <button type="button" id="btnRandomHitIdea" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
+                                            🎲 Idea
+                                        </button>
+                                    </div>
                                 </div>
-                                <input type="text" id="styleTagsInput" class="form-control form-control-sm font-monospace" style="font-size: 11.5px;" value="latin pop, warm acoustic guitar, deep punchy bass, emotional male vocals, spanish lyrics, studio master">
+                                <input type="text" id="styleTagsInput" class="form-control form-control-sm font-monospace" style="font-size: 11.5px;" value="latin pop, warm acoustic guitar, deep punchy bass, emotional male vocals, spanish lyrics, 104 bpm, studio master">
                             </div>
                         </div>
 
                         <!-- Botones Principales de Producción -->
                         <div class="d-grid gap-2 mt-3 pt-2 border-top">
-                            <button type="button" id="btnComposeAI" class="btn btn-outline-success fw-bold py-2">
+                            <button type="button" id="btnComposeAI" class="btn btn-success fw-bold py-2">
                                 ✍️ Paso 1: Escribir Letra Completa con IA
                             </button>
-                            <button type="button" id="btnRenderRealSong" class="btn btn-success fw-bold py-2 shadow-sm">
-                                🎙️ Paso 2: Cantar y Producir Audio Real Aquí
+                            <button type="button" id="btnOpenSonauto" class="btn btn-primary fw-bold py-2 shadow-sm">
+                                🎙️ Paso 2: Cantar en Sonauto (Gratis · Uso Comercial)
+                            </button>
+                            <button type="button" id="btnOpenDiffRhythm" class="btn btn-outline-secondary btn-sm fw-bold" style="font-size: 11.5px;">
+                                🎵 Alternativa Abierta: Abrir DiffRhythm (MIT)
                             </button>
                         </div>
                     </div>
 
                     <!-- COLUMNA DERECHA -->
                     <div class="production-panel">
-                        <!-- REPRODUCTOR DE ESTUDIO REAL -->
+                        <!-- BARRA DE ESTADO Y GUÍA RÁPIDA -->
                         <div class="player-stage">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                                 <div>
@@ -253,37 +255,24 @@
                                         Progresión: C – G – Am – F · Voz Humana Real + Bajos + Guitarras (3:00 min)
                                     </div>
                                 </div>
-
-                                <div class="d-flex flex-wrap gap-1">
-                                    <a id="btnDownloadRealAudio" class="btn btn-warning btn-sm fw-bold text-dark disabled" download="Cancion_Original_MultimediaOnline.wav">
-                                        ⬇️ Descargar Canción Cantada
-                                    </a>
+                                <div class="d-flex gap-2">
+                                    <button type="button" id="btnCopyAllPackage" class="btn btn-warning btn-sm fw-bold text-dark">
+                                        📋 Copiar Letra Completa
+                                    </button>
                                 </div>
                             </div>
-
-                            <!-- Reproductor HTML5 Real (se carga automáticamente al generar) -->
-                            <audio id="realAudioPlayer" controls preload="metadata"></audio>
-
-                            <div id="renderProgressBox" class="d-none">
-                                <div class="d-flex justify-content-between small text-warning mb-1">
-                                    <span id="renderProgressText">⏳ Conectando con el estudio vocal IA (ACE-Step GPU)...</span>
-                                    <span id="renderElapsedText">0s</span>
-                                </div>
-                                <div class="progress" style="height: 6px;">
-                                    <div id="renderProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-success" style="width: 100%;"></div>
-                                </div>
+                            <div class="small text-light opacity-75">
+                                💡 <b>Flujo sin errores:</b> 1) Genera tu letra aquí con <b>Paso 1</b> → 2) Pulsa <b>Paso 2: Cantar en Sonauto</b> (tu letra se copia sola) → 3) En Sonauto elige <b>Custom / Lyrics</b>, pega la letra (<b>Ctrl + V</b>), pega el estilo y descarga tu canción cantada lista para YouTube.
                             </div>
                         </div>
 
                         <!-- EDITOR DE LETRA COMPLETA -->
                         <div class="lyrics-box-card">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="fw-bold text-primary small">📝 Letra Completa (Puedes editar cualquier palabra antes de pulsar "Paso 2: Cantar y Producir")</span>
-                                <div class="d-flex gap-1">
-                                    <button type="button" id="btnCopyLyrics" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
-                                        📋 Copiar Letra
-                                    </button>
-                                </div>
+                                <span class="fw-bold text-primary small">📝 Letra Completa Original (100% tuya · Lista para pegar y cantar)</span>
+                                <button type="button" id="btnCopyLyrics" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
+                                    📋 Copiar Letra
+                                </button>
                             </div>
                             <textarea id="lyricsEditor" class="form-control" spellcheck="false" placeholder="Escribe o genera aquí la letra de tu canción...">[Intro]
 
@@ -339,8 +328,9 @@ Que esta nueva mañana es una bendición
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module">
-        import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js";
+    <script>
+    (() => {
+        'use strict';
 
         const WORKER_BASE_URL = "https://generador-ia.agregandovaloralmundo-arb.workers.dev";
 
@@ -354,7 +344,8 @@ Que esta nueva mañana es una bendición
         const styleTagsInput = document.getElementById('styleTagsInput');
 
         const btnComposeAI = document.getElementById('btnComposeAI');
-        const btnRenderRealSong = document.getElementById('btnRenderRealSong');
+        const btnOpenSonauto = document.getElementById('btnOpenSonauto');
+        const btnOpenDiffRhythm = document.getElementById('btnOpenDiffRhythm');
         const btnRandomHitIdea = document.getElementById('btnRandomHitIdea');
         const btnClearStudio = document.getElementById('btnClearStudio');
         const studioStatus = document.getElementById('studioStatus');
@@ -364,13 +355,9 @@ Que esta nueva mañana es una bendición
         const chordProgressionDisplay = document.getElementById('chordProgressionDisplay');
         const lyricsEditor = document.getElementById('lyricsEditor');
 
-        const realAudioPlayer = document.getElementById('realAudioPlayer');
-        const btnDownloadRealAudio = document.getElementById('btnDownloadRealAudio');
-        const renderProgressBox = document.getElementById('renderProgressBox');
-        const renderProgressText = document.getElementById('renderProgressText');
-        const renderElapsedText = document.getElementById('renderElapsedText');
-
         const btnCopyLyrics = document.getElementById('btnCopyLyrics');
+        const btnCopyAllPackage = document.getElementById('btnCopyAllPackage');
+        const btnCopyStyleTags = document.getElementById('btnCopyStyleTags');
         const btnSendToVideoEditor = document.getElementById('btnSendToVideoEditor');
 
         function getSelectedDurationSec() {
@@ -402,7 +389,7 @@ Que esta nueva mañana es una bendición
             const langTag = songLangSelect.value === 'en' ? "english lyrics" : (songLangSelect.value === 'spanglish' ? "spanish and english lyrics" : "spanish lyrics");
 
             songGenreBadge.textContent = `${cfg.label} · ${bpm} BPM · ${durMin} MIN`;
-            chordProgressionDisplay.textContent = `Progresión: ${cfg.chords} · Duración: ${durMin}:00 min · Licencia Abierta`;
+            chordProgressionDisplay.textContent = `Progresión: ${cfg.chords} · Duración: ${durMin}:00 min · Uso Comercial Permitido`;
             styleTagsInput.value = `${cfg.tags}, ${voiceTag}, ${langTag}, ${bpm} bpm, high quality`;
         }
 
@@ -412,14 +399,7 @@ Que esta nueva mañana es una bendición
         singerGenderSelect.addEventListener('change', actualizarTagsYBadges);
         songLangSelect.addEventListener('change', actualizarTagsYBadges);
 
-        // Limpiar todo
         btnClearStudio.addEventListener('click', () => {
-            realAudioPlayer.pause();
-            realAudioPlayer.removeAttribute('src');
-            realAudioPlayer.load();
-            btnDownloadRealAudio.classList.add('disabled');
-            btnDownloadRealAudio.removeAttribute('href');
-
             mainPromptInput.value = '';
             lyricsEditor.value = '';
             songTitleDisplay.textContent = '"Nueva Canción Original"';
@@ -453,10 +433,10 @@ Que esta nueva mañana es una bendición
             const durMin = Math.round(getSelectedDurationSec() / 60);
 
             const estructuraRequerida = durMin <= 1
-                ? "Usa etiquetas en inglés [Intro], [Verse], [Chorus], [Outro] con 12 líneas en total."
+                ? "Usa etiquetas [Intro], [Verse], [Chorus], [Outro] con 12 líneas en total."
                 : (durMin === 2
-                    ? "Usa etiquetas en inglés [Intro], [Verse], [Pre-Chorus], [Chorus], [Verse], [Chorus], [Outro] con 22 líneas en total."
-                    : `Usa etiquetas en inglés [Intro], [Verse], [Pre-Chorus], [Chorus], [Verse], [Pre-Chorus], [Chorus], [Bridge], [Verse], [Chorus], [Outro] con mínimo 34 líneas en total para una canción completa de ${durMin} minutos.`);
+                    ? "Usa etiquetas [Intro], [Verse], [Pre-Chorus], [Chorus], [Verse], [Chorus], [Outro] con 22 líneas en total."
+                    : `Usa etiquetas [Intro], [Verse], [Pre-Chorus], [Chorus], [Verse], [Pre-Chorus], [Chorus], [Bridge], [Verse], [Chorus], [Outro] con mínimo 34 líneas en total para una canción completa de ${durMin} minutos.`);
 
             btnComposeAI.disabled = true;
             studioStatus.className = 'badge bg-info text-dark';
@@ -479,10 +459,10 @@ Que esta nueva mañana es una bendición
 
                 if (data && data.lyrics) {
                     songTitleDisplay.textContent = `"${data.title || 'Nueva Canción Original'}"`;
-                    if (data.chords) chordProgressionDisplay.textContent = `Acordes: ${data.chords} · Duración: ${durMin}:00 min · Licencia Abierta`;
+                    if (data.chords) chordProgressionDisplay.textContent = `Acordes: ${data.chords} · Duración: ${durMin}:00 min · Uso Comercial Permitido`;
                     lyricsEditor.value = data.lyrics;
                     studioStatus.className = 'badge bg-success';
-                    studioStatus.textContent = `✅ Letra lista · Ahora pulsa "Paso 2: Cantar y Producir"`;
+                    studioStatus.textContent = `✅ Letra lista · Ahora pulsa "Paso 2: Cantar en Sonauto"`;
                 } else {
                     studioStatus.className = 'badge bg-warning text-dark';
                     studioStatus.textContent = `⚠️ ${data && data.error ? data.error : 'No se recibió letra'}`;
@@ -495,130 +475,45 @@ Que esta nueva mañana es una bendición
             btnComposeAI.disabled = false;
         });
 
-        // PASO 2: Cantar y producir audio real con ACE-Step GPU directamente en el reproductor
-        btnRenderRealSong.addEventListener('click', async () => {
-            const letra = lyricsEditor.value.trim();
-            const tags = styleTagsInput.value.trim();
-            const durSec = getSelectedDurationSec();
-
-            if (!letra && singerGenderSelect.value !== 'instrumental') {
-                Swal.fire({ icon: 'warning', title: 'Falta la letra', text: 'Escribe o genera una letra en el Paso 1 antes de cantar la canción.' });
-                return;
-            }
-
-            btnRenderRealSong.disabled = true;
-            btnComposeAI.disabled = true;
-            renderProgressBox.classList.remove('d-none');
-            studioStatus.className = 'badge bg-warning text-dark';
-            studioStatus.textContent = '🎙️ Sintetizando voz humana real e instrumentos...';
-
-            let sec = 0;
-            renderElapsedText.textContent = '0s';
-            const timerInt = setInterval(() => {
-                sec++;
-                renderElapsedText.textContent = `${sec}s`;
-            }, 1000);
-
-            // Servidores públicos gratuitos de ACE-Step (Apache 2.0)
-            const spaces = ["ACE-Step/ACE-Step", "fffiloni/ACE-Step"];
-            let audioUrl = null;
-
-            for (const spaceName of spaces) {
-                try {
-                    renderProgressText.textContent = `⏳ Conectando con estudio vocal (${spaceName})...`;
-                    const client = await Client.connect(spaceName);
-                    const appInfo = await client.view_api();
-
-                    // Busca el endpoint principal de generación de texto a música
-                    const endpoints = Object.keys(appInfo.named_endpoints || {});
-                    const targetEndpoint = endpoints.find(ep => ep.includes('text2music') || ep.includes('generate')) || endpoints[0] || "/__call__";
-
-                    renderProgressText.textContent = `🎶 Grabando voz e instrumentos de estudio (${Math.round(durSec / 60)} min)...`;
-
-                    const result = await client.predict(targetEndpoint, [
-                        durSec,               // audio_duration
-                        tags,                 // prompt / tags
-                        letra,                // lyrics
-                        60,                   // infer_step
-                        15.0,                 // guidance_scale
-                        "euler",              // scheduler_type
-                        "apg",                // cfg_type
-                        10.0,                 // omega_scale
-                        "",                   // manual_seeds
-                        0.5,                  // guidance_interval
-                        0.0,                  // guidance_interval_decay
-                        3.0,                  // min_guidance_scale
-                        true,                 // use_erg_tag
-                        true,                 // use_erg_lyric
-                        true,                 // use_erg_diffusion
-                        "",                   // oss_steps
-                        0.0,                  // guidance_scale_text
-                        0.0                   // guidance_scale_lyric
-                    ]);
-
-                    if (result && result.data) {
-                        const item = Array.isArray(result.data) ? result.data[0] : result.data;
-                        audioUrl = (typeof item === 'string') ? item : (item && item.url ? item.url : null);
-                        if (audioUrl) break;
-                    }
-                } catch (err) {
-                    console.warn(`Intento fallido en ${spaceName}:`, err);
-                }
-            }
-
-            clearInterval(timerInt);
-            renderProgressBox.classList.add('d-none');
-            btnRenderRealSong.disabled = false;
-            btnComposeAI.disabled = false;
-
-            if (audioUrl) {
-                realAudioPlayer.src = audioUrl;
-                realAudioPlayer.load();
-                realAudioPlayer.play().catch(() => {});
-
-                const tituloLimpio = songTitleDisplay.textContent.replace(/["\\/:*?<>|]/g, '').trim() || 'Cancion_Original';
-                btnDownloadRealAudio.href = audioUrl;
-                btnDownloadRealAudio.download = `${tituloLimpio}_MultimediaOnline.wav`;
-                btnDownloadRealAudio.classList.remove('disabled');
-
-                studioStatus.className = 'badge bg-success';
-                studioStatus.textContent = '✅ ¡Canción cantada real lista! Escúchala o descárgala';
-            } else {
-                // Si las GPUs públicas están saturadas en ese instante, copia letra y tags y ofrece apertura directa
-                try { await navigator.clipboard.writeText(letra); } catch {}
-                studioStatus.className = 'badge bg-warning text-dark';
-                studioStatus.textContent = '⚠️ Cola GPU ocupada · Letra copiada para abrir estudio directo';
-
-                Swal.fire({
-                    icon: 'info',
-                    title: 'Servidores GPU gratuitos con alta demanda',
-                    html: 'El servidor gratuito de Hugging Face tiene fila de espera en este momento.<br><br>Tu <b>letra completa ya fue copiada</b>. Puedes abrir el estudio directamente en una pestaña para pegarla y generar tu audio:',
-                    showCancelButton: true,
-                    confirmButtonText: '🚀 Abrir Estudio Vocal ACE-Step',
-                    cancelButtonText: 'Reintentar aquí'
-                }).then((r) => {
-                    if (r.isConfirmed) {
-                        window.open('https://huggingface.co/spaces/ACE-Step/ACE-Step', '_blank', 'noopener');
-                    }
-                });
-            }
+        // PASO 2: Copiar letra y abrir Sonauto (Plan gratis con uso comercial)
+        btnOpenSonauto.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(lyricsEditor.value); } catch {}
+            studioStatus.className = 'badge bg-primary';
+            studioStatus.textContent = '✅ Letra copiada · Pégala en Sonauto (Ctrl + V)';
+            window.open('https://sonauto.ai/', '_blank', 'noopener');
         });
 
-        btnCopyLyrics.addEventListener('click', () => {
+        btnOpenDiffRhythm.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(lyricsEditor.value); } catch {}
+            studioStatus.className = 'badge bg-primary';
+            studioStatus.textContent = '✅ Letra copiada · Pégala en DiffRhythm (Ctrl + V)';
+            window.open('https://huggingface.co/spaces/ASLP-lab/DiffRhythm', '_blank', 'noopener');
+        });
+
+        function copiarLetraToast() {
             navigator.clipboard.writeText(lyricsEditor.value);
-            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Letra copiada', showConfirmButton: false, timer: 1500 });
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Letra completa copiada', showConfirmButton: false, timer: 1500 });
+        }
+
+        btnCopyLyrics.addEventListener('click', copiarLetraToast);
+        btnCopyAllPackage.addEventListener('click', copiarLetraToast);
+
+        btnCopyStyleTags.addEventListener('click', () => {
+            navigator.clipboard.writeText(styleTagsInput.value);
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Estilo e instrumentos copiados', showConfirmButton: false, timer: 1500 });
         });
 
         btnSendToVideoEditor.addEventListener('click', () => {
             Swal.fire({
                 icon: 'info',
                 title: 'Importar Canción al Editor de Videos',
-                text: 'Haz clic en "⬇️ Descargar Canción Cantada" en la barra superior del reproductor e impórtala directo en tu Editor de Videos.',
+                text: 'Descarga tu canción cantada en MP3/WAV desde Sonauto y súbela directo en tu Editor de Videos.',
                 confirmButtonText: 'Entendido'
             });
         });
 
         actualizarTagsYBadges();
+    })();
     </script>
 </body>
 </html>
