@@ -645,16 +645,16 @@
                                             ↪️ Rehacer
                                         </button>
                                     </div>
-                                    <button id="previewBtn" class="btn btn-outline-primary btn-sm fw-bold py-0" disabled title="Reproducir o pausar la vista previa completa con audio y capas">
+                                    <button type="button" id="previewBtn" class="btn btn-outline-primary btn-sm fw-bold py-0" disabled title="Solo vista previa: reproducir o pausar sin renderizar">
                                         ▶️ Reproducir Todo
                                     </button>
-                                    <button id="renderBtn" class="btn btn-danger btn-sm fw-bold py-0" disabled title="Grabar y combinar todas las pistas de video, imágenes, textos y audio en un archivo descargable">
+                                    <button type="button" id="renderBtn" class="btn btn-danger btn-sm fw-bold py-0 mt-1" disabled title="Iniciar manualmente el renderizado del video (puedes cancelarlo en cualquier momento)">
                                         🎬 Renderizar Video
                                     </button>
-                                    <button id="downloadVideoBtn" class="btn btn-success btn-sm fw-bold py-0" disabled title="Descargar a tu carpeta de Descargas el video ya renderizado">
+                                    <button type="button" id="downloadVideoBtn" class="btn btn-success btn-sm fw-bold py-0" disabled title="Descargar a tu carpeta de Descargas el video ya renderizado">
                                         ⬇️ Descargar Video
                                     </button>
-                                    <button id="clearAllBtn" class="btn btn-outline-dark btn-sm fw-bold py-0" disabled title="Vaciar todas las pistas, medios importados y búsquedas para iniciar un proyecto desde cero">
+                                    <button type="button" id="clearAllBtn" class="btn btn-outline-dark btn-sm fw-bold py-0" disabled title="Vaciar todas las pistas, medios importados y búsquedas para iniciar un proyecto desde cero">
                                         🧹 Limpiar Todo
                                     </button>
                                 </div>
@@ -867,6 +867,7 @@
         let currentTimelineSec = 0;
         let isPlayingPreview = false;
         let isRendering = false;
+        let renderCancelado = false;
         let animFrameId = null;
         let mediaRecorder = null;
         let renderedBlobUrl = null;
@@ -933,9 +934,8 @@
 
         async function restaurarEstadoHistorial(snap) {
             if (!snap) return;
-            if (isPlayingPreview) detenerTodoProceso();
+            if (isPlayingPreview) detenerTodoProceso(false);
 
-            // Pausar elementos actuales antes de reconstruir
             timelineClips.forEach(c => {
                 if (c.videoEl) c.videoEl.pause();
                 if (c.audioEl) c.audioEl.pause();
@@ -1108,7 +1108,7 @@
         timelineRuler.addEventListener('pointerdown', (e) => {
             const total = obtenerDuracionTotal();
             if (total <= 0 || isRendering) return;
-            if (isPlayingPreview) detenerTodoProceso();
+            if (isPlayingPreview) detenerTodoProceso(false);
             scrubbingRuler = true;
             timelineRuler.setPointerCapture(e.pointerId);
             const rect = timelineRuler.getBoundingClientRect();
@@ -1736,7 +1736,7 @@
                 Toast.fire({ icon: 'info', title: 'Selecciona un clip de video para separar su audio' });
                 return;
             }
-            if (isPlayingPreview) detenerTodoProceso();
+            if (isPlayingPreview) detenerTodoProceso(false);
             guardarPasoHistorial();
 
             const inicioClip = c.start;
@@ -1800,7 +1800,7 @@
         async function dividirClipEnCabezal() {
             const total = obtenerDuracionTotal();
             if (total <= 0) return;
-            if (isPlayingPreview) detenerTodoProceso();
+            if (isPlayingPreview) detenerTodoProceso(false);
             const t = currentTimelineSec;
 
             let objetivo = timelineClips.find(c => c.id === selectedClipId && t > c.start + 0.25 && t < finClip(c) - 0.25);
@@ -1870,7 +1870,7 @@
         function recortarFinalHastaCabezal() {
             const c = timelineClips.find(x => x.id === selectedClipId);
             if (!c) return;
-            if (isPlayingPreview) detenerTodoProceso();
+            if (isPlayingPreview) detenerTodoProceso(false);
             const t = currentTimelineSec;
             if (t <= c.start + 0.2) {
                 Toast.fire({ icon: 'info', title: 'Coloca la línea roja después del inicio del clip para cortar ahí' });
@@ -1889,7 +1889,7 @@
             const c = timelineClips.find(x => x.id === selectedClipId);
             const finVideos = obtenerFinMaximoVideos();
             if (!c || finVideos <= 0) return;
-            if (isPlayingPreview) detenerTodoProceso();
+            if (isPlayingPreview) detenerTodoProceso(false);
             guardarPasoHistorial();
 
             const nuevaDur = Math.max(0.2, finVideos - c.start);
@@ -1922,7 +1922,7 @@
                 e.preventDefault();
                 tlContextMenu.style.display = 'none';
                 if (isRendering) return;
-                if (isPlayingPreview) detenerTodoProceso();
+                if (isPlayingPreview) detenerTodoProceso(false);
 
                 const snapAntes = capturarEstadoHistorial();
                 selectedClipId = clipObj.id;
@@ -1959,7 +1959,7 @@
                 e.preventDefault();
                 e.stopPropagation();
                 if (isRendering) return;
-                if (isPlayingPreview) detenerTodoProceso();
+                if (isPlayingPreview) detenerTodoProceso(false);
 
                 selectedClipId = clipObj.id;
                 const rect = tracksScrollArea.getBoundingClientRect();
@@ -2337,7 +2337,7 @@
             if (e.button !== 0 || e.target.closest('.tl-block') || e.target.closest('.new-track-dropzone')) return;
             const total = obtenerDuracionTotal();
             if (total <= 0 || isRendering) return;
-            if (isPlayingPreview) detenerTodoProceso();
+            if (isPlayingPreview) detenerTodoProceso(false);
             const rect = tracksScrollArea.getBoundingClientRect();
             const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
             saltarATiempo(ratio * total);
@@ -2781,26 +2781,36 @@
         });
 
         /* ============================================================
-7. REPRODUCCIÓN Y RENDERIZADO FINAL MULTIPISTA (CON AUDIO AAC/WEBM COMPATIBLE)
+7. VISTA PREVIA MANUAL Y RENDERIZADO MANUAL CANCELABLE
            ============================================================ */
         function actualizarBotones() {
             const total = obtenerDuracionTotal();
             const soloCam = camActive && total <= 0;
             const listo = total > 0 || soloCam;
             const hayAlgoQueLimpiar = listo || !!renderedBlobUrl || mediaLibrary.length > 0 || onlineVideosList.children.length > 0;
+
             previewBtn.disabled = total <= 0 || isRendering;
-            renderBtn.disabled = !listo || isRendering;
-            renderBtn.innerHTML = soloCam ? '🔴 Grabar Cámara' : '🎬 Renderizar Video';
-            clearAllBtn.disabled = !hayAlgoQueLimpiar;
+            renderBtn.disabled = !listo && !isRendering;
+
+            if (isRendering) {
+                renderBtn.innerHTML = soloCam ? '⏹️ Detener Grabación' : '⏹️ Cancelar Renderizado';
+            } else {
+                renderBtn.innerHTML = soloCam ? '🔴 Grabar Cámara' : '🎬 Renderizar Video';
+            }
+
+            clearAllBtn.disabled = !hayAlgoQueLimpiar || isRendering;
             actualizarBotonesHistorial();
         }
 
-        function detenerTodoProceso() {
+        function detenerTodoProceso(fueCancelado = false) {
             if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
             timelineClips.forEach(c => {
                 if (c.videoEl) c.videoEl.pause();
                 if (c.audioEl) c.audioEl.pause();
             });
+            if (isRendering && fueCancelado) {
+                renderCancelado = true;
+            }
             if (mediaRecorder && mediaRecorder.state !== 'inactive') {
                 try { mediaRecorder.stop(); } catch {}
             }
@@ -2810,13 +2820,31 @@
             actualizarBotones();
         }
 
-        previewBtn.addEventListener('click', () => {
-            if (isPlayingPreview) { detenerTodoProceso(); return; }
-            ejecutarSecuencia(false);
+        // Botón 1: SOLO VISTA PREVIA (nunca inicia renderizado)
+        previewBtn.addEventListener('click', (e) => {
+            if (e && e.isTrusted === false) return;
+            if (isRendering) return;
+            if (isPlayingPreview) {
+                detenerTodoProceso(false);
+                statusBadge.className = 'badge bg-light text-secondary border';
+                statusBadge.textContent = 'Pausado';
+                return;
+            }
+            iniciarVistaPrevia();
         });
-        renderBtn.addEventListener('click', () => {
-            if (isRendering) { detenerTodoProceso(); return; }
-            ejecutarSecuencia(true);
+
+        // Botón 2: SOLO RENDERIZADO MANUAL (o cancelación si está en curso)
+        renderBtn.addEventListener('click', (e) => {
+            if (!e || e.isTrusted === false) return;
+            if (isRendering) {
+                detenerTodoProceso(true);
+                renderProgress.style.width = '0%';
+                statusBadge.className = 'badge bg-warning text-dark';
+                statusBadge.textContent = '⚠️ Cancelado';
+                Toast.fire({ icon: 'info', title: 'Renderizado cancelado: ya puedes seguir editando' });
+                return;
+            }
+            iniciarRenderizadoManual();
         });
 
         function aplicarVolumenClip(clipObj, el) {
@@ -2845,94 +2873,118 @@
             });
         }
 
-        function ejecutarSecuencia(grabarArchivo) {
+        function iniciarVistaPrevia() {
+            const total = obtenerDuracionTotal();
+            if (total <= 0) return;
+            detenerTodoProceso(false);
+
+            isPlayingPreview = true;
+            previewBtn.innerHTML = '⏹️ Pausar';
+            statusBadge.className = 'badge bg-primary';
+            statusBadge.textContent = '▶️ Vista Previa';
+
+            const startOffset = (currentTimelineSec >= total - 0.15) ? 0 : currentTimelineSec;
+            sincronizarMediosEnTiempo(startOffset, true);
+            const tWallStart = performance.now() - startOffset * 1000;
+
+            const stepPreview = (now) => {
+                if (!isPlayingPreview) return;
+                const elapsed = (now - tWallStart) / 1000;
+                if (elapsed >= total) {
+                    actualizarPlayhead(total);
+                    detenerTodoProceso(false);
+                    dibujarEscena(total);
+                    statusBadge.className = 'badge bg-light text-secondary border';
+                    statusBadge.textContent = 'Listo';
+                    return;
+                }
+                actualizarPlayhead(elapsed);
+                sincronizarMediosEnTiempo(elapsed, false);
+                dibujarEscena(elapsed);
+                animFrameId = requestAnimationFrame(stepPreview);
+            };
+            animFrameId = requestAnimationFrame(stepPreview);
+        }
+
+        function iniciarRenderizadoManual() {
             const total = obtenerDuracionTotal();
             const soloCam = camActive && total <= 0;
             if (total <= 0 && !soloCam) return;
-            detenerTodoProceso();
+            detenerTodoProceso(false);
 
             const chunks = [];
-            let audioCtx = null;
-            let destAudio = null;
+            renderCancelado = false;
+            isRendering = true;
+            downloadVideoBtn.disabled = true;
+            renderProgress.style.width = '0%';
+            statusBadge.className = 'badge bg-danger';
+            statusBadge.textContent = soloCam ? '🔴 Grabando...' : '🔴 Renderizando...';
+            actualizarBotones();
 
-            if (grabarArchivo) {
-                isRendering = true;
-                previewBtn.disabled = true;
-                downloadVideoBtn.disabled = true;
-                renderProgress.style.width = '0%';
-                statusBadge.className = 'badge bg-danger';
-                statusBadge.textContent = soloCam ? '🔴 Grabando...' : '🔴 Renderizando...';
+            const canvasStream = renderCanvas.captureStream(30);
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            const destAudio = audioCtx.createMediaStreamDestination();
 
-                if (soloCam) {
-                    renderBtn.disabled = false;
-                    renderBtn.innerHTML = '⏹️ Detener Grabación';
-                } else {
-                    renderBtn.disabled = true;
-                }
+            timelineClips.forEach(c => {
+                const el = c.videoEl || c.audioEl;
+                if (!el) return;
+                try {
+                    aplicarVolumenClip(c, el);
+                    const s = el.captureStream ? el.captureStream() : el.mozCaptureStream();
+                    if (s && s.getAudioTracks().length) {
+                        const srcNode = audioCtx.createMediaStreamSource(new MediaStream(s.getAudioTracks()));
+                        srcNode.connect(destAudio);
+                    }
+                } catch {}
+            });
 
-                const canvasStream = renderCanvas.captureStream(30);
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-                destAudio = audioCtx.createMediaStreamDestination();
+            if (camActive && chkMicLive.checked && camStream && camStream.getAudioTracks().length) {
+                try {
+                    audioCtx.createMediaStreamSource(new MediaStream(camStream.getAudioTracks())).connect(destAudio);
+                } catch {}
+            }
 
-                timelineClips.forEach(c => {
-                    const el = c.videoEl || c.audioEl;
-                    if (!el) return;
-                    try {
-                        aplicarVolumenClip(c, el);
-                        const s = el.captureStream ? el.captureStream() : el.mozCaptureStream();
-                        if (s && s.getAudioTracks().length) {
-                            const srcNode = audioCtx.createMediaStreamSource(new MediaStream(s.getAudioTracks()));
-                            srcNode.connect(destAudio);
-                        }
-                    } catch {}
-                });
+            const combined = new MediaStream([...canvasStream.getVideoTracks(), ...destAudio.stream.getAudioTracks()]);
 
-                if (camActive && chkMicLive.checked && camStream && camStream.getAudioTracks().length) {
-                    try {
-                        audioCtx.createMediaStreamSource(new MediaStream(camStream.getAudioTracks())).connect(destAudio);
-                    } catch {}
-                }
+            const candidatosMime = [
+                'video/mp4;codecs="avc1.42E01E,mp4a.40.2"',
+                'video/mp4;codecs="avc1.4d002a,mp4a.40.2"',
+                'video/webm;codecs="vp9,opus"',
+                'video/webm;codecs="vp8,opus"',
+                'video/webm'
+            ];
+            const mime = candidatosMime.find(m => MediaRecorder.isTypeSupported(m)) || '';
+            renderedExt = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
 
-                const combined = new MediaStream([...canvasStream.getVideoTracks(), ...destAudio.stream.getAudioTracks()]);
+            const recorderOpts = mime
+                ? { mimeType: mime, videoBitsPerSecond: 3800000, audioBitsPerSecond: 128000 }
+                : { videoBitsPerSecond: 3800000, audioBitsPerSecond: 128000 };
 
-                const candidatosMime = [
-                    'video/mp4;codecs="avc1.42E01E,mp4a.40.2"',
-                    'video/mp4;codecs="avc1.4d002a,mp4a.40.2"',
-                    'video/webm;codecs="vp9,opus"',
-                    'video/webm;codecs="vp8,opus"',
-                    'video/webm'
-                ];
-                const mime = candidatosMime.find(m => MediaRecorder.isTypeSupported(m)) || '';
-                renderedExt = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
-
-                const recorderOpts = mime
-                    ? { mimeType: mime, videoBitsPerSecond: 3800000, audioBitsPerSecond: 128000 }
-                    : { videoBitsPerSecond: 3800000, audioBitsPerSecond: 128000 };
-
-                mediaRecorder = new MediaRecorder(combined, recorderOpts);
-                mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-                mediaRecorder.onstop = () => {
-                    if (audioCtx) audioCtx.close().catch(() => {});
-                    const blob = new Blob(chunks, { type: mime || 'video/webm' });
-                    if (renderedBlobUrl) URL.revokeObjectURL(renderedBlobUrl);
-                    renderedBlobUrl = URL.createObjectURL(blob);
-                    downloadVideoBtn.disabled = false;
-                    renderProgress.style.width = '100%';
-                    statusBadge.className = 'badge bg-success';
-                    statusBadge.textContent = '✅ ¡Video listo!';
+            mediaRecorder = new MediaRecorder(combined, recorderOpts);
+            mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+            mediaRecorder.onstop = () => {
+                audioCtx.close().catch(() => {});
+                if (renderCancelado) {
+                    renderCancelado = false;
                     isRendering = false;
                     actualizarBotones();
                     dibujarEscena(currentTimelineSec);
-                    Toast.fire({ icon: 'success', title: `¡Video (${renderedExt.toUpperCase()}) listo con audio!` });
-                };
-                mediaRecorder.start(200);
-            } else {
-                isPlayingPreview = true;
-                previewBtn.innerHTML = '⏹️ Pausar';
-                statusBadge.className = 'badge bg-primary';
-                statusBadge.textContent = '▶️ Reproduciendo...';
-            }
+                    return;
+                }
+                const blob = new Blob(chunks, { type: mime || 'video/webm' });
+                if (renderedBlobUrl) URL.revokeObjectURL(renderedBlobUrl);
+                renderedBlobUrl = URL.createObjectURL(blob);
+                downloadVideoBtn.disabled = false;
+                renderProgress.style.width = '100%';
+                statusBadge.className = 'badge bg-success';
+                statusBadge.textContent = '✅ ¡Video listo!';
+                isRendering = false;
+                actualizarBotones();
+                dibujarEscena(currentTimelineSec);
+                Toast.fire({ icon: 'success', title: `¡Video (${renderedExt.toUpperCase()}) listo con audio!` });
+            };
+            mediaRecorder.start(200);
 
             if (soloCam) {
                 const tWallStart = performance.now();
@@ -2949,31 +3001,25 @@
                 return;
             }
 
-            const startOffset = grabarArchivo ? 0 : (currentTimelineSec >= total - 0.15 ? 0 : currentTimelineSec);
-            sincronizarMediosEnTiempo(startOffset, true);
-            const tWallStart = performance.now() - startOffset * 1000;
+            sincronizarMediosEnTiempo(0, true);
+            const tWallStart = performance.now();
 
-            const step = (now) => {
-                if (!isPlayingPreview && !isRendering) return;
+            const stepRender = (now) => {
+                if (!isRendering) return;
                 const elapsed = (now - tWallStart) / 1000;
                 if (elapsed >= total) {
                     actualizarPlayhead(total);
-                    detenerTodoProceso();
+                    detenerTodoProceso(false);
                     dibujarEscena(total);
-                    if (!grabarArchivo) {
-                        statusBadge.className = 'badge bg-light text-secondary border';
-                        statusBadge.textContent = 'Listo';
-                    }
                     return;
                 }
-
                 actualizarPlayhead(elapsed);
                 sincronizarMediosEnTiempo(elapsed, false);
                 dibujarEscena(elapsed);
-                if (isRendering) renderProgress.style.width = `${Math.min(100, Math.round((elapsed / total) * 100))}%`;
-                animFrameId = requestAnimationFrame(step);
+                renderProgress.style.width = `${Math.min(100, Math.round((elapsed / total) * 100))}%`;
+                animFrameId = requestAnimationFrame(stepRender);
             };
-            animFrameId = requestAnimationFrame(step);
+            animFrameId = requestAnimationFrame(stepRender);
         }
 
         downloadVideoBtn.addEventListener('click', () => {
@@ -2987,17 +3033,15 @@
         });
 
         clearAllBtn.addEventListener('click', () => {
-            detenerTodoProceso();
+            detenerTodoProceso(true);
             timelineClips = [];
             selectedClipId = null;
             trackCount = 3;
             currentTimelineSec = 0;
 
-            // Limpiar historial de deshacer/rehacer
             undoStack = [];
             redoStack = [];
 
-            // Liberar URLs de memoria y vaciar por completo el explorador de Medios y el Banco de Videos
             mediaLibrary.forEach(item => {
                 if (item.url) {
                     try { URL.revokeObjectURL(item.url); } catch {}
@@ -3018,7 +3062,6 @@
             Toast.fire({ icon: 'success', title: '🧹 Todo el estudio quedó limpio y en blanco' });
         });
 
-        // Iniciar con Banco vacío, regla y canvas base
         limpiarListaBancoOnline();
         renderizarReglaTiempo();
         renderizarPistas();
