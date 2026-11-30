@@ -418,7 +418,7 @@
                                     <button type="button" class="nav-link active py-1 px-1 fw-bold" data-bin-tab="media" title="Tus archivos locales importados: videos, GIFs animados, fotos y audios">📁 Medios</button>
                                 </li>
                                 <li class="nav-item">
-                                    <button type="button" class="nav-link py-1 px-1 fw-bold" data-bin-tab="online" title="Banco de videos HD gratis en línea sin marca de agua (Pixabay)">🌐 Banco</button>
+                                    <button type="button" class="nav-link py-1 px-1 fw-bold" data-bin-tab="online" title="Banco de videos HD gratis en línea sin marca de agua">🌐 Banco</button>
                                 </li>
                                 <li class="nav-item">
                                     <button type="button" class="nav-link py-1 px-1 fw-bold" data-bin-tab="text" title="Plantillas de títulos y rótulos personalizables en texto, letra y color">🏷️ Textos</button>
@@ -447,7 +447,7 @@
                                 </div>
                             </div>
 
-                            <!-- TAB 2: BANCO DE VIDEOS HD EN LÍNEA SIN MARCA DE AGUA (PIXABAY PROXY) -->
+                            <!-- TAB 2: BANCO DE VIDEOS HD EN LÍNEA SIN MARCA DE AGUA -->
                             <div id="binTabOnline" class="d-none flex-column flex-grow-1" style="min-height:0;">
                                 <div class="bg-white p-2 rounded border mb-2">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
@@ -636,6 +636,15 @@
                                 </div>
 
                                 <div class="d-grid gap-1">
+                                    <!-- BOTONES DESHACER (UNDO) Y REHACER (REDO) -->
+                                    <div class="d-flex gap-1">
+                                        <button type="button" id="btnUndo" class="btn btn-outline-secondary btn-sm flex-fill fw-bold py-0" disabled title="Deshacer el último cambio (Ctrl + Z): vuelve a unir un corte o deshace separar audio">
+                                            ↩️ Deshacer
+                                        </button>
+                                        <button type="button" id="btnRedo" class="btn btn-outline-secondary btn-sm flex-fill fw-bold py-0" disabled title="Rehacer el cambio deshecho (Ctrl + Y)">
+                                            ↪️ Rehacer
+                                        </button>
+                                    </div>
                                     <button id="previewBtn" class="btn btn-outline-primary btn-sm fw-bold py-0" disabled title="Reproducir o pausar la vista previa completa con audio y capas">
                                         ▶️ Reproducir Todo
                                     </button>
@@ -645,7 +654,7 @@
                                     <button id="downloadVideoBtn" class="btn btn-success btn-sm fw-bold py-0" disabled title="Descargar a tu carpeta de Descargas el video ya renderizado">
                                         ⬇️ Descargar Video
                                     </button>
-                                    <button id="clearAllBtn" class="btn btn-outline-dark btn-sm fw-bold py-0" disabled title="Vaciar todas las pistas de la línea de tiempo para iniciar un proyecto nuevo">
+                                    <button id="clearAllBtn" class="btn btn-outline-dark btn-sm fw-bold py-0" disabled title="Vaciar todas las pistas, medios importados y búsquedas para iniciar un proyecto desde cero">
                                         🧹 Limpiar Todo
                                     </button>
                                 </div>
@@ -744,7 +753,7 @@
     (() => {
         'use strict';
 
-        // Backend Proxy seguro en Cloudflare (mantiene oculta la API Key de Pixabay)
+        // Backend Proxy seguro en Cloudflare
         const PIXABAY_PROXY_URL = "https://generador-ia.agregandovaloralmundo-arb.workers.dev/pixabay";
 
         // Pestañas del Explorador Izquierdo
@@ -798,6 +807,8 @@
         const btnEditTextStyle = document.getElementById('btnEditTextStyle');
         const btnAddTrack = document.getElementById('btnAddTrack');
 
+        const btnUndo = document.getElementById('btnUndo');
+        const btnRedo = document.getElementById('btnRedo');
         const previewBtn = document.getElementById('previewBtn');
         const renderBtn = document.getElementById('renderBtn');
         const downloadVideoBtn = document.getElementById('downloadVideoBtn');
@@ -848,6 +859,11 @@
         let selectedClipId = null;
         let nextClipId = 1;
 
+        // Pilas de historial para Deshacer (Undo) y Rehacer (Redo)
+        let undoStack = [];
+        let redoStack = [];
+        const MAX_HISTORY = 35;
+
         let currentTimelineSec = 0;
         let isPlayingPreview = false;
         let isRendering = false;
@@ -871,6 +887,128 @@
 
         const Toast = Swal.mixin({
             toast: true, position: 'top-end', showConfirmButton: false, timer: 2300, timerProgressBar: true
+        });
+
+        /* ============================================================
+           HISTORIAL DE DESHACER (UNDO) Y REHACER (REDO)
+           ============================================================ */
+        function capturarEstadoHistorial() {
+            return {
+                trackCount,
+                selectedClipId,
+                clips: timelineClips.map(c => ({
+                    id: c.id,
+                    trackIndex: c.trackIndex,
+                    type: c.type,
+                    name: c.name,
+                    url: c.url || null,
+                    imgEl: c.imgEl || null,
+                    gifData: c.gifData || null,
+                    text: c.text || null,
+                    color: c.color || null,
+                    fontFamily: c.fontFamily || null,
+                    fontScale: c.fontScale || 100,
+                    bgMode: c.bgMode || 'dark',
+                    volume: c.volume !== undefined ? c.volume : 100,
+                    start: c.start,
+                    rawDuration: c.rawDuration,
+                    trimStart: c.trimStart,
+                    trimEnd: c.trimEnd,
+                    zoom: c.zoom || 100,
+                    xNorm: c.xNorm !== undefined ? c.xNorm : 0,
+                    yNorm: c.yNorm !== undefined ? c.yNorm : 0,
+                    wNorm: c.wNorm !== undefined ? c.wNorm : 1.0,
+                    transition: c.transition ? { ...c.transition } : null
+                }))
+            };
+        }
+
+        function guardarPasoHistorial(snapshotPrevio) {
+            const snap = snapshotPrevio || capturarEstadoHistorial();
+            undoStack.push(snap);
+            if (undoStack.length > MAX_HISTORY) undoStack.shift();
+            redoStack = [];
+            actualizarBotonesHistorial();
+        }
+
+        async function restaurarEstadoHistorial(snap) {
+            if (!snap) return;
+            if (isPlayingPreview) detenerTodoProceso();
+
+            // Pausar elementos actuales antes de reconstruir
+            timelineClips.forEach(c => {
+                if (c.videoEl) c.videoEl.pause();
+                if (c.audioEl) c.audioEl.pause();
+            });
+
+            trackCount = snap.trackCount;
+            selectedClipId = snap.selectedClipId;
+            const reconstruidos = [];
+
+            for (const item of snap.clips) {
+                if (item.type === 'video') {
+                    const v = document.createElement('video');
+                    v.src = item.url;
+                    v.muted = true;
+                    v.volume = (item.volume !== undefined ? item.volume : 100) / 100;
+                    v.playsInline = true;
+                    v.preload = 'auto';
+                    hiddenMediaPool.appendChild(v);
+                    await new Promise(r => { v.onloadedmetadata = r; v.onerror = r; });
+                    reconstruidos.push({ ...item, videoEl: v });
+                } else if (item.type === 'audio') {
+                    const a = document.createElement('audio');
+                    a.src = item.url;
+                    a.preload = 'auto';
+                    a.volume = (item.volume !== undefined ? item.volume : 100) / 100;
+                    a.muted = (item.volume === 0);
+                    hiddenMediaPool.appendChild(a);
+                    reconstruidos.push({ ...item, audioEl: a });
+                } else {
+                    reconstruidos.push({ ...item });
+                }
+            }
+
+            timelineClips = reconstruidos;
+            actualizarTodoUI();
+            saltarATiempo(currentTimelineSec);
+        }
+
+        async function ejecutarDeshacer() {
+            if (!undoStack.length || isRendering) return;
+            const estadoActual = capturarEstadoHistorial();
+            const anterior = undoStack.pop();
+            redoStack.push(estadoActual);
+            await restaurarEstadoHistorial(anterior);
+            Toast.fire({ icon: 'info', title: '↩️ Acción deshecha' });
+        }
+
+        async function ejecutarRehacer() {
+            if (!redoStack.length || isRendering) return;
+            const estadoActual = capturarEstadoHistorial();
+            const siguiente = redoStack.pop();
+            undoStack.push(estadoActual);
+            await restaurarEstadoHistorial(siguiente);
+            Toast.fire({ icon: 'info', title: '↪️ Acción rehecha' });
+        }
+
+        function actualizarBotonesHistorial() {
+            btnUndo.disabled = undoStack.length === 0 || isRendering;
+            btnRedo.disabled = redoStack.length === 0 || isRendering;
+        }
+
+        btnUndo.addEventListener('click', ejecutarDeshacer);
+        btnRedo.addEventListener('click', ejecutarRehacer);
+
+        window.addEventListener('keydown', (e) => {
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+                e.preventDefault();
+                ejecutarDeshacer();
+            } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+                e.preventDefault();
+                ejecutarRehacer();
+            }
         });
 
         function fmtTime(sec) {
@@ -1108,6 +1246,7 @@
             }
             binFileInput.value = '';
             renderizarMediaBin();
+            actualizarBotones();
             Toast.fire({ icon: 'success', title: `${files.length} archivo(s) listos en tu Explorador` });
         });
 
@@ -1159,50 +1298,16 @@
         }
 
         /* ============================================================
-           1B. BANCO DE VIDEOS HD SIN MARCA DE AGUA (PIXABAY VIA CLOUDFLARE)
+           1B. BANCO DE VIDEOS HD SIN MARCA DE AGUA (INICIA VACÍO)
            ============================================================ */
-        const CURATED_FREE_CLIPS = [
-            {
-                title: 'Océano y Olas Azules (HD Libre)',
-                tags: 'oceano mar agua playa naturaleza',
-                duration: 12,
-                url: 'https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4'
-            },
-            {
-                title: 'Nubes en Movimiento Cielo Azul',
-                tags: 'nubes cielo aire clima naturaleza',
-                duration: 15,
-                url: 'https://assets.mixkit.co/videos/preview/mixkit-white-clouds-in-the-blue-sky-2408-large.mp4'
-            },
-            {
-                title: 'Bosque Soleado y Naturaleza',
-                tags: 'bosque arboles rio sol naturaleza verde',
-                duration: 10,
-                url: 'https://assets.mixkit.co/videos/preview/mixkit-forest-stream-in-the-sunlight-529-large.mp4'
-            },
-            {
-                title: 'Ciudad Nocturna y Tráfico Urbano',
-                tags: 'ciudad noche carros trafico calle urbano',
-                duration: 14,
-                url: 'https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-city-traffic-at-night-11-large.mp4'
-            },
-            {
-                title: 'Tecnología y Código en Pantalla',
-                tags: 'tecnologia computadora codigo programacion oficina',
-                duration: 12,
-                url: 'https://assets.mixkit.co/videos/preview/mixkit-software-developer-working-on-code-screen-close-up-1728-large.mp4'
-            },
-            {
-                title: 'Equipo Médico y Laboratorio Clínico',
-                tags: 'doctor medicina hospital laboratorio salud ciencia',
-                duration: 12,
-                url: 'https://assets.mixkit.co/videos/preview/mixkit-scientist-working-with-samples-in-a-laboratory-4736-large.mp4'
-            }
-        ];
+        function limpiarListaBancoOnline() {
+            onlineSearchInput.value = '';
+            onlineVideosList.innerHTML = '';
+        }
 
         function renderizarListaBancoOnline(lista) {
             onlineVideosList.innerHTML = '';
-            if (!lista.length) {
+            if (!lista || !lista.length) {
                 onlineVideosList.innerHTML = '<div class="text-muted small text-center p-3">No se encontraron videos para esa búsqueda.</div>';
                 return;
             }
@@ -1262,12 +1367,11 @@
                 onlineVideosList.appendChild(card);
             });
         }
-        renderizarListaBancoOnline(CURATED_FREE_CLIPS);
 
         async function buscarVideosEnLinea() {
             const q = onlineSearchInput.value.trim();
             if (!q) {
-                renderizarListaBancoOnline(CURATED_FREE_CLIPS);
+                onlineVideosList.innerHTML = '';
                 return;
             }
             onlineVideosList.innerHTML = '<div class="text-center small text-primary p-3">🔍 Buscando videos HD sin marca de agua...</div>';
@@ -1294,22 +1398,10 @@
                     };
                 }).filter(x => x.url);
 
-                if (list.length) {
-                    renderizarListaBancoOnline(list);
-                } else {
-                    const filtrados = CURATED_FREE_CLIPS.filter(c =>
-                        c.title.toLowerCase().includes(q.toLowerCase()) ||
-                        (c.tags && c.tags.includes(q.toLowerCase()))
-                    );
-                    renderizarListaBancoOnline(filtrados.length ? filtrados : CURATED_FREE_CLIPS);
-                    Toast.fire({ icon: 'info', title: 'Mostrando clips libres sugeridos' });
-                }
+                renderizarListaBancoOnline(list);
+                actualizarBotones();
             } catch {
-                const filtrados = CURATED_FREE_CLIPS.filter(c =>
-                    c.title.toLowerCase().includes(q.toLowerCase()) ||
-                    (c.tags && c.tags.includes(q.toLowerCase()))
-                );
-                renderizarListaBancoOnline(filtrados.length ? filtrados : CURATED_FREE_CLIPS);
+                onlineVideosList.innerHTML = '<div class="text-muted small text-center p-3">No se pudo completar la búsqueda. Intenta nuevamente.</div>';
             }
         }
         btnSearchOnlineVideos.addEventListener('click', buscarVideosEnLinea);
@@ -1403,6 +1495,7 @@
                                 duration: 4
                             });
                             renderizarMediaBin();
+                            actualizarBotones();
                             document.querySelector('[data-bin-tab="media"]').click();
                             Toast.fire({ icon: 'success', title: '¡Fondo eliminado! Arrástrala a una pista superior' });
                         };
@@ -1419,6 +1512,7 @@
 2. PISTAS DINÁMICAS (AUTO-CREACIÓN DE PISTA Y COBERTURA)
            ============================================================ */
         btnAddTrack.addEventListener('click', () => {
+            guardarPasoHistorial();
             trackCount++;
             actualizarTodoUI();
             tracksScrollArea.scrollTop = 0;
@@ -1448,6 +1542,7 @@
         }
 
         async function agregarMedioAuto(mediaItem) {
+            const snap = capturarEstadoHistorial();
             let targetTrack = 0;
             let startSec = currentTimelineSec;
 
@@ -1466,7 +1561,7 @@
                 targetTrack = encontrarPistaLibreSuperior(mediaItem.kind);
                 startSec = currentTimelineSec;
             }
-            await agregarMedioEnPista(mediaItem, targetTrack, startSec);
+            await agregarMedioEnPista(mediaItem, targetTrack, startSec, snap);
         }
 
         function extraerPayloadDrag(e) {
@@ -1478,7 +1573,8 @@
             return payload;
         }
 
-        function agregarTextoAPista(text, color, trackIndex, startSec) {
+        function agregarTextoAPista(text, color, trackIndex, startSec, snapshotPrevio) {
+            guardarPasoHistorial(snapshotPrevio);
             const nuevoClip = {
                 id: nextClipId++,
                 trackIndex,
@@ -1504,7 +1600,8 @@
             return nuevoClip;
         }
 
-        async function agregarMedioEnPista(mediaItem, trackIndex, startSec) {
+        async function agregarMedioEnPista(mediaItem, trackIndex, startSec, snapshotPrevio) {
+            guardarPasoHistorial(snapshotPrevio);
             if (mediaItem.kind === 'audio') {
                 const audEl = document.createElement('audio');
                 audEl.src = mediaItem.url;
@@ -1613,6 +1710,7 @@
         btnSaveTextModal.addEventListener('click', () => {
             const c = timelineClips.find(x => x.id === editingClipId);
             if (c) {
+                guardarPasoHistorial();
                 const nuevoTexto = modalTextValue.value.trim();
                 if (nuevoTexto) {
                     c.text = nuevoTexto;
@@ -1639,19 +1737,18 @@
                 return;
             }
             if (isPlayingPreview) detenerTodoProceso();
+            guardarPasoHistorial();
 
             const inicioClip = c.start;
             const finC = finClip(c);
             const pistaVideoActual = c.trackIndex;
 
-            // Determinar si hay espacio libre justo debajo del video sin solaparse con otro clip
             let pistaAudioDestino = pistaVideoActual - 1;
             const haySolapeAbajo = pistaAudioDestino >= 0 && timelineClips.some(
                 x => x.id !== c.id && x.trackIndex === pistaAudioDestino && inicioClip < finClip(x) - 0.05 && finC > x.start + 0.05
             );
 
             if (pistaAudioDestino < 0 || haySolapeAbajo) {
-                // Crear una nueva pista automáticamente desplazando hacia arriba el video y las capas superiores
                 const umbralDesplazamiento = pistaAudioDestino < 0 ? 0 : pistaVideoActual;
                 timelineClips.forEach(item => {
                     if (item.trackIndex >= umbralDesplazamiento) {
@@ -1670,7 +1767,6 @@
             audEl.muted = (volOriginal === 0);
             hiddenMediaPool.appendChild(audEl);
 
-            // Silenciar el audio integrado del clip de video para evitar duplicación de sonido
             c.volume = 0;
             if (c.videoEl) {
                 c.videoEl.volume = 0;
@@ -1716,6 +1812,7 @@
                 return;
             }
 
+            guardarPasoHistorial();
             const localOffset = t - objetivo.start;
             const puntoCorteInterno = objetivo.trimStart + localOffset;
             let clon = null;
@@ -1779,6 +1876,7 @@
                 Toast.fire({ icon: 'info', title: 'Coloca la línea roja después del inicio del clip para cortar ahí' });
                 return;
             }
+            guardarPasoHistorial();
             const nuevaDur = t - c.start;
             const maxE = (c.type === 'video' || c.type === 'audio') ? c.rawDuration : 600;
             c.trimEnd = Math.min(maxE, c.trimStart + nuevaDur);
@@ -1792,6 +1890,7 @@
             const finVideos = obtenerFinMaximoVideos();
             if (!c || finVideos <= 0) return;
             if (isPlayingPreview) detenerTodoProceso();
+            guardarPasoHistorial();
 
             const nuevaDur = Math.max(0.2, finVideos - c.start);
             const maxE = (c.type === 'video' || c.type === 'audio') ? c.rawDuration : 600;
@@ -1825,6 +1924,7 @@
                 if (isRendering) return;
                 if (isPlayingPreview) detenerTodoProceso();
 
+                const snapAntes = capturarEstadoHistorial();
                 selectedClipId = clipObj.id;
                 actualizarInspector();
                 dibujarEscena(currentTimelineSec);
@@ -1843,7 +1943,8 @@
                     origTrimStart: clipObj.trimStart,
                     origTrimEnd: clipObj.trimEnd,
                     origTrack: clipObj.trackIndex,
-                    moved: false
+                    moved: false,
+                    snapshotAntes: snapAntes
                 };
             };
 
@@ -1935,11 +2036,13 @@
         window.addEventListener('pointerup', () => {
             if (!tlDragState) return;
             const fueClicSimple = !tlDragState.moved;
-            const { item } = tlDragState;
+            const { item, snapshotAntes } = tlDragState;
             tlDragState = null;
 
             if (fueClicSimple) {
                 saltarATiempo(item.start + 0.05);
+            } else if (snapshotAntes) {
+                guardarPasoHistorial(snapshotAntes);
             }
             actualizarTodoUI();
         });
@@ -1970,6 +2073,7 @@
                 const payload = extraerPayloadDrag(e);
                 if (!payload) return;
 
+                const snap = capturarEstadoHistorial();
                 trackCount++;
                 const nuevaPistaIdx = trackCount - 1;
                 const rect = dropNewZone.getBoundingClientRect();
@@ -1979,9 +2083,9 @@
 
                 if (payload.dragKind === 'media') {
                     const mediaItem = mediaLibrary.find(m => m.id === payload.mediaId);
-                    if (mediaItem) await agregarMedioEnPista(mediaItem, nuevaPistaIdx, dropTime);
+                    if (mediaItem) await agregarMedioEnPista(mediaItem, nuevaPistaIdx, dropTime, snap);
                 } else if (payload.dragKind === 'text') {
-                    agregarTextoAPista(payload.text, payload.color, nuevaPistaIdx, dropTime);
+                    agregarTextoAPista(payload.text, payload.color, nuevaPistaIdx, dropTime, snap);
                 }
                 draggedLibraryPayload = null;
             });
@@ -2024,6 +2128,7 @@
                         const targetClip = timelineClips.find(c => c.trackIndex === tIdx && dropTime >= c.start && dropTime <= finClip(c))
                                         || timelineClips.find(c => c.trackIndex === tIdx);
                         if (targetClip && targetClip.type !== 'audio') {
+                            guardarPasoHistorial();
                             targetClip.transition = { type: payload.transType, name: payload.transName };
                             selectedClipId = targetClip.id;
                             actualizarTodoUI();
@@ -2147,6 +2252,7 @@
         inspStart.addEventListener('change', () => {
             const c = timelineClips.find(x => x.id === selectedClipId);
             if (!c) return;
+            guardarPasoHistorial();
             c.start = Math.max(0, parseFloat(inspStart.value) || 0);
             actualizarTodoUI();
             saltarATiempo(currentTimelineSec);
@@ -2155,6 +2261,7 @@
         inspDur.addEventListener('change', () => {
             const c = timelineClips.find(x => x.id === selectedClipId);
             if (!c) return;
+            guardarPasoHistorial();
             const nuevaDur = Math.max(0.2, parseFloat(inspDur.value) || 1);
             const maxE = (c.type === 'video' || c.type === 'audio') ? c.rawDuration : 600;
             c.trimEnd = Math.min(maxE, c.trimStart + nuevaDur);
@@ -2182,6 +2289,7 @@
         btnTrackUp.addEventListener('click', () => {
             const c = timelineClips.find(x => x.id === selectedClipId);
             if (!c) return;
+            guardarPasoHistorial();
             c.trackIndex++;
             if (c.trackIndex >= trackCount) trackCount = c.trackIndex + 1;
             actualizarTodoUI();
@@ -2191,6 +2299,7 @@
         btnTrackDown.addEventListener('click', () => {
             const c = timelineClips.find(x => x.id === selectedClipId);
             if (!c || c.trackIndex <= 0) return;
+            guardarPasoHistorial();
             c.trackIndex--;
             if (c.trackIndex === 0 && (c.type === 'video' || c.type === 'image' || c.type === 'gif')) {
                 c.wNorm = 1.0; c.xNorm = 0; c.yNorm = 0;
@@ -2201,6 +2310,7 @@
 
         btnDeleteSelected.addEventListener('click', () => {
             if (!selectedClipId) return;
+            guardarPasoHistorial();
             const idx = timelineClips.findIndex(x => x.id === selectedClipId);
             if (idx >= 0) {
                 const [rem] = timelineClips.splice(idx, 1);
@@ -2531,7 +2641,6 @@
                 .filter(c => (c.type === 'text' || c.trackIndex > 0) && c.type !== 'audio' && currentTimelineSec >= c.start && currentTimelineSec <= finClip(c))
                 .sort((a, b) => b.trackIndex - a.trackIndex);
 
-            // 1. Verificar primero si el usuario tocó una de las 4 esquinas amarillas del clip seleccionado
             const selActual = movibles.find(c => c.id === selectedClipId);
             if (selActual) {
                 const roSel = obtenerRectVisualClip(selActual);
@@ -2543,14 +2652,14 @@
                         corner,
                         startPt: pt,
                         origRect: roSel,
-                        origFontScale: selActual.fontScale || 100
+                        origFontScale: selActual.fontScale || 100,
+                        snapshotAntes: capturarEstadoHistorial()
                     };
                     renderCanvas.setPointerCapture(e.pointerId);
                     return;
                 }
             }
 
-            // 2. Si tocó el cuerpo del clip, seleccionarlo y permitir moverlo libremente
             for (const c of movibles) {
                 const ro = obtenerRectVisualClip(c);
                 if (pt.x >= ro.x && pt.x <= ro.x + ro.w && pt.y >= ro.y && pt.y <= ro.y + ro.h) {
@@ -2558,7 +2667,11 @@
                     actualizarInspector();
                     renderizarPistas();
                     dibujarEscena(currentTimelineSec);
-                    dragCanvasTarget = { kind: 'clip', item: c };
+                    dragCanvasTarget = {
+                        kind: 'clip',
+                        item: c,
+                        snapshotAntes: capturarEstadoHistorial()
+                    };
                     dragOffsetX = pt.x - ro.x;
                     dragOffsetY = pt.y - ro.y;
                     renderCanvas.setPointerCapture(e.pointerId);
@@ -2659,6 +2772,9 @@
 
         renderCanvas.addEventListener('pointerup', (e) => {
             if (dragCanvasTarget) {
+                if (dragCanvasTarget.snapshotAntes) {
+                    guardarPasoHistorial(dragCanvasTarget.snapshotAntes);
+                }
                 dragCanvasTarget = null;
                 try { renderCanvas.releasePointerCapture(e.pointerId); } catch {}
             }
@@ -2671,10 +2787,12 @@
             const total = obtenerDuracionTotal();
             const soloCam = camActive && total <= 0;
             const listo = total > 0 || soloCam;
+            const hayAlgoQueLimpiar = listo || !!renderedBlobUrl || mediaLibrary.length > 0 || onlineVideosList.children.length > 0;
             previewBtn.disabled = total <= 0 || isRendering;
             renderBtn.disabled = !listo || isRendering;
             renderBtn.innerHTML = soloCam ? '🔴 Grabar Cámara' : '🎬 Renderizar Video';
-            clearAllBtn.disabled = !listo && !renderedBlobUrl;
+            clearAllBtn.disabled = !hayAlgoQueLimpiar;
+            actualizarBotonesHistorial();
         }
 
         function detenerTodoProceso() {
@@ -2778,7 +2896,6 @@
 
                 const combined = new MediaStream([...canvasStream.getVideoTracks(), ...destAudio.stream.getAudioTracks()]);
 
-                // Priorizar MP4 con audio AAC (mp4a.40.2) compatible 100% con Reproductor de Windows y WhatsApp
                 const candidatosMime = [
                     'video/mp4;codecs="avc1.42E01E,mp4a.40.2"',
                     'video/mp4;codecs="avc1.4d002a,mp4a.40.2"',
@@ -2874,13 +2991,35 @@
             timelineClips = [];
             selectedClipId = null;
             trackCount = 3;
+            currentTimelineSec = 0;
+
+            // Limpiar historial de deshacer/rehacer
+            undoStack = [];
+            redoStack = [];
+
+            // Liberar URLs de memoria y vaciar por completo el explorador de Medios y el Banco de Videos
+            mediaLibrary.forEach(item => {
+                if (item.url) {
+                    try { URL.revokeObjectURL(item.url); } catch {}
+                }
+            });
+            mediaLibrary = [];
+            hiddenMediaPool.innerHTML = '';
+            renderizarMediaBin();
+            limpiarListaBancoOnline();
+
             if (renderedBlobUrl) { URL.revokeObjectURL(renderedBlobUrl); renderedBlobUrl = null; }
             downloadVideoBtn.disabled = true;
             renderProgress.style.width = '0%';
+            statusBadge.className = 'badge bg-light text-secondary border';
+            statusBadge.textContent = 'Listo';
             actualizarTodoUI();
             dibujarFondoBase();
+            Toast.fire({ icon: 'success', title: '🧹 Todo el estudio quedó limpio y en blanco' });
         });
 
+        // Iniciar con Banco vacío, regla y canvas base
+        limpiarListaBancoOnline();
         renderizarReglaTiempo();
         renderizarPistas();
         dibujarFondoBase();
