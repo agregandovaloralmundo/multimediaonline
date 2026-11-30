@@ -10,7 +10,7 @@
         }
     </script>
     <title>Multimedia Online - Estudio de Creación Musical IA (Libre de Copyright)</title>
-    <meta name="description" content="Crea canciones originales, letras, ritmos y pistas musicales con Inteligencia Artificial gratis y 100% libres de derechos de autor para tus videos y proyectos." />
+    <meta name="description" content="Crea canciones originales de 3 minutos, letras, ritmos con batería y pistas musicales con Inteligencia Artificial gratis y 100% libres de derechos de autor." />
     <meta name="author" content="Lic. Antonio Ramírez Bogantes" />
     <link rel="icon" type="image/x-icon" href="img/principal.ico" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -49,7 +49,6 @@
             gap: 12px;
             min-height: 0;
         }
-        /* COLUMNA IZQUIERDA: CONTROLES DE COMPOSICIÓN E INSPIRACIÓN */
         .composer-panel {
             width: 430px;
             min-width: 350px;
@@ -67,7 +66,6 @@
         .composer-panel::-webkit-scrollbar { width: 5px; }
         .composer-panel::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
 
-        /* COLUMNA DERECHA: ESTUDIO DE PRODUCCIÓN, LETRA Y REPRODUCTOR */
         .production-panel {
             flex: 1;
             display: flex;
@@ -88,8 +86,8 @@
         }
         #eqCanvas {
             width: 100%;
-            height: 62px;
-            background: rgba(15, 23, 42, 0.7);
+            height: 60px;
+            background: rgba(15, 23, 42, 0.75);
             border-radius: 8px;
             border: 1px solid rgba(32, 201, 151, 0.35);
             display: block;
@@ -110,7 +108,7 @@
             min-height: 0;
             resize: none;
             font-size: 13.5px;
-            line-height: 1.45;
+            line-height: 1.48;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             font-family: 'Segoe UI', system-ui, sans-serif;
@@ -131,17 +129,18 @@
         <div class="main-content">
             <div class="tool-box">
                 <h1 class="visually-hidden">Estudio de Creación Musical con Inteligencia Artificial Gratis</h1>
-                <h2 class="visually-hidden">Genera canciones originales, letras, ritmos y pistas instrumentales sin derechos de autor</h2>
+                <h2 class="visually-hidden">Genera canciones originales de 3 minutos con batería, melodía y letra sin derechos de autor</h2>
 
                 <!-- ENCABEZADO -->
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-1 mb-2">
                     <div class="d-flex align-items-center gap-2">
-                        <span class="fw-bold text-success" style="font-size: 1.08rem;">🎵 Estudio de Creación Musical IA (Hit Studio)</span>
+                        <span class="fw-bold text-success" style="font-size: 1.08rem;">🎵 Estudio de Creación Musical IA (Pro Studio 3 Min)</span>
                         <span class="badge badge-copyright">🛡️ 100% Original · Libre de Derechos de Autor</span>
                     </div>
                     <div class="d-flex align-items-center gap-2">
+                        <span id="timerDisplay" class="badge bg-dark text-warning font-monospace">00:00 / 03:00</span>
                         <span id="studioStatus" class="badge bg-secondary-subtle text-dark border">Listo para componer</span>
-                        <button type="button" id="btnSendToVideoEditor" class="btn btn-outline-primary btn-sm fw-bold" title="Guarda esta pista para usarla directamente en el Editor de Videos">
+                        <button type="button" id="btnSendToVideoEditor" class="btn btn-outline-primary btn-sm fw-bold">
                             🎬 Usar en Editor de Videos
                         </button>
                     </div>
@@ -149,43 +148,40 @@
 
                 <!-- CUERPO PRINCIPAL -->
                 <div class="music-studio-grid">
-                    <!-- COLUMNA IZQUIERDA: PARÁMETROS DE COMPOSICIÓN -->
+                    <!-- COLUMNA IZQUIERDA -->
                     <div class="composer-panel">
                         <div class="d-flex flex-column gap-2">
-                            <!-- 1. Inspiración / Link o Buscador de Referencia -->
                             <div>
                                 <label class="form-label fw-bold small text-primary mb-1">
-                                    🔎 Referencia / Link o Estilo de Canción Exitosa (Opcional)
+                                    🔎 Referencia / Link o Canción de Inspiración (Opcional)
                                 </label>
                                 <div class="input-group input-group-sm">
-                                    <input type="text" id="refSongInput" class="form-control" placeholder="Pega link de YouTube o escribe ej: ritmo tipo Shakira / Coldplay..." title="La IA analizará el estilo y energía para crear una canción nueva y original sin copyright">
-                                    <button type="button" id="btnSearchYoutubeRef" class="btn btn-outline-danger fw-bold" title="Buscar referencia musical en YouTube en una pestaña nueva">
+                                    <input type="text" id="refSongInput" class="form-control" placeholder="Ej: estilo Ven a mi casa esta Navidad de Luis Aguilé...">
+                                    <button type="button" id="btnSearchYoutubeRef" class="btn btn-outline-danger fw-bold">
                                         ▶️ Buscar
                                     </button>
                                 </div>
                                 <div class="text-muted" style="font-size: 10.5px;">
-                                    * Se usa solo como inspiración de ritmo y energía; la letra y melodía son 100% nuevas.
+                                    * Se usa solo como inspiración de estilo y emoción; la letra y música son 100% nuevas.
                                 </div>
                             </div>
 
-                            <!-- 2. Tema o Idea de la Canción -->
                             <div>
                                 <label class="form-label fw-bold small text-dark mb-1">
-                                    💡 ¿De qué trata tu canción? (Idea, historia o frase pegajosa)
+                                    💡 ¿De qué trata tu canción? (Tema, historia o mensaje)
                                 </label>
-                                <textarea id="songIdeaInput" class="form-control form-control-sm" rows="2" placeholder="Ej: Superar los obstáculos, salir adelante trabajando duro y celebrar la vida con alegría..."></textarea>
+                                <textarea id="songIdeaInput" class="form-control form-control-sm" rows="2" placeholder="Ej: Una canción emotiva de Navidad para reunir a la familia en casa y celebrar con alegría..."></textarea>
                             </div>
 
-                            <!-- 3. Género Musical y Tempo -->
                             <div class="row g-2">
                                 <div class="col-7">
                                     <label class="form-label fw-bold small mb-1">🎸 Género Musical</label>
                                     <select id="genreSelect" class="form-select form-select-sm">
                                         <option value="pop_latino" selected>Pop Latino Comercial (Hit)</option>
-                                        <option value="urbano_reggaeton">Urbano / Reggaetón Suave</option>
+                                        <option value="urbano_reggaeton">Urbano / Reggaetón con Pegada</option>
                                         <option value="rock_pop">Pop Rock Energético</option>
-                                        <option value="balada_romantica">Balada Pop Emotiva</option>
-                                        <option value="electronica_dance">Electrónica / Dance / House</option>
+                                        <option value="balada_romantica">Balada Pop / Navideña Emotiva</option>
+                                        <option value="electronica_dance">Electrónica / Dance / Club</option>
                                         <option value="salsa_tropical">Tropical / Cumbia Pop</option>
                                         <option value="lofi_cinematic">Instrumental / Cine / YouTube</option>
                                     </select>
@@ -193,14 +189,13 @@
                                 <div class="col-5">
                                     <label class="form-label fw-bold small mb-1">⚡ Ritmo (BPM)</label>
                                     <select id="bpmSelect" class="form-select form-select-sm">
-                                        <option value="82">82 BPM (Lento)</option>
-                                        <option value="102" selected>102 BPM (Hit Radio)</option>
-                                        <option value="122">122 BPM (Bailable)</option>
+                                        <option value="86">86 BPM (Balada)</option>
+                                        <option value="104" selected>104 BPM (Hit Radio)</option>
+                                        <option value="124">124 BPM (Bailable)</option>
                                     </select>
                                 </div>
                             </div>
 
-                            <!-- 4. Cantante (Dama / Caballero) e Idioma -->
                             <div class="row g-2">
                                 <div class="col-6">
                                     <label class="form-label fw-bold small mb-1">🎤 Voz Principal</label>
@@ -219,12 +214,20 @@
                                     </select>
                                 </div>
                             </div>
+
+                            <!-- Mezclador rápido de volumen -->
+                            <div class="bg-white border rounded p-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <label class="small fw-bold text-secondary mb-0">🥁 Potencia de Batería y Bajo:</label>
+                                    <span id="drumVolLabel" class="badge bg-success-subtle text-success">90%</span>
+                                </div>
+                                <input type="range" id="drumVolumeRange" class="form-range" min="40" max="130" value="95">
+                            </div>
                         </div>
 
-                        <!-- BOTÓN PRINCIPAL DE GENERACIÓN IA -->
                         <div class="d-grid gap-1 mt-2 pt-2 border-top">
-                            <button type="button" id="btnComposeAI" class="btn btn-success fw-bold py-2" style="background-color: #198754;">
-                                ✨ Componer Canción Original con IA
+                            <button type="button" id="btnComposeAI" class="btn btn-success fw-bold py-2">
+                                ✨ Componer Canción Completa (3 Min) con IA
                             </button>
                             <button type="button" id="btnRandomHitIdea" class="btn btn-outline-secondary btn-sm py-1" style="font-size: 11px;">
                                 🎲 Dame una idea de éxito comercial
@@ -232,57 +235,81 @@
                         </div>
                     </div>
 
-                    <!-- COLUMNA DERECHA: VISUALIZADOR, REPRODUCTOR Y LETRA -->
+                    <!-- COLUMNA DERECHA -->
                     <div class="production-panel">
-                        <!-- Reproductor y Visualizador de Onda -->
                         <div class="visualizer-stage">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                                 <div>
-                                    <span class="badge bg-success me-1" id="songGenreBadge">POP LATINO · 102 BPM</span>
-                                    <strong id="songTitleDisplay" style="font-size: 15px;">"Brillando Sin Miedo" (Demo Lista)</strong>
+                                    <span class="badge bg-success me-1" id="songGenreBadge">POP LATINO · 104 BPM</span>
+                                    <strong id="songTitleDisplay" style="font-size: 15px;">"Noche de Luces y Hogar" (Lista)</strong>
                                     <div id="chordProgressionDisplay" class="text-info" style="font-size: 11.5px;">
-                                        Progresión de acordes: Am – F – C – G · Tonalidad: Do Mayor / La Menor
+                                        Progresión: C – G – Am – F · Batería completa + Melodía Arpegiada (3:00 min)
                                     </div>
                                 </div>
 
                                 <div class="d-flex flex-wrap gap-1">
-                                    <button type="button" id="btnPlayFullSong" class="btn btn-success btn-sm fw-bold px-3" title="Reproduce la pista instrumental sintetizada junto con la voz cantando la letra">
-                                        ▶️ Escuchar Canción
+                                    <button type="button" id="btnPlayFullSong" class="btn btn-success btn-sm fw-bold px-3">
+                                        ▶️ Escuchar Canción (3:00)
                                     </button>
-                                    <button type="button" id="btnPlayBeatOnly" class="btn btn-outline-info btn-sm fw-bold" title="Escuchar solo la base instrumental (ideal para fondo de videos)">
-                                        🎹 Solo Pista
+                                    <button type="button" id="btnPlayBeatOnly" class="btn btn-outline-info btn-sm fw-bold">
+                                        🥁 Solo Pista Full
                                     </button>
-                                    <button type="button" id="btnStopAudio" class="btn btn-outline-danger btn-sm fw-bold" title="Detener reproducción">
+                                    <button type="button" id="btnStopAudio" class="btn btn-outline-danger btn-sm fw-bold">
                                         ⏹️ Detener
                                     </button>
-                                    <button type="button" id="btnDownloadWav" class="btn btn-warning btn-sm fw-bold text-dark" title="Genera y descarga el archivo de audio .WAV de la pista musical sin derechos de autor">
-                                        ⬇️ Descargar Pista (.WAV)
+                                    <button type="button" id="btnDownloadWav" class="btn btn-warning btn-sm fw-bold text-dark">
+                                        ⬇️ Descargar Pista 3 Min (.WAV)
                                     </button>
                                 </div>
                             </div>
 
-                            <canvas id="eqCanvas" width="900" height="62"></canvas>
+                            <canvas id="eqCanvas" width="900" height="60"></canvas>
                         </div>
 
-                        <!-- Caja de Letra Editable y Estructura -->
                         <div class="lyrics-box-card">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="fw-bold text-primary small">📝 Letra Original y Estructura Musical (Puedes editar cualquier verso antes de escuchar)</span>
+                                <span class="fw-bold text-primary small">📝 Letra Completa de 3 Minutos (Con Intro, Estrofas, Coros y Puente Musical)</span>
                                 <button type="button" id="btnCopyLyrics" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
                                     📋 Copiar Letra
                                 </button>
                             </div>
-                            <textarea id="lyricsEditor" class="form-control" spellcheck="false">[Verso 1]
-Salgo a la calle con el sol brillando fuerte
-Cada paso firme va cambiando mi suerte
-No hay tormenta que detenga lo que sueño hoy
-Con el corazón abierto hacia la cima voy
+                            <textarea id="lyricsEditor" class="form-control" spellcheck="false">[Intro Instrumental - 12 segundos de melodía y ritmo]
+
+[Verso 1]
+Las luces en la calle empiezan a brillar
+El aire de diciembre invita a regresar
+La mesa está servida, la puerta abierta está
+No importa la distancia, hoy vuelves al hogar
+
+[Pre-Coro]
+Se escuchan las campanas, late fuerte el corazón
+La familia reunida canta esta canción
 
 [Coro - Pegajoso]
-Sube el ritmo, siente la energía
-Hoy empieza nuestra mejor melodía
-Sin mirar atrás, vamos a volar
-Que esta historia apenas va a empezar</textarea>
+Ven a celebrar que ya llegó la Navidad
+Llenemos esta casa de alegría y de paz
+Un abrazo sincero, una sonrisa más
+Que juntos en familia todo vuelve a brillar
+
+[Verso 2]
+Recuerdos de la infancia vuelven a nacer
+Los niños con sus risas nos hacen renacer
+Brindemos por la vida, por los que aquí están
+Y por los que en el cielo siempre nos cuidarán
+
+[Coro - Pegajoso]
+Ven a celebrar que ya llegó la Navidad
+Llenemos esta casa de alegría y de paz
+Un abrazo sincero, una sonrisa más
+Que juntos en familia todo vuelve a brillar
+
+[Puente Musical - Solo Instrumental con Melodía]
+
+[Coro Final]
+Ven a celebrar que ya llegó la Navidad
+Llenemos esta casa de alegría y de paz
+Que esta noche mágica nunca tenga final
+¡Feliz, feliz, feliz Navidad!</textarea>
                         </div>
                     </div>
                 </div>
@@ -299,6 +326,7 @@ Que esta historia apenas va a empezar</textarea>
         'use strict';
 
         const WORKER_BASE_URL = "https://generador-ia.agregandovaloralmundo-arb.workers.dev";
+        const SONG_TOTAL_SECONDS = 180; // 3 minutos completos
 
         const refSongInput = document.getElementById('refSongInput');
         const btnSearchYoutubeRef = document.getElementById('btnSearchYoutubeRef');
@@ -307,10 +335,13 @@ Que esta historia apenas va a empezar</textarea>
         const bpmSelect = document.getElementById('bpmSelect');
         const singerGenderSelect = document.getElementById('singerGenderSelect');
         const songLangSelect = document.getElementById('songLangSelect');
+        const drumVolumeRange = document.getElementById('drumVolumeRange');
+        const drumVolLabel = document.getElementById('drumVolLabel');
 
         const btnComposeAI = document.getElementById('btnComposeAI');
         const btnRandomHitIdea = document.getElementById('btnRandomHitIdea');
         const studioStatus = document.getElementById('studioStatus');
+        const timerDisplay = document.getElementById('timerDisplay');
 
         const songGenreBadge = document.getElementById('songGenreBadge');
         const songTitleDisplay = document.getElementById('songTitleDisplay');
@@ -327,84 +358,111 @@ Que esta historia apenas va a empezar</textarea>
         const eqCanvas = document.getElementById('eqCanvas');
         const eqCtx = eqCanvas.getContext('2d');
 
-        // Progresiones de acordes comerciales por género (frecuencias en Hz)
+        drumVolumeRange.addEventListener('input', () => {
+            drumVolLabel.textContent = `${drumVolumeRange.value}%`;
+        });
+
         const GENRE_CONFIG = {
             pop_latino: {
                 label: "POP LATINO",
-                chordsText: "Am – F – C – G (Progresión Hit Radio)",
+                chordsText: "C – G – Am – F (Hit Comercial + Melodía)",
                 chords: [
-                    [220.00, 261.63, 329.63], // Am
-                    [174.61, 220.00, 261.63], // F
-                    [261.63, 329.63, 392.00], // C
-                    [196.00, 246.94, 293.66]  // G
+                    [261.63, 329.63, 392.00, 523.25],
+                    [196.00, 246.94, 293.66, 392.00],
+                    [220.00, 261.63, 329.63, 440.00],
+                    [174.61, 220.00, 261.63, 349.23]
                 ]
             },
             urbano_reggaeton: {
                 label: "URBANO / REGGAETÓN",
-                chordsText: "Bm – G – D – A (Ritmo Dembow Suave)",
+                chordsText: "Bm – G – D – A (Dembow Potente)",
                 chords: [
-                    [246.94, 293.66, 369.99],
-                    [196.00, 246.94, 293.66],
-                    [293.66, 369.99, 440.00],
-                    [220.00, 277.18, 329.63]
+                    [246.94, 293.66, 369.99, 493.88],
+                    [196.00, 246.94, 293.66, 392.00],
+                    [293.66, 369.99, 440.00, 587.33],
+                    [220.00, 277.18, 329.63, 440.00]
                 ]
             },
             rock_pop: {
                 label: "POP ROCK",
-                chordsText: "C – G – Am – F (Energía Estadio)",
+                chordsText: "C – G – Am – F (Batería Estadio)",
                 chords: [
-                    [261.63, 329.63, 392.00],
-                    [196.00, 246.94, 293.66],
-                    [220.00, 261.63, 329.63],
-                    [174.61, 220.00, 261.63]
+                    [261.63, 329.63, 392.00, 523.25],
+                    [196.00, 246.94, 293.66, 392.00],
+                    [220.00, 261.63, 329.63, 440.00],
+                    [174.61, 220.00, 261.63, 349.23]
                 ]
             },
             balada_romantica: {
-                label: "BALADA POP",
+                label: "BALADA / NAVIDEÑA",
                 chordsText: "F – G – Em – Am (Melodía Emotiva)",
                 chords: [
-                    [174.61, 220.00, 261.63],
-                    [196.00, 246.94, 293.66],
-                    [164.81, 196.00, 246.94],
-                    [220.00, 261.63, 329.63]
+                    [174.61, 220.00, 261.63, 349.23],
+                    [196.00, 246.94, 293.66, 392.00],
+                    [164.81, 196.00, 246.94, 329.63],
+                    [220.00, 261.63, 329.63, 440.00]
                 ]
             },
             electronica_dance: {
                 label: "ELECTRÓNICA / DANCE",
-                chordsText: "Dm – Bb – F – C (Club / Festival)",
+                chordsText: "Dm – Bb – F – C (Club Beat)",
                 chords: [
-                    [293.66, 349.23, 440.00],
-                    [233.08, 293.66, 349.23],
-                    [174.61, 220.00, 261.63],
-                    [261.63, 329.63, 392.00]
+                    [293.66, 349.23, 440.00, 587.33],
+                    [233.08, 293.66, 349.23, 466.16],
+                    [174.61, 220.00, 261.63, 349.23],
+                    [261.63, 329.63, 392.00, 523.25]
                 ]
             },
             salsa_tropical: {
                 label: "TROPICAL POP",
-                chordsText: "C – F – G – C (Alegre y Bailable)",
+                chordsText: "C – F – G – C (Ritmo Alegre)",
                 chords: [
-                    [261.63, 329.63, 392.00],
-                    [174.61, 220.00, 261.63],
-                    [196.00, 246.94, 293.66],
-                    [261.63, 329.63, 392.00]
+                    [261.63, 329.63, 392.00, 523.25],
+                    [174.61, 220.00, 261.63, 349.23],
+                    [196.00, 246.94, 293.66, 392.00],
+                    [261.63, 329.63, 392.00, 523.25]
                 ]
             },
             lofi_cinematic: {
                 label: "INSTRUMENTAL / CINE",
-                chordsText: "Em7 – Cmaj7 – G – D (Fondo Profesional)",
+                chordsText: "Em7 – Cmaj7 – G – D (Melodía Ambiental)",
                 chords: [
                     [164.81, 196.00, 246.94, 293.66],
                     [261.63, 329.63, 392.00, 493.88],
-                    [196.00, 246.94, 293.66],
-                    [293.66, 369.99, 440.00]
+                    [196.00, 246.94, 293.66, 392.00],
+                    [293.66, 369.99, 440.00, 587.33]
                 ]
             }
         };
 
         let audioCtx = null;
         let beatTimer = null;
+        let clockTimer = null;
+        let singBlockTimer = null;
         let isPlayingMusic = false;
-        let currentStep = 0;
+        let sixteenthStep = 0;
+        let elapsedSeconds = 0;
+        let noiseBufferCache = null;
+
+        function getNoiseBuffer(ctx) {
+            if (noiseBufferCache && noiseBufferCache.sampleRate === ctx.sampleRate) {
+                return noiseBufferCache;
+            }
+            const length = ctx.sampleRate * 0.5;
+            const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < length; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            noiseBufferCache = buffer;
+            return buffer;
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
 
         /* ============================================================
            1. VISUALIZADOR DE ONDA EN VIVO
@@ -414,19 +472,19 @@ Que esta historia apenas va a empezar</textarea>
             const h = eqCanvas.height;
             eqCtx.clearRect(0, 0, w, h);
 
-            const bars = 64;
+            const bars = 68;
             const barWidth = (w / bars) - 3;
 
             for (let i = 0; i < bars; i++) {
                 const wave = isPlayingMusic
-                    ? (Math.sin(ts * 0.01 + i * 0.35) * 0.5 + 0.5) * (Math.cos(ts * 0.006 - i * 0.2) * 0.5 + 0.5)
+                    ? (Math.sin(ts * 0.014 + i * 0.4) * 0.5 + 0.5) * (Math.cos(ts * 0.009 - i * 0.25) * 0.5 + 0.5)
                     : 0.08 + Math.sin(ts * 0.002 + i * 0.2) * 0.03;
 
-                const barH = Math.max(4, wave * (h - 10));
+                const barH = Math.max(4, wave * (h - 8));
                 const x = i * (barWidth + 3) + 2;
                 const y = (h - barH) / 2;
 
-                eqCtx.fillStyle = isPlayingMusic ? (i % 2 === 0 ? '#20c997' : '#38bdf8') : '#334155';
+                eqCtx.fillStyle = isPlayingMusic ? (i % 3 === 0 ? '#20c997' : (i % 2 === 0 ? '#38bdf8' : '#facc15')) : '#334155';
                 eqCtx.fillRect(x, y, barWidth, barH);
             }
             requestAnimationFrame(dibujarEcualizador);
@@ -434,73 +492,180 @@ Que esta historia apenas va a empezar</textarea>
         requestAnimationFrame(dibujarEcualizador);
 
         /* ============================================================
-           2. SINTETIZADOR MULTI-PISTA (ACORDES + BAJO + BATERÍA)
+           2. MOTOR MUSICAL COMPLETO (16 SECUENCIAS POR COMPÁS)
            ============================================================ */
         function detenerTodoAudio() {
             isPlayingMusic = false;
-            if (beatTimer) {
-                clearInterval(beatTimer);
-                beatTimer = null;
-            }
-            if (window.speechSynthesis) {
-                window.speechSynthesis.cancel();
-            }
+            if (beatTimer) { clearInterval(beatTimer); beatTimer = null; }
+            if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+            if (singBlockTimer) { clearTimeout(singBlockTimer); singBlockTimer = null; }
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
             studioStatus.className = 'badge bg-secondary-subtle text-dark border';
             studioStatus.textContent = 'Detenido';
         }
 
-        function tocarPasoInstrumental(ctx, step, cfg, bpm) {
-            const now = ctx.currentTime;
+        function sintetizarPaso16(ctx, step16, time, cfg, bpm, drumBoost = 0.95) {
+            const sixteenthDur = (60 / bpm) / 4;
             const beatDur = 60 / bpm;
-            const chordIdx = Math.floor(step / 4) % cfg.chords.length;
-            const chord = cfg.chords[chordIdx];
+            const barIndex = Math.floor(step16 / 16);
+            const posInBar = step16 % 16; // 0..15
+            const chord = cfg.chords[barIndex % cfg.chords.length];
+            const isReggaeton = genreSelect.value === 'urbano_reggaeton';
 
-            // 1. Acorde sintetizado suave en cada cambio de compás (cada 4 tiempos)
-            if (step % 4 === 0) {
-                chord.forEach(freq => {
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(freq, now);
-
-                    gain.gain.setValueAtTime(0.001, now);
-                    gain.gain.linearRampToValueAtTime(0.065, now + 0.08);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + beatDur * 3.8);
-
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.start(now);
-                    osc.stop(now + beatDur * 3.9);
-                });
-            }
-
-            // 2. Línea de bajo rítmica (octava grave de la fundamental del acorde)
-            const bassFreq = chord[0] / 2;
-            const bassOsc = ctx.createOscillator();
-            const bassGain = ctx.createGain();
-            bassOsc.type = 'sine';
-            bassOsc.frequency.setValueAtTime(bassFreq, now);
-            bassGain.gain.setValueAtTime(0.14, now);
-            bassGain.gain.exponentialRampToValueAtTime(0.001, now + beatDur * 0.85);
-            bassOsc.connect(bassGain);
-            bassGain.connect(ctx.destination);
-            bassOsc.start(now);
-            bassOsc.stop(now + beatDur * 0.9);
-
-            // 3. Bombo (Kick) en tiempos 0 y 2
-            if (step % 2 === 0) {
+            // 1. BOMBO POTENTE (PUM-PUM): golpes en 0, 6, 8, 14 (pop) o 0, 4, 8, 12 (cuatro por cuatro)
+            const kickSteps = isReggaeton ? [0, 4, 8, 12] : [0, 6, 8, 14];
+            if (kickSteps.includes(posInBar)) {
                 const kickOsc = ctx.createOscillator();
                 const kickGain = ctx.createGain();
                 kickOsc.type = 'sine';
-                kickOsc.frequency.setValueAtTime(135, now);
-                kickOsc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
-                kickGain.gain.setValueAtTime(0.28, now);
-                kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                kickOsc.frequency.setValueAtTime(165, time);
+                kickOsc.frequency.exponentialRampToValueAtTime(42, time + 0.16);
+                kickGain.gain.setValueAtTime(0.55 * drumBoost, time);
+                kickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
                 kickOsc.connect(kickGain);
                 kickGain.connect(ctx.destination);
-                kickOsc.start(now);
-                kickOsc.stop(now + 0.17);
+                kickOsc.start(time);
+                kickOsc.stop(time + 0.23);
             }
+
+            // 2. CAJA / SNARE / DEMBOW (TASH!): golpes en 4 y 12 (o sincopado en reggaetón: 3, 6, 11, 14)
+            const snareSteps = isReggaeton ? [3, 6, 11, 14] : [4, 12];
+            if (snareSteps.includes(posInBar)) {
+                const noise = ctx.createBufferSource();
+                noise.buffer = getNoiseBuffer(ctx);
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1450, time);
+                const snareGain = ctx.createGain();
+                snareGain.gain.setValueAtTime(0.36 * drumBoost, time);
+                snareGain.gain.exponentialRampToValueAtTime(0.001, time + 0.17);
+                noise.connect(filter);
+                filter.connect(snareGain);
+                snareGain.connect(ctx.destination);
+                noise.start(time);
+                noise.stop(time + 0.18);
+            }
+
+            // 3. PLATILLO HI-HAT RÍTMICO (cada 2 semicorcheas: 0, 2, 4, 6, 8, 10, 12, 14)
+            if (posInBar % 2 === 0) {
+                const hat = ctx.createBufferSource();
+                hat.buffer = getNoiseBuffer(ctx);
+                const hp = ctx.createBiquadFilter();
+                hp.type = 'highpass';
+                hp.frequency.setValueAtTime(7500, time);
+                const hatGain = ctx.createGain();
+                hatGain.gain.setValueAtTime((posInBar % 4 === 2 ? 0.14 : 0.08) * drumBoost, time);
+                hatGain.gain.exponentialRampToValueAtTime(0.001, time + 0.055);
+                hat.connect(hp);
+                hp.connect(hatGain);
+                hatGain.connect(ctx.destination);
+                hat.start(time);
+                hat.stop(time + 0.06);
+            }
+
+            // 4. LÍNEA DE BAJO CON GROOVE (octava grave)
+            if ([0, 3, 6, 8, 11, 14].includes(posInBar)) {
+                const bassOsc = ctx.createOscillator();
+                const bassGain = ctx.createGain();
+                bassOsc.type = 'triangle';
+                const noteMult = (posInBar === 14) ? 1.5 : 1; // paso de quinta al final del compás
+                bassOsc.frequency.setValueAtTime((chord[0] / 2) * noteMult, time);
+                bassGain.gain.setValueAtTime(0.28 * drumBoost, time);
+                bassGain.gain.exponentialRampToValueAtTime(0.001, time + sixteenthDur * 2.4);
+                bassOsc.connect(bassGain);
+                bassGain.connect(ctx.destination);
+                bassOsc.start(time);
+                bassOsc.stop(time + sixteenthDur * 2.5);
+            }
+
+            // 5. COLCHÓN DE ACORDES (al inicio de cada compás)
+            if (posInBar === 0) {
+                chord.slice(0, 3).forEach(freq => {
+                    const padOsc = ctx.createOscillator();
+                    const padGain = ctx.createGain();
+                    padOsc.type = 'sawtooth';
+                    const lp = ctx.createBiquadFilter();
+                    lp.type = 'lowpass';
+                    lp.frequency.setValueAtTime(1100, time);
+
+                    padOsc.frequency.setValueAtTime(freq, time);
+                    padGain.gain.setValueAtTime(0.001, time);
+                    padGain.gain.linearRampToValueAtTime(0.055, time + 0.12);
+                    padGain.gain.exponentialRampToValueAtTime(0.001, time + beatDur * 3.8);
+
+                    padOsc.connect(lp);
+                    lp.connect(padGain);
+                    padGain.connect(ctx.destination);
+                    padOsc.start(time);
+                    padOsc.stop(time + beatDur * 3.9);
+                });
+            }
+
+            // 6. MELODÍA PROTAGONISTA ARPEGIADA (piano/synth brillante en tiempos 0, 2, 4, 6, 8, 10, 12, 14)
+            if (posInBar % 2 === 0) {
+                const pattern = [0, 1, 2, 3, 2, 1, 3, 2];
+                const noteFreq = chord[pattern[(posInBar / 2) % pattern.length]];
+                const leadOsc = ctx.createOscillator();
+                const leadGain = ctx.createGain();
+                leadOsc.type = 'sine';
+                leadOsc.frequency.setValueAtTime(noteFreq, time);
+                leadGain.gain.setValueAtTime(0.001, time);
+                leadGain.gain.linearRampToValueAtTime(0.11, time + 0.02);
+                leadGain.gain.exponentialRampToValueAtTime(0.001, time + sixteenthDur * 1.9);
+                leadOsc.connect(leadGain);
+                leadGain.connect(ctx.destination);
+                leadOsc.start(time);
+                leadOsc.stop(time + sixteenthDur * 2.0);
+            }
+        }
+
+        function cantarPorEstrofas(estanzas, indice, lang, singerMode) {
+            if (!isPlayingMusic || indice >= estanzas.length) return;
+
+            const bloque = estanzas[indice].trim();
+            if (!bloque) {
+                cantarPorEstrofas(estanzas, indice + 1, lang, singerMode);
+                return;
+            }
+
+            // Si es un bloque instrumental, deja sonar la música sola durante 11 segundos
+            if (/^\[.*instrumental.*\]$/i.test(bloque)) {
+                singBlockTimer = setTimeout(() => {
+                    cantarPorEstrofas(estanzas, indice + 1, lang, singerMode);
+                }, 11000);
+                return;
+            }
+
+            const textoCantable = bloque.replace(/\[.*?\]/g, '').trim();
+            if (!textoCantable) {
+                cantarPorEstrofas(estanzas, indice + 1, lang, singerMode);
+                return;
+            }
+
+            const utter = new SpeechSynthesisUtterance(textoCantable);
+            utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
+            utter.rate = 0.90;
+            utter.pitch = singerMode === 'female' ? 1.15 : 0.88;
+
+            const voices = window.speechSynthesis.getVoices();
+            const targetLang = lang === 'en' ? 'en' : 'es';
+            const langVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(targetLang));
+            if (langVoices.length) {
+                const kw = singerMode === 'female'
+                    ? ['aria', 'jenny', 'sabina', 'helena', 'paulina', 'female', 'woman']
+                    : ['andrew', 'guy', 'raul', 'pablo', 'jorge', 'male', 'man'];
+                const match = langVoices.find(v => kw.some(k => v.name.toLowerCase().includes(k)));
+                utter.voice = match || langVoices[0];
+            }
+
+            utter.onend = () => {
+                // Pausa musical de 4.5 segundos entre estrofa y coro para que se luzca la pista
+                singBlockTimer = setTimeout(() => {
+                    cantarPorEstrofas(estanzas, indice + 1, lang, singerMode);
+                }, 4500);
+            };
+
+            window.speechSynthesis.speak(utter);
         }
 
         function iniciarPistaMusical(conVoz = true) {
@@ -511,51 +676,41 @@ Que esta historia apenas va a empezar</textarea>
             if (audioCtx.state === 'suspended') audioCtx.resume();
 
             const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.pop_latino;
-            const bpm = parseInt(bpmSelect.value, 10) || 102;
-            const stepMs = (60 / bpm) * 1000;
+            const bpm = parseInt(bpmSelect.value, 10) || 104;
+            const sixteenthMs = ((60 / bpm) / 4) * 1000;
 
             isPlayingMusic = true;
-            currentStep = 0;
-            studioStatus.className = 'badge bg-success';
-            studioStatus.textContent = conVoz ? '🎶 Reproduciendo canción y voz...' : '🎹 Reproduciendo pista instrumental...';
+            sixteenthStep = 0;
+            elapsedSeconds = 0;
+            timerDisplay.textContent = `00:00 / 03:00`;
 
-            tocarPasoInstrumental(audioCtx, currentStep++, cfg, bpm);
+            studioStatus.className = 'badge bg-success';
+            studioStatus.textContent = conVoz ? '🎶 Reproduciendo canción completa (3:00)...' : '🥁 Reproduciendo pista instrumental (3:00)...';
+
+            const drumBoost = (parseInt(drumVolumeRange.value, 10) || 95) / 100;
+            sintetizarPaso16(audioCtx, sixteenthStep++, audioCtx.currentTime, cfg, bpm, drumBoost);
+
             beatTimer = setInterval(() => {
                 if (!isPlayingMusic) return;
-                tocarPasoInstrumental(audioCtx, currentStep++, cfg, bpm);
-            }, stepMs);
+                const boost = (parseInt(drumVolumeRange.value, 10) || 95) / 100;
+                sintetizarPaso16(audioCtx, sixteenthStep++, audioCtx.currentTime, cfg, bpm, boost);
+            }, sixteenthMs);
 
-            // Interpretación vocal de la letra si no es modo solo instrumental
+            clockTimer = setInterval(() => {
+                if (!isPlayingMusic) return;
+                elapsedSeconds++;
+                timerDisplay.textContent = `${formatTime(elapsedSeconds)} / 03:00`;
+                if (elapsedSeconds >= SONG_TOTAL_SECONDS) {
+                    detenerTodoAudio();
+                    studioStatus.className = 'badge bg-success';
+                    studioStatus.textContent = '✅ Canción de 3 minutos finalizada';
+                }
+            }, 1000);
+
             const singerMode = singerGenderSelect.value;
             if (conVoz && singerMode !== 'instrumental' && 'speechSynthesis' in window) {
-                const textoLimpio = lyricsEditor.value
-                    .replace(/\[.*?\]/g, '')
-                    .replace(/\n+/g, '. ')
-                    .trim();
-
-                if (textoLimpio) {
-                    const utter = new SpeechSynthesisUtterance(textoLimpio);
-                    const lang = songLangSelect.value;
-                    utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
-                    utter.rate = 0.94;
-                    utter.pitch = singerMode === 'female' ? 1.16 : 0.88;
-
-                    const voices = window.speechSynthesis.getVoices();
-                    const targetLang = lang === 'en' ? 'en' : 'es';
-                    const langVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(targetLang));
-                    if (langVoices.length) {
-                        const kw = singerMode === 'female'
-                            ? ['aria', 'jenny', 'sabina', 'helena', 'paulina', 'female', 'woman']
-                            : ['andrew', 'guy', 'raul', 'pablo', 'jorge', 'male', 'man'];
-                        const match = langVoices.find(v => kw.some(k => v.name.toLowerCase().includes(k)));
-                        utter.voice = match || langVoices[0];
-                    }
-
-                    utter.onend = () => {
-                        setTimeout(detenerTodoAudio, 1500);
-                    };
-                    window.speechSynthesis.speak(utter);
-                }
+                const estanzas = lyricsEditor.value.split(/\n\s*\n/).filter(Boolean);
+                cantarPorEstrofas(estanzas, 0, songLangSelect.value, singerMode);
             }
         }
 
@@ -564,65 +719,28 @@ Que esta historia apenas va a empezar</textarea>
         btnStopAudio.addEventListener('click', detenerTodoAudio);
 
         /* ============================================================
-           3. EXPORTACIÓN DE PISTA INSTRUMENTAL REAL A ARCHIVO .WAV
+           3. EXPORTACIÓN DE PISTA INSTRUMENTAL REAL DE 3 MINUTOS (.WAV)
            ============================================================ */
         btnDownloadWav.addEventListener('click', async () => {
             const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.pop_latino;
-            const bpm = parseInt(bpmSelect.value, 10) || 102;
-            const durationSec = 24; // Pista completa de 24 segundos en bucle limpio
+            const bpm = parseInt(bpmSelect.value, 10) || 104;
+            const durationSec = SONG_TOTAL_SECONDS; // 180 segundos = 3 minutos
             const sampleRate = 44100;
+            const drumBoost = (parseInt(drumVolumeRange.value, 10) || 95) / 100;
 
+            btnDownloadWav.disabled = true;
             studioStatus.className = 'badge bg-warning text-dark';
-            studioStatus.textContent = '⏳ Renderizando audio .WAV...';
+            studioStatus.textContent = '⏳ Renderizando pista completa de 3 minutos (.WAV)...';
+
+            await new Promise(r => setTimeout(r, 60));
 
             const offlineCtx = new OfflineAudioContext(1, sampleRate * durationSec, sampleRate);
-            const beatDur = 60 / bpm;
-            const totalSteps = Math.floor(durationSec / beatDur);
+            const sixteenthDur = (60 / bpm) / 4;
+            const total16Steps = Math.floor(durationSec / sixteenthDur);
 
-            for (let step = 0; step < totalSteps; step++) {
-                const t = step * beatDur;
-                const chord = cfg.chords[Math.floor(step / 4) % cfg.chords.length];
-
-                if (step % 4 === 0) {
-                    chord.forEach(freq => {
-                        const osc = offlineCtx.createOscillator();
-                        const gain = offlineCtx.createGain();
-                        osc.type = 'triangle';
-                        osc.frequency.setValueAtTime(freq, t);
-                        gain.gain.setValueAtTime(0.001, t);
-                        gain.gain.linearRampToValueAtTime(0.07, t + 0.08);
-                        gain.gain.exponentialRampToValueAtTime(0.001, Math.min(durationSec, t + beatDur * 3.8));
-                        osc.connect(gain);
-                        gain.connect(offlineCtx.destination);
-                        osc.start(t);
-                        osc.stop(Math.min(durationSec, t + beatDur * 3.9));
-                    });
-                }
-
-                const bassOsc = offlineCtx.createOscillator();
-                const bassGain = offlineCtx.createGain();
-                bassOsc.type = 'sine';
-                bassOsc.frequency.setValueAtTime(chord[0] / 2, t);
-                bassGain.gain.setValueAtTime(0.15, t);
-                bassGain.gain.exponentialRampToValueAtTime(0.001, Math.min(durationSec, t + beatDur * 0.85));
-                bassOsc.connect(bassGain);
-                bassGain.connect(offlineCtx.destination);
-                bassOsc.start(t);
-                bassOsc.stop(Math.min(durationSec, t + beatDur * 0.9));
-
-                if (step % 2 === 0) {
-                    const kickOsc = offlineCtx.createOscillator();
-                    const kickGain = offlineCtx.createGain();
-                    kickOsc.type = 'sine';
-                    kickOsc.frequency.setValueAtTime(135, t);
-                    kickOsc.frequency.exponentialRampToValueAtTime(38, Math.min(durationSec, t + 0.14));
-                    kickGain.gain.setValueAtTime(0.28, t);
-                    kickGain.gain.exponentialRampToValueAtTime(0.001, Math.min(durationSec, t + 0.16));
-                    kickOsc.connect(kickGain);
-                    kickGain.connect(offlineCtx.destination);
-                    kickOsc.start(t);
-                    kickOsc.stop(Math.min(durationSec, t + 0.17));
-                }
+            for (let step = 0; step < total16Steps; step++) {
+                const t = step * sixteenthDur;
+                sintetizarPaso16(offlineCtx, step, t, cfg, bpm, drumBoost);
             }
 
             const renderedBuffer = await offlineCtx.startRendering();
@@ -630,11 +748,12 @@ Que esta historia apenas va a empezar</textarea>
             const url = URL.createObjectURL(wavBlob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `MultimediaOnline_${cfg.label.replace(/\s+/g, '_')}_${bpm}BPM.wav`;
+            a.download = `MultimediaOnline_${cfg.label.replace(/\s+/g, '_')}_3Min_${bpm}BPM.wav`;
             a.click();
 
+            btnDownloadWav.disabled = false;
             studioStatus.className = 'badge bg-success';
-            studioStatus.textContent = '✅ Pista .WAV descargada (Libre de copyright)';
+            studioStatus.textContent = '✅ Pista de 3 minutos (.WAV) descargada sin copyright';
         });
 
         function audioBufferToWav(buffer) {
@@ -650,10 +769,10 @@ Que esta historia apenas va a empezar</textarea>
             const setUint16 = (data) => { view.setUint16(pos, data, true); pos += 2; };
             const setUint32 = (data) => { view.setUint32(pos, data, true); pos += 4; };
 
-            setUint32(0x46464952); // "RIFF"
+            setUint32(0x46464952);
             setUint32(length - 8);
-            setUint32(0x45564157); // "WAVE"
-            setUint32(0x20746d66); // "fmt "
+            setUint32(0x45564157);
+            setUint32(0x20746d66);
             setUint32(16);
             setUint16(1);
             setUint16(numOfChan);
@@ -661,7 +780,7 @@ Que esta historia apenas va a empezar</textarea>
             setUint32(buffer.sampleRate * 2 * numOfChan);
             setUint16(numOfChan * 2);
             setUint16(16);
-            setUint32(0x61746164); // "data"
+            setUint32(0x61746164);
             setUint32(length - pos - 4);
 
             for (let i = 0; i < buffer.numberOfChannels; i++) channels.push(buffer.getChannelData(i));
@@ -679,7 +798,7 @@ Que esta historia apenas va a empezar</textarea>
         }
 
         /* ============================================================
-           4. COMPOSICIÓN CON IA (WORKER CLOUDFLARE /musica + RESPALDO)
+           4. COMPOSICIÓN DE LETRA EXTENSA (3 MIN) CON IA CLOUDFLARE
            ============================================================ */
         btnSearchYoutubeRef.addEventListener('click', () => {
             const q = encodeURIComponent(refSongInput.value.trim() || 'top pop hits instrumental');
@@ -688,10 +807,10 @@ Que esta historia apenas va a empezar</textarea>
 
         btnRandomHitIdea.addEventListener('click', () => {
             const ideas = [
-                "Una canción motivadora sobre empezar desde cero, trabajar con pasión y lograr tus sueños.",
-                "Un tema alegre de verano en la playa con amigos, buena vibra y energía positiva.",
-                "Una canción romántica moderna sobre volver a creer en el amor a primera vista.",
-                "Un himno energético de superación personal para escuchar manejando de noche por la ciudad."
+                "Una canción emotiva de Navidad para reunir a toda la familia en casa y celebrar con alegría.",
+                "Un himno alegre de superación personal sobre trabajar duro y alcanzar los sueños.",
+                "Una canción romántica moderna sobre volver a creer en el amor bajo las estrellas.",
+                "Un tema bailable de verano con energía positiva para disfrutar un viaje por la costa."
             ];
             songIdeaInput.value = ideas[Math.floor(Math.random() * ideas.length)];
         });
@@ -700,28 +819,29 @@ Que esta historia apenas va a empezar</textarea>
             const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.pop_latino;
             const bpm = bpmSelect.value;
             songGenreBadge.textContent = `${cfg.label} · ${bpm} BPM`;
-            chordProgressionDisplay.textContent = `Progresión de acordes: ${cfg.chordsText}`;
+            chordProgressionDisplay.textContent = `Progresión: ${cfg.chordsText} · Duración: 3:00 min`;
         }
         genreSelect.addEventListener('change', actualizarBadgesMusicales);
         bpmSelect.addEventListener('change', actualizarBadgesMusicales);
 
         btnComposeAI.addEventListener('click', async () => {
-            const idea = songIdeaInput.value.trim() || "Una canción comercial pegajosa sobre cumplir metas y disfrutar la vida";
             const referencia = refSongInput.value.trim();
+            const ideaUsuario = songIdeaInput.value.trim();
+            const idea = ideaUsuario || (referencia ? `Canción inspirada en el estilo y emoción de: ${referencia}` : "Una canción comercial pegajosa sobre cumplir metas y disfrutar la vida");
             const genero = genreSelect.options[genreSelect.selectedIndex].text;
             const cantante = singerGenderSelect.options[singerGenderSelect.selectedIndex].text;
             const idioma = songLangSelect.options[songLangSelect.selectedIndex].text;
 
             btnComposeAI.disabled = true;
             studioStatus.className = 'badge bg-info text-dark';
-            studioStatus.textContent = '✨ Componiendo letra y estructura original con IA...';
+            studioStatus.textContent = '✨ Componiendo canción completa de 3 minutos con IA...';
 
             try {
                 const resp = await fetch(`${WORKER_BASE_URL}/musica`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        idea,
+                        idea: `${idea}. IMPORTANTE: Escribe una canción COMPLETA de 3 minutos con estructura larga: [Intro Instrumental], [Verso 1] (4 líneas), [Pre-Coro] (2 líneas), [Coro] (4 líneas muy pegajosas), [Verso 2] (4 líneas), [Coro], [Puente Musical - Solo Instrumental], [Coro Final] (4 líneas).`,
                         referencia,
                         genero,
                         cantante,
@@ -733,40 +853,32 @@ Que esta historia apenas va a empezar</textarea>
                     const data = await resp.json();
                     if (data && data.lyrics) {
                         songTitleDisplay.textContent = `"${data.title || 'Nuevo Éxito Original'}"`;
-                        if (data.chords) chordProgressionDisplay.textContent = `Acordes sugeridos: ${data.chords}`;
+                        if (data.chords) chordProgressionDisplay.textContent = `Acordes: ${data.chords} · Duración: 3:00 min`;
                         lyricsEditor.value = data.lyrics;
                         actualizarBadgesMusicales();
                         studioStatus.className = 'badge bg-success';
-                        studioStatus.textContent = '✅ Canción original compuesta por IA';
+                        studioStatus.textContent = '✅ Canción original de 3 minutos lista';
                         btnComposeAI.disabled = false;
                         return;
                     }
                 }
             } catch {}
 
-            // Respaldo creativo local si aún no se ha desplegado /musica en el Worker
-            const isEnglish = songLangSelect.value === 'en';
-            songTitleDisplay.textContent = isEnglish ? `"Chasing the Light" (Original)` : `"Encendiendo el Destino" (Original)`;
-            lyricsEditor.value = isEnglish
-                ? `[Verse 1]\nEvery mile I drive under the city lights\nTurning all my dreams into a brand new life\nNothing's gonna stop the rhythm in my soul\nStep by step I'm taking full control\n\n[Catchy Chorus]\nTurn it up, feel the beat tonight\nWe are shining like a neon light\nNo looking back, we're ready to fly\nTouching the stars in an open sky`
-                : `[Verso 1]\nCada día nuevo trae una oportunidad\nDe escribir mi historia con fuerza y verdad\nAunque el camino cueste, nunca voy a parar\nPorque el ritmo del éxito empieza a sonar\n\n[Coro - Pegajoso]\nSube el volumen, siente la vibración\nEsta melodía nace del corazón\nBrillando fuerte, vamos a triunfar\nQue este momento nadie lo va a apagar`;
-
-            actualizarBadgesMusicales();
-            studioStatus.className = 'badge bg-success';
-            studioStatus.textContent = '✅ Composición lista para escuchar y descargar';
+            studioStatus.className = 'badge bg-warning text-dark';
+            studioStatus.textContent = '⚠️ Verifica tu conexión o recarga con Ctrl+F5';
             btnComposeAI.disabled = false;
         });
 
         btnCopyLyrics.addEventListener('click', () => {
             navigator.clipboard.writeText(lyricsEditor.value);
-            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Letra copiada al portapapeles', showConfirmButton: false, timer: 1600 });
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Letra completa copiada', showConfirmButton: false, timer: 1600 });
         });
 
         btnSendToVideoEditor.addEventListener('click', () => {
             Swal.fire({
                 icon: 'info',
-                title: 'Lista para tu Editor de Videos',
-                text: 'Pulsa "⬇️ Descargar Pista (.WAV)" para guardar el archivo de audio en tu equipo e importarlo directamente como música de fondo sin copyright en el Editor de Videos.',
+                title: 'Pista de 3 Minutos Lista para tus Videos',
+                text: 'Pulsa "⬇️ Descargar Pista 3 Min (.WAV)" para guardar el audio instrumental completo con batería y melodía, e impórtalo directo en el Editor de Videos.',
                 confirmButtonText: 'Entendido'
             });
         });
