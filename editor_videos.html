@@ -368,7 +368,7 @@
             border-radius: 8px;
             box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
             padding: 4px;
-            min-width: 185px;
+            min-width: 195px;
             display: none;
         }
         .ctx-menu-item {
@@ -653,7 +653,7 @@
                         </div>
 
                         <!-- LÍNEA DE TIEMPO CON RELOJ EN VIVO + REGLA GRADUADA + SCROLL EN PISTAS -->
-                        <div id="timelineContainer" title="Línea de tiempo multipista: arrastra clips para moverlos · arrastra orillas amarillas (↔) para recortar · clic derecho sobre un clip para dividir · doble clic en texto para editar">
+                        <div id="timelineContainer" title="Línea de tiempo multipista: arrastra clips para moverlos · arrastra orillas amarillas (↔) para recortar · clic derecho sobre un clip para dividir o separar audio · doble clic en texto para editar">
                             <div class="ruler-bar-row">
                                 <div id="liveTimeDisplay" title="Tiempo transcurrido actual / Duración total del proyecto">00:00 / 00:00</div>
                                 <div id="timelineRuler" title="Regla de tiempo: haz clic o arrastra sobre los números para saltar a un minuto/segundo exacto"></div>
@@ -674,6 +674,7 @@
 
     <!-- Menú Contextual al hacer Clic Derecho en la Línea de Tiempo -->
     <div id="tlContextMenu">
+        <button type="button" class="ctx-menu-item" id="ctxSeparateAudio" title="Extraer el sonido de este video a una pista de audio independiente y silenciar la pista de video">🎵 Separar video y audio</button>
         <button type="button" class="ctx-menu-item" id="ctxSplitHere" title="Partir este clip en dos exactamente donde hiciste clic">✂️ Dividir clip aquí</button>
         <button type="button" class="ctx-menu-item" id="ctxTrimToCursor" title="Recortar el final de este clip exactamente hasta la línea roja">✂️ Cortar final hasta línea roja</button>
         <button type="button" class="ctx-menu-item" id="ctxMoveTrackUp" title="Mover este clip una capa hacia arriba">▲ Subir a pista superior</button>
@@ -810,6 +811,7 @@
         const timelinePlayhead = document.getElementById('timelinePlayhead');
 
         const tlContextMenu = document.getElementById('tlContextMenu');
+        const ctxSeparateAudio = document.getElementById('ctxSeparateAudio');
         const ctxSplitHere = document.getElementById('ctxSplitHere');
         const ctxTrimToCursor = document.getElementById('ctxTrimToCursor');
         const ctxMoveTrackUp = document.getElementById('ctxMoveTrackUp');
@@ -922,7 +924,7 @@
         }
 
         /* ============================================================
-           0. REGLA GRADUADA CON NÚMEROS INTERCALADOS SIEMPRE VISIBLES
+0. REGLA GRADUADA CON NÚMEROS INTERCALADOS SIEMPRE VISIBLES
            ============================================================ */
         function renderizarReglaTiempo() {
             const total = obtenerDuracionTotal();
@@ -994,6 +996,10 @@
 
         window.addEventListener('click', () => { tlContextMenu.style.display = 'none'; });
 
+        ctxSeparateAudio.addEventListener('click', () => {
+            tlContextMenu.style.display = 'none';
+            separarVideoYAudio();
+        });
         ctxSplitHere.addEventListener('click', () => {
             tlContextMenu.style.display = 'none';
             dividirClipEnCabezal();
@@ -1056,7 +1062,7 @@
         }
 
         /* ============================================================
-           1. EXPLORADOR VERTICAL IZQUIERDO + IMPORTACIÓN LOCAL
+1. EXPLORADOR VERTICAL IZQUIERDO + IMPORTACIÓN LOCAL
            ============================================================ */
         btnImportFiles.addEventListener('click', () => binFileInput.click());
         binFileInput.addEventListener('change', async (e) => {
@@ -1410,7 +1416,7 @@
         });
 
         /* ============================================================
-           2. PISTAS DINÁMICAS (AUTO-CREACIÓN DE PISTA Y COBERTURA)
+2. PISTAS DINÁMICAS (AUTO-CREACIÓN DE PISTA Y COBERTURA)
            ============================================================ */
         btnAddTrack.addEventListener('click', () => {
             trackCount++;
@@ -1582,7 +1588,7 @@
         }
 
         /* ============================================================
-           3. EDITOR DE TEXTO CON DOBLE CLIC
+3. EDITOR DE TEXTO CON DOBLE CLIC
            ============================================================ */
         function abrirModalEditarTexto(c) {
             if (!c || c.type !== 'text') return;
@@ -1624,8 +1630,77 @@
         });
 
         /* ============================================================
-           4. DIVIDIR / CORTAR CLIP EN EL CABEZAL ROJO (✂️) + AJUSTAR AL VIDEO
+4. DIVIDIR / CORTAR CLIP EN EL CABEZAL ROJO (✂️) + AJUSTAR AL VIDEO + SEPARAR VIDEO Y AUDIO
            ============================================================ */
+        function separarVideoYAudio() {
+            const c = timelineClips.find(x => x.id === selectedClipId);
+            if (!c || c.type !== 'video') {
+                Toast.fire({ icon: 'info', title: 'Selecciona un clip de video para separar su audio' });
+                return;
+            }
+            if (isPlayingPreview) detenerTodoProceso();
+
+            const inicioClip = c.start;
+            const finC = finClip(c);
+            const pistaVideoActual = c.trackIndex;
+
+            // Determinar si hay espacio libre justo debajo del video sin solaparse con otro clip
+            let pistaAudioDestino = pistaVideoActual - 1;
+            const haySolapeAbajo = pistaAudioDestino >= 0 && timelineClips.some(
+                x => x.id !== c.id && x.trackIndex === pistaAudioDestino && inicioClip < finClip(x) - 0.05 && finC > x.start + 0.05
+            );
+
+            if (pistaAudioDestino < 0 || haySolapeAbajo) {
+                // Crear una nueva pista automáticamente desplazando hacia arriba el video y las capas superiores
+                const umbralDesplazamiento = pistaAudioDestino < 0 ? 0 : pistaVideoActual;
+                timelineClips.forEach(item => {
+                    if (item.trackIndex >= umbralDesplazamiento) {
+                        item.trackIndex += 1;
+                    }
+                });
+                trackCount += 1;
+                pistaAudioDestino = umbralDesplazamiento;
+            }
+
+            const volOriginal = c.volume !== undefined ? c.volume : 100;
+            const audEl = document.createElement('audio');
+            audEl.src = c.url;
+            audEl.preload = 'auto';
+            audEl.volume = volOriginal / 100;
+            audEl.muted = (volOriginal === 0);
+            hiddenMediaPool.appendChild(audEl);
+
+            // Silenciar el audio integrado del clip de video para evitar duplicación de sonido
+            c.volume = 0;
+            if (c.videoEl) {
+                c.videoEl.volume = 0;
+                c.videoEl.muted = true;
+            }
+
+            const audioSeparado = {
+                id: nextClipId++,
+                trackIndex: pistaAudioDestino,
+                type: 'audio',
+                name: `Audio · ${c.name}`,
+                url: c.url,
+                audioEl: audEl,
+                volume: volOriginal,
+                start: c.start,
+                rawDuration: c.rawDuration,
+                trimStart: c.trimStart,
+                trimEnd: c.trimEnd
+            };
+
+            timelineClips.push(audioSeparado);
+            selectedClipId = audioSeparado.id;
+            actualizarTodoUI();
+            saltarATiempo(currentTimelineSec);
+            Toast.fire({
+                icon: 'success',
+                title: `🎵 Video y audio separados (Audio en Pista ${pistaAudioDestino + 1}, Video en Pista ${c.trackIndex + 1})`
+            });
+        }
+
         async function dividirClipEnCabezal() {
             const total = obtenerDuracionTotal();
             if (total <= 0) return;
@@ -1729,7 +1804,7 @@
         btnSplitClip.addEventListener('click', dividirClipEnCabezal);
 
         /* ============================================================
-           5. RENDERIZADO DE PISTAS DINÁMICAS + DRAG & TRIM + CLIC DERECHO
+5. RENDERIZADO DE PISTAS DINÁMICAS + DRAG & TRIM + CLIC DERECHO
            ============================================================ */
         function instalarInteraccionBloque(el, clipObj) {
             const handleLeft = document.createElement('div');
@@ -1794,8 +1869,11 @@
                 }
                 actualizarTodoUI();
 
-                tlContextMenu.style.left = `${Math.min(window.innerWidth - 200, e.clientX)}px`;
-                tlContextMenu.style.top = `${Math.max(10, e.clientY - 140)}px`;
+                ctxSeparateAudio.style.display = (clipObj.type === 'video') ? 'block' : 'none';
+                const menuAltura = (clipObj.type === 'video') ? 172 : 142;
+
+                tlContextMenu.style.left = `${Math.min(window.innerWidth - 210, e.clientX)}px`;
+                tlContextMenu.style.top = `${Math.max(10, e.clientY - menuAltura)}px`;
                 tlContextMenu.style.display = 'block';
             });
 
@@ -1917,7 +1995,7 @@
                 const tag = document.createElement('span');
                 tag.className = 'track-label-tag';
                 tag.textContent = tIdx === 0
-                    ? `Pista 1 (Base): Video principal o escena de fondo`
+                    ? `Pista 1 (Base): Video principal, audio extraído o escena de fondo`
                     : `Pista ${tIdx + 1} (Superior): Cubre con video 100%, GIFs, imágenes, textos o sonidos`;
                 row.appendChild(tag);
 
@@ -1969,12 +2047,12 @@
                                    : c.type === 'image' ? '🖼️'
                                    : c.type === 'text' ? '🏷️' : '🎵';
                         const volTxt = ((c.type === 'video' || c.type === 'audio') && c.volume !== undefined && c.volume < 100)
-                                     ? ` · 🔊${c.volume}%` : '';
+                                     ? (c.volume === 0 ? ' · 🔇0%' : ` · 🔊${c.volume}%`) : '';
 
                         el.className = `tl-block ${typeClass} ${isSel ? 'tl-main-selected' : ''}`;
                         el.style.left = `${leftPct}%`;
                         el.style.width = `${widthPct}%`;
-                        el.title = `${c.name} [${fmtTime(c.start)} - ${fmtTime(finClip(c))}] — Arrastra para mover · Orillas ↔ para recortar · Clic derecho para dividir`;
+                        el.title = `${c.name} [${fmtTime(c.start)} - ${fmtTime(finClip(c))}] — Arrastra para mover · Orillas ↔ para recortar · Clic derecho para dividir o separar audio`;
                         el.textContent = `${icon} ${c.name} [${fmtTime(c.start)} - ${fmtTime(finClip(c))}]${volTxt}${c.transition ? ' ✨' : ''}`;
                         instalarInteraccionBloque(el, c);
                         row.appendChild(el);
@@ -2135,7 +2213,7 @@
         });
 
         /* ============================================================
-           6. SCRUBBER, CÁMARA FLOTANTE, MANIJAS DE TAMAÑO Y RENDER EN CANVAS
+6. SCRUBBER, CÁMARA FLOTANTE, MANIJAS DE TAMAÑO Y RENDER EN CANVAS
            ============================================================ */
         function actualizarPlayhead(sec) {
             const total = obtenerDuracionTotal();
@@ -2587,7 +2665,7 @@
         });
 
         /* ============================================================
-           7. REPRODUCCIÓN Y RENDERIZADO FINAL MULTIPISTA (CON AUDIO AAC/WEBM COMPATIBLE)
+7. REPRODUCCIÓN Y RENDERIZADO FINAL MULTIPISTA (CON AUDIO AAC/WEBM COMPATIBLE)
            ============================================================ */
         function actualizarBotones() {
             const total = obtenerDuracionTotal();
