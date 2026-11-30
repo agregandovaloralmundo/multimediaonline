@@ -10,7 +10,7 @@
         }
     </script>
     <title>Multimedia Online - Estudio de Creación Musical IA (Libre de Copyright)</title>
-    <meta name="description" content="Crea canciones originales, letras, melodías y pistas instrumentales de 1 a 4 minutos con Inteligencia Artificial gratis y 100% libres de derechos de autor." />
+    <meta name="description" content="Crea canciones originales de 1 a 4 minutos, letras completas, pistas instrumentales y canciones cantadas con IA gratis y 100% libres de derechos de autor." />
     <meta name="author" content="Lic. Antonio Ramírez Bogantes" />
     <link rel="icon" type="image/x-icon" href="img/principal.ico" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -70,7 +70,7 @@
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
             min-width: 0;
             min-height: 0;
         }
@@ -78,15 +78,15 @@
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
             border: 2px solid #20c997;
             border-radius: 12px;
-            padding: 10px 14px;
+            padding: 8px 14px;
             color: #f8fafc;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 5px;
         }
         #eqCanvas {
             width: 100%;
-            height: 58px;
+            height: 46px;
             background: rgba(15, 23, 42, 0.75);
             border-radius: 8px;
             border: 1px solid rgba(32, 201, 151, 0.35);
@@ -98,7 +98,7 @@
             background: #ffffff;
             border: 1.5px solid #cbd5e1;
             border-radius: 12px;
-            padding: 10px 14px;
+            padding: 8px 12px;
             display: flex;
             flex-direction: column;
             text-align: left;
@@ -112,6 +112,21 @@
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        #vocalBoothContainer {
+            flex: 1;
+            min-height: 0;
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+        }
+        #aceStepFrame {
+            flex: 1;
+            width: 100%;
+            min-height: 0;
+            border: 1.5px solid #0d6efd;
+            border-radius: 8px;
+            background: #0f172a;
         }
         .badge-copyright {
             background: #dcfce7;
@@ -129,7 +144,7 @@
         <div class="main-content">
             <div class="tool-box">
                 <h1 class="visually-hidden">Estudio de Creación Musical con Inteligencia Artificial Gratis</h1>
-                <h2 class="visually-hidden">Genera canciones originales, letras, melodías y pistas musicales sin derechos de autor</h2>
+                <h2 class="visually-hidden">Genera canciones originales completas con voz humana real, batería, acordes y letra sin derechos de autor</h2>
 
                 <!-- ENCABEZADO -->
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-2">
@@ -151,7 +166,7 @@
 
                 <!-- CUERPO PRINCIPAL -->
                 <div class="music-studio-grid">
-                    <!-- COLUMNA IZQUIERDA (ESPACIADA Y LIMPIA) -->
+                    <!-- COLUMNA IZQUIERDA -->
                     <div class="composer-panel">
                         <div class="d-flex flex-column gap-3">
                             <!-- ÚNICA CASILLA PRINCIPAL -->
@@ -192,7 +207,7 @@
                                 </div>
                             </div>
 
-                            <!-- Tempo, Audio/Voz e Idioma -->
+                            <!-- Tempo, Voz e Idioma -->
                             <div class="row g-2">
                                 <div class="col-4">
                                     <label class="form-label fw-bold small mb-1">⚡ Tempo</label>
@@ -203,12 +218,12 @@
                                     </select>
                                 </div>
                                 <div class="col-5">
-                                    <label class="form-label fw-bold small mb-1">🎧 Modo de Audio</label>
+                                    <label class="form-label fw-bold small mb-1">🎤 Modo de Audio</label>
                                     <select id="singerGenderSelect" class="form-select form-select-sm">
-                                        <option value="instrumental" selected>🎹 Solo Instrumental Pro</option>
-                                        <option value="choir_synth">🎶 Coro Melódico (Sin letra)</option>
-                                        <option value="male">👨 Lectura Guía (Caballero)</option>
-                                        <option value="female">👩 Lectura Guía (Dama)</option>
+                                        <option value="male" selected>👨 Caballero (Voz Principal)</option>
+                                        <option value="female">👩 Dama (Voz Principal)</option>
+                                        <option value="choir_synth">🎶 Coro Melódico (Entonado)</option>
+                                        <option value="instrumental">🎹 Solo Instrumental Pro</option>
                                     </select>
                                 </div>
                                 <div class="col-3">
@@ -234,14 +249,14 @@
                         <!-- Botones de Acción -->
                         <div class="d-grid gap-2 mt-3 pt-2 border-top">
                             <button type="button" id="btnComposeAI" class="btn btn-success fw-bold py-2">
-                                ✨ Componer Canción Original con IA
+                                ✨ Componer Canción Completa con IA
                             </button>
                             <div class="d-flex gap-2">
-                                <button type="button" id="btnRandomHitIdea" class="btn btn-outline-secondary btn-sm flex-fill" style="font-size: 11.5px;">
+                                <button type="button" id="btnRandomHitIdea" class="btn btn-outline-secondary btn-sm" style="font-size: 11.5px;">
                                     🎲 Idea Aleatoria
                                 </button>
-                                <button type="button" id="btnExportToVocalAI" class="btn btn-outline-primary btn-sm flex-fill fw-bold" style="font-size: 11.5px;" title="Copia tu letra y estilo y abre un generador gratuito en la nube con voz humana real">
-                                    🎙️ Cantar con Voz Humana (IA)
+                                <button type="button" id="btnToggleVocalBooth" class="btn btn-primary btn-sm flex-fill fw-bold" style="font-size: 11.5px;" title="Abre aquí mismo el estudio vocal abierto ACE-Step para generar canto humano real sin costo ni copyright">
+                                    🎙️ Cabina Vocal IA (Canto Real Gratis)
                                 </button>
                             </div>
                         </div>
@@ -253,15 +268,18 @@
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                                 <div>
                                     <span class="badge bg-success me-1" id="songGenreBadge">POP LATINO · 104 BPM · 3 MIN</span>
-                                    <strong id="songTitleDisplay" style="font-size: 15px;">"Nueva Canción Original"</strong>
+                                    <strong id="songTitleDisplay" style="font-size: 15px;">"Brillando Sin Fronteras"</strong>
                                     <div id="chordProgressionDisplay" class="text-info" style="font-size: 11.5px;">
-                                        Progresión: C – G – Am – F · Batería + Melodía + Bajo (3:00 min)
+                                        Progresión: C – G – Am – F · Caballero + Batería + Melodía (3:00 min)
                                     </div>
                                 </div>
 
                                 <div class="d-flex flex-wrap gap-1">
                                     <button type="button" id="btnPlayFullSong" class="btn btn-success btn-sm fw-bold px-3">
-                                        ▶️ Escuchar Pista
+                                        ▶️ Escuchar Canción
+                                    </button>
+                                    <button type="button" id="btnPlayBeatOnly" class="btn btn-outline-info btn-sm fw-bold">
+                                        🎹 Solo Pista
                                     </button>
                                     <button type="button" id="btnStopAudio" class="btn btn-outline-danger btn-sm fw-bold">
                                         ⏹️ Detener
@@ -272,29 +290,89 @@
                                 </div>
                             </div>
 
-                            <canvas id="eqCanvas" width="900" height="58"></canvas>
+                            <canvas id="eqCanvas" width="900" height="46"></canvas>
                         </div>
 
+                        <!-- TARJETA CON PESTAÑAS: LETRA COMPLETA / CABINA VOCAL INTEGRADA -->
                         <div class="lyrics-box-card">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="fw-bold text-primary small">📝 Letra Original y Estructura Musical (Generada por IA o editable a tu gusto)</span>
-                                <button type="button" id="btnCopyLyrics" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
-                                    📋 Copiar Letra
-                                </button>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1 pb-1 border-bottom">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" id="tabLyricsBtn" class="btn btn-primary fw-bold">
+                                        📝 Letra Completa y Pista Local
+                                    </button>
+                                    <button type="button" id="tabVocalBoothBtn" class="btn btn-outline-primary fw-bold">
+                                        🎙️ Cabina Vocal IA (Voz Humana Real · Licencia Abierta)
+                                    </button>
+                                </div>
+                                <div class="d-flex gap-1">
+                                    <button type="button" id="btnCopyLyrics" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 11px;">
+                                        📋 Copiar Letra y Estilo
+                                    </button>
+                                </div>
                             </div>
-                            <textarea id="lyricsEditor" class="form-control" spellcheck="false" placeholder="Aquí aparecerá la letra original compuesta por la Inteligencia Artificial...">[Intro Instrumental - Melodía y ritmo]
+
+                            <!-- VISTA 1: EDITOR DE LETRA -->
+                            <textarea id="lyricsEditor" class="form-control" spellcheck="false" placeholder="Aquí aparecerá la letra completa compuesta por la Inteligencia Artificial...">[Intro Instrumental - Melodía y ritmo]
 
 [Verso 1]
 Cada nuevo día trae una razón
 Para darle fuerza a este corazón
 Con la frente en alto vamos a avanzar
 Que los grandes sueños se hacen realidad
+No importa qué digan, sigo en mi lugar
+Construyendo pasos para triunfar
+
+[Pre-Coro]
+Siento en el pecho esta vibración
+Que enciende el alma con cada canción
 
 [Coro - Pegajoso]
 Sube la energía, siente el compás
 Esta melodía no se apaga jamás
-Brillando fuerte, vamos a triunfar
-Que este gran momento acaba de empezar</textarea>
+Brillando fuerte, vamos a llegar
+Que este gran momento acaba de empezar
+
+[Verso 2]
+Mirando hacia el cielo vuelvo a recordar
+Todo el sacrificio que me trajo acá
+Cada madrugada, cada amanecer
+Fueron la semilla para florecer
+Hoy abro las alas listo para ir
+A escribir la historia que quiero vivir
+
+[Coro - Pegajoso]
+Sube la energía, siente el compás
+Esta melodía no se apaga jamás
+Brillando fuerte, vamos a llegar
+Que este gran momento acaba de empezar
+
+[Puente Musical - Solo Instrumental con Melodía]
+
+[Verso 3]
+Juntos celebramos esta libertad
+Con la familia unida y en total paz
+Que la buena vibra llene este hogar
+Y que nunca falte fuerza pa' cantar
+
+[Coro Final]
+Sube la energía, siente el compás
+Esta melodía no se apaga jamás
+Brillando fuerte, vamos a llegar
+Que este gran momento acaba de empezar
+¡Oh, sí, acaba de empezar!</textarea>
+
+                            <!-- VISTA 2: CABINA VOCAL INTEGRADA ACE-STEP (SIN PAGOS NI COPYRIGHT) -->
+                            <div id="vocalBoothContainer">
+                                <div class="alert alert-primary py-1 px-2 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2" style="font-size: 11.5px;">
+                                    <span>
+                                        ✅ <b>Tu letra ya fue copiada automáticamente.</b> Pégala en <b>Lyrics (Ctrl + V)</b> abajo, ajusta la duración (hasta 240s) y pulsa <b>Generate</b>. Licencia abierta Apache 2.0 (apta para YouTube monetizado).
+                                    </span>
+                                    <a href="https://huggingface.co/spaces/ACE-Step/ACE-Step" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm py-0 px-2 fw-bold" style="font-size: 11px;">
+                                        ↗️ Abrir en pestaña grande
+                                    </a>
+                                </div>
+                                <iframe id="aceStepFrame" title="Cabina Vocal IA ACE-Step" allow="clipboard-read; clipboard-write; autoplay"></iframe>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -311,6 +389,7 @@ Que este gran momento acaba de empezar</textarea>
         'use strict';
 
         const WORKER_BASE_URL = "https://generador-ia.agregandovaloralmundo-arb.workers.dev";
+        const ACE_STEP_EMBED_URL = "https://ace-step-ace-step.hf.space";
 
         const mainPromptInput = document.getElementById('mainPromptInput');
         const btnSearchYoutubeRef = document.getElementById('btnSearchYoutubeRef');
@@ -324,7 +403,7 @@ Que este gran momento acaba de empezar</textarea>
 
         const btnComposeAI = document.getElementById('btnComposeAI');
         const btnRandomHitIdea = document.getElementById('btnRandomHitIdea');
-        const btnExportToVocalAI = document.getElementById('btnExportToVocalAI');
+        const btnToggleVocalBooth = document.getElementById('btnToggleVocalBooth');
         const btnClearStudio = document.getElementById('btnClearStudio');
         const studioStatus = document.getElementById('studioStatus');
         const timerDisplay = document.getElementById('timerDisplay');
@@ -334,7 +413,13 @@ Que este gran momento acaba de empezar</textarea>
         const chordProgressionDisplay = document.getElementById('chordProgressionDisplay');
         const lyricsEditor = document.getElementById('lyricsEditor');
 
+        const tabLyricsBtn = document.getElementById('tabLyricsBtn');
+        const tabVocalBoothBtn = document.getElementById('tabVocalBoothBtn');
+        const vocalBoothContainer = document.getElementById('vocalBoothContainer');
+        const aceStepFrame = document.getElementById('aceStepFrame');
+
         const btnPlayFullSong = document.getElementById('btnPlayFullSong');
+        const btnPlayBeatOnly = document.getElementById('btnPlayBeatOnly');
         const btnStopAudio = document.getElementById('btnStopAudio');
         const btnDownloadWav = document.getElementById('btnDownloadWav');
         const btnCopyLyrics = document.getElementById('btnCopyLyrics');
@@ -368,6 +453,43 @@ Que este gran momento acaba de empezar</textarea>
         drumVolumeRange.addEventListener('input', () => {
             drumVolLabel.textContent = `${drumVolumeRange.value}%`;
         });
+
+        /* ============================================================
+           CAMBIO ENTRE EDITOR DE LETRA Y CABINA VOCAL INTEGRADA ACE-STEP
+           ============================================================ */
+        async function mostrarVistaLetra() {
+            vocalBoothContainer.style.display = 'none';
+            lyricsEditor.style.display = 'block';
+            tabLyricsBtn.className = 'btn btn-primary fw-bold';
+            tabVocalBoothBtn.className = 'btn btn-outline-primary fw-bold';
+        }
+
+        async function mostrarCabinaVocalIntegrada() {
+            detenerTodoAudio();
+            const estilo = genreSelect.options[genreSelect.selectedIndex].text;
+            const ref = mainPromptInput.value.trim();
+            const paquete = `${lyricsEditor.value}\n\n[Estilo sugerido: ${estilo}${ref ? ` - ${ref}` : ''}]`;
+
+            try {
+                await navigator.clipboard.writeText(paquete);
+            } catch {}
+
+            if (!aceStepFrame.src) {
+                aceStepFrame.src = ACE_STEP_EMBED_URL;
+            }
+
+            lyricsEditor.style.display = 'none';
+            vocalBoothContainer.style.display = 'flex';
+            tabLyricsBtn.className = 'btn btn-outline-primary fw-bold';
+            tabVocalBoothBtn.className = 'btn btn-primary fw-bold';
+
+            studioStatus.className = 'badge bg-primary';
+            studioStatus.textContent = '🎙️ Cabina Vocal IA activa (Letra copiada al portapapeles)';
+        }
+
+        tabLyricsBtn.addEventListener('click', mostrarVistaLetra);
+        tabVocalBoothBtn.addEventListener('click', mostrarCabinaVocalIntegrada);
+        btnToggleVocalBooth.addEventListener('click', mostrarCabinaVocalIntegrada);
 
         const GENRE_CONFIG = {
             pop_latino: {
@@ -551,11 +673,9 @@ Que este gran momento acaba de empezar</textarea>
             studioStatus.textContent = 'Detenido';
         }
 
-        /* ============================================================
-           BOTÓN ÚNICO: LIMPIAR TODO Y DEJAR CURSOR LISTO
-           ============================================================ */
         btnClearStudio.addEventListener('click', () => {
             detenerTodoAudio();
+            mostrarVistaLetra();
             sixteenthStep = 0;
             elapsedSeconds = 0;
             const totalDuration = getSelectedDurationSec();
@@ -624,7 +744,7 @@ Que este gran momento acaba de empezar</textarea>
             const posInBar = step16 % 16;
             const chord = cfg.chords[barIndex % cfg.chords.length];
             const isReggaeton = genreSelect.value === 'urbano_reggaeton';
-            const mixFactor = isSpeakingVoice ? 0.65 : 1.0;
+            const mixFactor = isSpeakingVoice ? 0.62 : 1.0;
 
             const kickSteps = isReggaeton ? [0, 4, 8, 12] : [0, 6, 8, 14];
             if (kickSteps.includes(posInBar)) {
@@ -740,20 +860,20 @@ Que este gran momento acaba de empezar</textarea>
             if (/^\[.*(intro|puente|solo|instrumental).*\]$/i.test(linea)) {
                 singBlockTimer = setTimeout(() => {
                     cantarPorLineasNeuronales(lineas, indice + 1, lang, singerMode);
-                }, 7000);
+                }, 8000);
                 return;
             }
 
             if (/^\[.*\]$/.test(linea)) {
                 singBlockTimer = setTimeout(() => {
                     cantarPorLineasNeuronales(lineas, indice + 1, lang, singerMode);
-                }, 1600);
+                }, 1800);
                 return;
             }
 
             const utter = new SpeechSynthesisUtterance(linea);
             utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
-            utter.rate = 0.86;
+            utter.rate = 0.85;
             utter.volume = 1.0;
             const basePitch = singerMode === 'female' ? 1.12 : 0.90;
             utter.pitch = basePitch + (indice % 2 === 0 ? 0.05 : -0.03);
@@ -772,18 +892,18 @@ Que este gran momento acaba de empezar</textarea>
             utter.onend = () => {
                 singBlockTimer = setTimeout(() => {
                     cantarPorLineasNeuronales(lineas, indice + 1, lang, singerMode);
-                }, 1200);
+                }, 1400);
             };
             utter.onerror = () => {
                 singBlockTimer = setTimeout(() => {
                     cantarPorLineasNeuronales(lineas, indice + 1, lang, singerMode);
-                }, 1200);
+                }, 1400);
             };
 
             window.speechSynthesis.speak(utter);
         }
 
-        function iniciarPistaMusical() {
+        function iniciarPistaMusical(conVoz = true) {
             detenerTodoAudio();
             if (!audioCtx) {
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -795,8 +915,8 @@ Que este gran momento acaba de empezar</textarea>
             const totalDuration = getSelectedDurationSec();
             const sixteenthMs = ((60 / bpm) / 4) * 1000;
             const singerMode = singerGenderSelect.value;
-            const useVocalChoir = singerMode === 'choir_synth';
-            const isSpeakingVoice = (singerMode === 'male' || singerMode === 'female');
+            const useVocalChoir = conVoz && singerMode === 'choir_synth';
+            const isSpeakingVoice = conVoz && (singerMode === 'male' || singerMode === 'female');
 
             isPlayingMusic = true;
             sixteenthStep = 0;
@@ -805,10 +925,10 @@ Que este gran momento acaba de empezar</textarea>
 
             studioStatus.className = 'badge bg-success';
             studioStatus.textContent = isSpeakingVoice
-                ? `🎤 Reproduciendo con Lectura Guía (${formatTime(totalDuration)})...`
+                ? `🎤 Reproduciendo con ${singerMode === 'male' ? 'Caballero' : 'Dama'} (${formatTime(totalDuration)})...`
                 : (useVocalChoir
                     ? `🎶 Reproduciendo con Coro Melódico (${formatTime(totalDuration)})...`
-                    : `🎹 Reproduciendo Pista Instrumental (${formatTime(totalDuration)})...`);
+                    : `🎹 Reproduciendo Solo Pista (${formatTime(totalDuration)})...`);
 
             const boost = (parseInt(drumVolumeRange.value, 10) || 95) / 100;
             sintetizarPaso16(audioCtx, sixteenthStep++, audioCtx.currentTime, cfg, bpm, boost, useVocalChoir, isSpeakingVoice);
@@ -836,7 +956,8 @@ Que este gran momento acaba de empezar</textarea>
             }
         }
 
-        btnPlayFullSong.addEventListener('click', iniciarPistaMusical);
+        btnPlayFullSong.addEventListener('click', () => iniciarPistaMusical(true));
+        btnPlayBeatOnly.addEventListener('click', () => iniciarPistaMusical(false));
         btnStopAudio.addEventListener('click', detenerTodoAudio);
 
         btnDownloadWav.addEventListener('click', async () => {
@@ -931,30 +1052,6 @@ Que este gran momento acaba de empezar</textarea>
             mainPromptInput.value = ideas[Math.floor(Math.random() * ideas.length)];
         });
 
-        btnExportToVocalAI.addEventListener('click', () => {
-            const estilo = genreSelect.options[genreSelect.selectedIndex].text;
-            const ref = mainPromptInput.value.trim();
-            const paquete = `ESTILO: ${estilo}${ref ? ` (Referencia: ${ref})` : ''}\n\nLETRA ORIGINAL:\n${lyricsEditor.value}`;
-            navigator.clipboard.writeText(paquete);
-
-            Swal.fire({
-                icon: 'success',
-                title: '¡Letra y Estilo Copiados!',
-                html: 'Tu letra original ya está copiada.<br><br>Elige un estudio vocal gratuito en la nube para pegar la letra y obtener voz humana de estudio:',
-                showDenyButton: true,
-                showCancelButton: true,
-                confirmButtonText: '🚀 Abrir ACE-Step (Hugging Face Gratis)',
-                denyButtonText: '🎵 Abrir Suno Studio',
-                cancelButtonText: 'Cerrar'
-            }).then((res) => {
-                if (res.isConfirmed) {
-                    window.open('https://huggingface.co/spaces/ACE-Step/ACE-Step', '_blank', 'noopener');
-                } else if (res.isDenied) {
-                    window.open('https://suno.com/create', '_blank', 'noopener');
-                }
-            });
-        });
-
         function actualizarBadgesMusicales() {
             const cfg = GENRE_CONFIG[genreSelect.value] || GENRE_CONFIG.pop_latino;
             const bpm = bpmSelect.value;
@@ -966,6 +1063,7 @@ Que este gran momento acaba de empezar</textarea>
         bpmSelect.addEventListener('change', actualizarBadgesMusicales);
 
         btnComposeAI.addEventListener('click', async () => {
+            mostrarVistaLetra();
             const entradaUsuario = mainPromptInput.value.trim();
             const ideaBase = entradaUsuario || "Una canción comercial pegajosa sobre cumplir metas y disfrutar la vida";
             const genero = genreSelect.options[genreSelect.selectedIndex].text;
@@ -973,16 +1071,22 @@ Que este gran momento acaba de empezar</textarea>
             const idioma = songLangSelect.options[songLangSelect.selectedIndex].text;
             const durMin = Math.round(getSelectedDurationSec() / 60);
 
+            const estructuraRequerida = durMin <= 1
+                ? "Estructura para 1 minuto: [Intro Instrumental], [Verso 1] (4 líneas), [Coro] (4 líneas), [Coro Final] (4 líneas)."
+                : (durMin === 2
+                    ? "Estructura para 2 minutos: [Intro Instrumental], [Verso 1] (4 líneas), [Pre-Coro] (2 líneas), [Coro] (4 líneas), [Verso 2] (4 líneas), [Coro Final] (4 líneas)."
+                    : `Estructura EXTENSA y COMPLETA para durar ${durMin} MINUTOS REALES (mínimo 36 líneas en total): [Intro Instrumental], [Verso 1] (6 líneas), [Pre-Coro] (2 líneas), [Coro] (4 líneas muy pegajosas), [Verso 2] (6 líneas), [Pre-Coro] (2 líneas), [Coro] (4 líneas), [Puente Musical - Solo Instrumental], [Verso 3] (4 líneas), [Coro Final] (6 líneas). NO resumas ni acortes las estrofas.`);
+
             btnComposeAI.disabled = true;
             studioStatus.className = 'badge bg-info text-dark';
-            studioStatus.textContent = `✨ Componiendo canción original de ${durMin} min con IA...`;
+            studioStatus.textContent = `✨ Componiendo canción extensa de ${durMin} min con IA...`;
 
             try {
                 const resp = await fetch(`${WORKER_BASE_URL}/musica`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        idea: `${ideaBase} (Estructura completa para ${durMin} minutos: Intro, Verso 1, Pre-Coro, Coro, Verso 2, Coro, Puente Musical y Coro Final)`,
+                        idea: `${ideaBase}\n\nOBLIGATORIO: ${estructuraRequerida}`,
                         referencia: entradaUsuario,
                         genero,
                         cantante,
@@ -1006,7 +1110,7 @@ Que este gran momento acaba de empezar</textarea>
                     lyricsEditor.value = data.lyrics;
                     actualizarBadgesMusicales();
                     studioStatus.className = 'badge bg-success';
-                    studioStatus.textContent = `✅ Canción original de ${durMin} min lista`;
+                    studioStatus.textContent = `✅ Canción completa de ${durMin} min lista`;
                     btnComposeAI.disabled = false;
                     return;
                 } else {
@@ -1022,8 +1126,10 @@ Que este gran momento acaba de empezar</textarea>
         });
 
         btnCopyLyrics.addEventListener('click', () => {
-            navigator.clipboard.writeText(lyricsEditor.value);
-            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Letra completa copiada', showConfirmButton: false, timer: 1600 });
+            const estilo = genreSelect.options[genreSelect.selectedIndex].text;
+            const textoCompleto = `${lyricsEditor.value}\n\n[Estilo: ${estilo}]`;
+            navigator.clipboard.writeText(textoCompleto);
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Letra completa y estilo copiados', showConfirmButton: false, timer: 1600 });
         });
 
         btnSendToVideoEditor.addEventListener('click', () => {
@@ -1031,7 +1137,7 @@ Que este gran momento acaba de empezar</textarea>
             Swal.fire({
                 icon: 'info',
                 title: `Pista de ${durMin} Minutos Lista para tus Videos`,
-                text: 'Pulsa "⬇️ Descargar Pista (.WAV)" para guardar el audio e impórtalo directo en el Editor de Videos.',
+                text: 'Pulsa "⬇️ Descargar Pista (.WAV)" o descarga tu canción cantada desde la Cabina Vocal IA e impórtala directo en el Editor de Videos.',
                 confirmButtonText: 'Entendido'
             });
         });
