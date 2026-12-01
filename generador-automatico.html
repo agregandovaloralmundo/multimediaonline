@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generador Automático de Videos - Agregando Valor al Mundo</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --accent: #6366f1;
+      --accent2: #ec4899;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 24px; background: #0f172a; border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+    .nav-btns { display: flex; gap: 10px; }
+    button, select, input, textarea {
+      background: #1e293b; color: var(--text); border: 1px solid #334155;
+      border-radius: 8px; padding: 10px 12px; font-size: 0.95rem;
+    }
+    button { cursor: pointer; font-weight: 600; transition: 0.2s; }
+    button:hover { filter: brightness(1.12); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; }
+    .btn-ok { background: var(--ok); color: #052e16; border: none; }
+    .container {
+      max-width: 1280px; margin: 20px auto; padding: 0 16px;
+      display: grid; grid-template-columns: 390px 1fr; gap: 20px;
+    }
+    @media (max-width: 920px) { .container { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    label { font-size: 0.85rem; color: var(--muted); font-weight: 600; display: block; margin-bottom: 4px; }
+    textarea { width: 100%; min-height: 95px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    canvas {
+      width: 100%; aspect-ratio: 16/9; background: #000;
+      border-radius: 12px; border: 1px solid #334155;
+    }
+    .scenes-list {
+      max-height: 330px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    }
+    .scene-card {
+      background: #0f172a; border: 1px solid #1e293b; border-radius: 10px;
+      padding: 10px; display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center;
+    }
+    .scene-card img, .scene-card video {
+      width: 110px; height: 62px; object-fit: cover; border-radius: 6px; background: #000;
+    }
+    .scene-meta { font-size: 0.82rem; color: var(--muted); }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      font-size: 0.72rem; background: #1e293b; color: #38bdf8; margin-right: 6px;
+    }
+    .status-bar {
+      padding: 10px 14px; background: #0f172a; border-radius: 8px;
+      font-size: 0.88rem; color: #a5b4fc; border-left: 3px solid var(--accent);
+    }
+    dialog {
+      background: var(--card); color: var(--text); border: 1px solid #334155;
+      border-radius: 14px; padding: 22px; max-width: 480px; width: 92%;
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.75); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🎬 Generador Automático de Videos · <span style="color:#a5b4fc;">AVM Studio</span></h1>
+  <div class="nav-btns">
+    <button onclick="document.getElementById('cfgModal').showModal()">⚙️ Configurar APIs</button>
+    <a href="index.html"><button>⬅ Volver al Editor</button></a>
+  </div>
+</header>
+
+<div class="container">
+  <!-- PANEL IZQUIERDO: CONFIGURACIÓN DEL VIDEO -->
+  <div class="panel">
+    <div>
+      <label>1. Idea o tema del video (Técnico, Electricidad, Programación o Música)</label>
+      <textarea id="topicInput" placeholder="Ej: Cómo funciona un relevador eléctrico automotriz y cómo probarlo paso a paso con multímetro..."></textarea>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Duración objetivo</label>
+        <select id="durationSelect" style="width:100%">
+          <option value="4">Corto (1 - 2 min / 4 escenas)</option>
+          <option value="8" selected>Medio (3 - 5 min / 8 escenas)</option>
+          <option value="14">Largo YouTube (8 - 10 min / 14 escenas)</option>
+        </select>
+      </div>
+      <div>
+        <label>Fuente de clips de video</label>
+        <select id="sourceSelect" style="width:100%">
+          <option value="both" selected>Pexels + Archive.org (Mixto)</option>
+          <option value="pexels">Solo Pexels HD</option>
+          <option value="archive">Solo Internet Archive</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Idioma del guion y voz</label>
+        <select id="langSelect" style="width:100%">
+          <option value="es-ES" selected>Español</option>
+          <option value="en-US">Inglés (English)</option>
+        </select>
+      </div>
+      <div>
+        <label>Estilo de subtítulos</label>
+        <select id="subStyle" style="width:100%">
+          <option value="box" selected>Caja oscura moderna</option>
+          <option value="yellow">Cine amarillo clásico</option>
+          <option value="none">Sin subtítulos en pantalla</option>
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <label>Música de fondo opcional (MP3/WAV desde tu PC)</label>
+      <input type="file" id="bgMusicInput" accept="audio/*" style="width:100%" />
+    </div>
+
+    <button class="btn-primary" id="btnGenerate" onclick="generarProyectoAutomatico()">
+      ✨ 1. Crear Guion y Buscar Videos Automáticamente
+    </button>
+
+    <div class="status-bar" id="statusBox">
+      Listo. Escribe tu idea arriba y pulsa "Crear Guion y Buscar Videos".
+    </div>
+  </div>
+
+  <!-- PANEL DERECHO: PREVISUALIZACIÓN 16:9 Y ESCENAS -->
+  <div class="panel">
+    <canvas id="previewCanvas" width="1280" height="720"></canvas>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <button onclick="reproducirVistaPrevia()">▶ Previsualizar en Vivo</button>
+      <button onclick="detenerTodo()">⏹ Detener</button>
+      <button class="btn-ok" id="btnExport" onclick="exportarVideoFinal()" disabled>
+        ⬇ Exportar y Descargar Video (Sin Marca de Agua)
+      </button>
+    </div>
+
+    <div>
+      <label>Escenas generadas automáticamente (puedes editar el texto de cualquier escena):</label>
+      <div class="scenes-list" id="scenesContainer"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE CONFIGURACIÓN DE APIS -->
+<dialog id="cfgModal">
+  <h3 style="margin-top:0;">⚙️ Configuración de Claves API (Guardadas en tu navegador)</h3>
+  <p style="font-size:0.85rem; color:var(--muted);">
+    Tus claves se guardan únicamente en el <code>localStorage</code> de tu computadora, nunca en GitHub.
+  </p>
+  <div style="display:flex; flex-direction:column; gap:12px;">
+    <div>
+      <label>API Key de Pexels (Gratuita en pexels.com/api)</label>
+      <input type="password" id="pexelsKeyInput" style="width:100%" placeholder="Pega tu API Key de Pexels..." />
+    </div>
+    <div>
+      <label>API Key de Gemini (Opcional - para redacción IA avanzada)</label>
+      <input type="password" id="geminiKeyInput" style="width:100%" placeholder="AIzaSy..." />
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
+      <button onclick="document.getElementById('cfgModal').close()">Cerrar</button>
+      <button class="btn-primary" onclick="guardarConfiguracion()">Guardar Claves</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  let escenas = [];
+  let reproduciendo = false;
+  let mediaRecorder = null;
+  let chunks = [];
+
+  const canvas = document.getElementById('previewCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Cargar configuración guardada
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('pexelsKeyInput').value = localStorage.getItem('avm_pexels_key') || '';
+    document.getElementById('geminiKeyInput').value = localStorage.getItem('avm_gemini_key') || '';
+    dibujarPortadaInicial();
+  });
+
+  function guardarConfiguracion() {
+    localStorage.setItem('avm_pexels_key', document.getElementById('pexelsKeyInput').value.trim());
+    localStorage.setItem('avm_gemini_key', document.getElementById('geminiKeyInput').value.trim());
+    document.getElementById('cfgModal').close();
+    setStatus('✅ Claves guardadas correctamente en tu navegador.');
+  }
+
+  function setStatus(msg) {
+    document.getElementById('statusBox').textContent = msg;
+  }
+
+  function dibujarPortadaInicial() {
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 36px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('Vista Previa HD 16:9 (1280x720) — Sin Marca de Agua', canvas.width / 2, canvas.height / 2);
+  }
+
+  // 1. GENERACIÓN DE GUION (CON GEMINI API O MOTOR ESTRUCTURADO LOCAL)
+  async function generarGuionEscenas(tema, numEscenas, idioma) {
+    const geminiKey = localStorage.getItem('avm_gemini_key');
+    const esIngles = idioma === 'en-US';
+
+    if (geminiKey) {
+      try {
+        const prompt = `Crea un guion de video educativo/técnico dividido exactamente en ${numEscenas} escenas sobre: "${tema}".
+Idioma de narración: ${esIngles ? 'Inglés' : 'Español'}.
+Devuelve ÚNICAMENTE un JSON válido (sin markdown) con este formato:
+[{"texto": "Narración clara de 2 a 3 oraciones para esta escena", "keyword": "2 english search keywords for stock video", "duracion": 8}]`;
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        const data = await res.json();
+        const raw = data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
+        return JSON.parse(raw);
+      } catch (e) {
+        console.warn('Usando generador estructurado de respaldo:', e);
+      }
+    }
+
+    // Respaldo inteligente sin API externa (costo $0)
+    const bloques = [];
+    const fases = esIngles
+      ? ['Introduction and overview', 'Core components and operation', 'Step by step practical test', 'Safety tips and common mistakes', 'Final summary and recommendations']
+      : ['Introducción y concepto clave', 'Componentes principales y funcionamiento', 'Prueba práctica paso a paso', 'Errores comunes y seguridad', 'Conclusión y recomendaciones finales'];
+
+    for (let i = 0; i < numEscenas; i++) {
+      const fase = fases[i % fases.length];
+      bloques.push({
+        texto: esIngles
+          ? `Part ${i + 1}: ${fase} regarding ${tema}. Let us examine how each element works in real-world applications.`
+          : `Parte ${i + 1}: ${fase} sobre ${tema}. Analicemos cómo funciona cada elemento en la práctica.`,
+        keyword: i % 2 === 0 ? 'electrical circuit technology' : 'programming computer screen',
+        duracion: 7
+      });
+    }
+    return bloques;
+  }
+
+  // 2. BÚSQUEDA EN PEXELS VIDEOS
+  async function buscarVideoPexels(query) {
+    const pexelsKey = localStorage.getItem('avm_pexels_key');
+    if (!pexelsKey) return null;
+    try {
+      const res = await fetch(`https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&per_page=5&orientation=landscape`, {
+        headers: { Authorization: pexelsKey }
+      });
+      const data = await res.json();
+      if (!data.videos || !data.videos.length) return null;
+      const vid = data.videos[Math.floor(Math.random() * data.videos.length)];
+      const hd = vid.video_files.find(f => f.quality === 'hd' && f.width >= 1280) || vid.video_files[0];
+      return { url: hd.link, thumb: vid.image, fuente: 'Pexels' };
+    } catch {
+      return null;
+    }
+  }
+
+  // 3. BÚSQUEDA EN INTERNET ARCHIVE (DOMINIO PÚBLICO / CREATIVE COMMONS)
+  async function buscarVideoArchive(query) {
+    try {
+      const q = encodeURIComponent(`(${query}) AND mediatype:(movies) AND format:(h.264 OR MPEG4)`);
+      const url = `https://archive.org/advancedsearch.php?q=${q}&fl[]=identifier,title&rows=6&page=1&output=json`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const docs = data?.response?.docs || [];
+      if (!docs.length) return null;
+
+      const elegido = docs[Math.floor(Math.random() * docs.length)];
+      const metaRes = await fetch(`https://archive.org/metadata/${elegido.identifier}`);
+      const meta = await metaRes.json();
+      const mp4 = (meta.files || []).find(f => f.name && f.name.endsWith('.mp4') && Number(f.size || 0) < 45000000);
+      if (!mp4) return null;
+
+      return {
+        url: `https://archive.org/download/${elegido.identifier}/${encodeURIComponent(mp4.name)}`,
+        thumb: `https://archive.org/services/img/${elegido.identifier}`,
+        fuente: 'Archive.org'
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  // ORQUESTADOR PRINCIPAL
+  async function generarProyectoAutomatico() {
+    const tema = document.getElementById('topicInput').value.trim();
+    if (!tema) return alert('Escribe primero la idea o tema del video.');
+
+    const numEscenas = Number(document.getElementById('durationSelect').value);
+    const fuente = document.getElementById('sourceSelect').value;
+    const idioma = document.getElementById('langSelect').value;
+
+    document.getElementById('btnGenerate').disabled = true;
+    setStatus('🧠 Redactando guion estructurado por escenas...');
+
+    const guion = await generarGuionEscenas(tema, numEscenas, idioma);
+    escenas = [];
+
+    for (let i = 0; i < guion.length; i++) {
+      setStatus(`🎞️ Buscando clip ${i + 1} de ${guion.length} ("${guion[i].keyword}")...`);
+      let clip = null;
+
+      if (fuente === 'pexels') {
+        clip = await buscarVideoPexels(guion[i].keyword);
+      } else if (fuente === 'archive') {
+        clip = await buscarVideoArchive(guion[i].keyword);
+      } else {
+        clip = (i % 2 === 0)
+          ? (await buscarVideoPexels(guion[i].keyword)) || (await buscarVideoArchive(guion[i].keyword))
+          : (await buscarVideoArchive(guion[i].keyword)) || (await buscarVideoPexels(guion[i].keyword));
+      }
+
+      escenas.push({
+        texto: guion[i].texto,
+        keyword: guion[i].keyword,
+        duracion: guion[i].duracion || 7,
+        videoUrl: clip ? clip.url : null,
+        thumb: clip ? clip.thumb : '',
+        fuente: clip ? clip.fuente : 'Fondo Dinámico'
+      });
+    }
+
+    renderizarListaEscenas();
+    document.getElementById('btnGenerate').disabled = false;
+    document.getElementById('btnExport').disabled = false;
+    setStatus(`✅ ¡Listo! ${escenas.length} escenas creadas. Pulsa "Previsualizar" o "Exportar Video".`);
+  }
+
+  function renderizarListaEscenas() {
+    const cont = document.getElementById('scenesContainer');
+    cont.innerHTML = '';
+    escenas.forEach((esc, idx) => {
+      const div = document.createElement('div');
+      div.className = 'scene-card';
+      div.innerHTML = `
+        <img src="${esc.thumb || ''}" alt="Escena ${idx + 1}" onerror="this.style.background='#1e293b'"/>
+        <div>
+          <div class="scene-meta">
+            <span class="badge">Escena ${idx + 1}</span>
+            <span class="badge">${esc.fuente}</span>
+            <span>Clave: <b>${esc.keyword}</b></span>
+          </div>
+          <textarea style="min-height:54px; margin-top:6px; font-size:0.85rem;"
+            onchange="escenas[${idx}].texto = this.value">${esc.texto}</textarea>
+        </div>
+      `;
+      cont.appendChild(div);
+    });
+  }
+
+  function dibujarSubtitulo(texto) {
+    const estilo = document.getElementById('subStyle').value;
+    if (estilo === 'none' || !texto) return;
+
+    ctx.font = 'bold 30px Segoe UI';
+    ctx.textAlign = 'center';
+    const maxWidth = 1080;
+    const palabras = texto.split(' ');
+    const lineas = [];
+    let actual = '';
+
+    for (const p of palabras) {
+      const prueba = actual + p + ' ';
+      if (ctx.measureText(prueba).width > maxWidth && actual !== '') {
+        lineas.push(actual.trim());
+        actual = p + ' ';
+      } else {
+        actual = prueba;
+      }
+    }
+    lineas.push(actual.trim());
+
+    const lineHeight = 40;
+    const totalH = lineas.length * lineHeight + 24;
+    const startY = canvas.height - totalH - 36;
+
+    if (estilo === 'box') {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.fillRect(90, startY, canvas.width - 180, totalH);
+      ctx.fillStyle = '#ffffff';
+    } else {
+      ctx.fillStyle = '#fde047';
+      ctx.shadowColor = '#000';
+      ctx.shadowBlur = 8;
+    }
+
+    lineas.forEach((l, i) => {
+      ctx.fillText(l, canvas.width / 2, startY + 38 + i * lineHeight);
+    });
+    ctx.shadowBlur = 0;
+  }
+
+  function narrarTexto(texto, idioma) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(texto);
+    utter.lang = idioma;
+    utter.rate = 1.02;
+    window.speechSynthesis.speak(utter);
+  }
+
+  async function ejecutarLineaDeTiempo(grabando = false) {
+    if (!escenas.length) return;
+    reproduciendo = true;
+    const idioma = document.getElementById('langSelect').value;
+
+    // Música de fondo opcional
+    let bgAudio = null;
+    const fileInput = document.getElementById('bgMusicInput');
+    if (fileInput.files && fileInput.files[0]) {
+      bgAudio = new Audio(URL.createObjectURL(fileInput.files[0]));
+      bgAudio.volume = 0.25;
+      bgAudio.loop = true;
+      await bgAudio.play().catch(() => {});
+    }
+
+    const vidEl = document.createElement('video');
+    vidEl.crossOrigin = 'anonymous';
+    vidEl.muted = true;
+    vidEl.playsInline = true;
+
+    for (let i = 0; i < escenas.length; i++) {
+      if (!reproduciendo) break;
+      const esc = escenas[i];
+      setStatus(`${grabando ? '🔴 Grabando' : '▶ Reproduciendo'} escena ${i + 1} de ${escenas.length}...`);
+      narrarTexto(esc.texto, idioma);
+
+      let videoListo = false;
+      if (esc.videoUrl) {
+        vidEl.src = esc.videoUrl;
+        try {
+          await vidEl.play();
+          videoListo = true;
+        } catch {
+          videoListo = false;
+        }
+      }
+
+      const inicio = performance.now();
+      const durMs = esc.duracion * 1000;
+
+      await new Promise((resolve) => {
+        function frame(now) {
+          if (!reproduciendo || now - inicio >= durMs) {
+            resolve();
+            return;
+          }
+          if (videoListo && vidEl.readyState >= 2) {
+            ctx.drawImage(vidEl, 0, 0, canvas.width, canvas.height);
+          } else {
+            const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            grad.addColorStop(0, '#0f172a');
+            grad.addColorStop(1, '#1e1b4b');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          dibujarSubtitulo(esc.texto);
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+
+    if (bgAudio) { bgAudio.pause(); }
+    window.speechSynthesis.cancel();
+    reproduciendo = false;
+  }
+
+  function reproducirVistaPrevia() {
+    detenerTodo();
+    ejecutarLineaDeTiempo(false);
+  }
+
+  async function exportarVideoFinal() {
+    detenerTodo();
+    chunks = [];
+    const stream = canvas.captureStream(30);
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+      ? 'video/webm;codecs=vp9'
+      : 'video/webm';
+
+    mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 });
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(chunks, { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `video-automatico-avm-${Date.now()}.webm`;
+      a.click();
+      setStatus('✅ ¡Video exportado y descargado sin marca de agua!');
+    };
+
+    mediaRecorder.start();
+    await ejecutarLineaDeTiempo(true);
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+    }
+  }
+
+  function detenerTodo() {
+    reproduciendo = false;
+    window.speechSynthesis.cancel();
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+    }
+  }
+</script>
+</body>
+</html>
