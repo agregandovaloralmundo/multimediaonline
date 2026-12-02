@@ -9,6 +9,10 @@
   <meta name="robots" content="index, follow" />
   <meta name="language" content="Spanish" />
 
+  <!-- Ícono representativo del Generador Automático de Videos -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236610f2'/%3E%3Cstop offset='100%25' stop-color='%230ea5e9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Crect x='11' y='20' width='28' height='24' rx='5' fill='%23ffffff'/%3E%3Cpolygon points='41,26 53,20 53,44 41,38' fill='%23ffffff'/%3E%3Cpath d='M18 13l1.6 3.4L23 18l-3.4 1.6L18 23l-1.6-3.4L13 18l3.4-1.6z' fill='%23fde047'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236610f2'/%3E%3Cstop offset='100%25' stop-color='%230ea5e9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Crect x='11' y='20' width='28' height='24' rx='5' fill='%23ffffff'/%3E%3Cpolygon points='41,26 53,20 53,44 41,38' fill='%23ffffff'/%3E%3Cpath d='M18 13l1.6 3.4L23 18l-3.4 1.6L18 23l-1.6-3.4L13 18l3.4-1.6z' fill='%23fde047'/%3E%3C/svg%3E" />
+
   <!-- Open Graph / Redes Sociales -->
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="es_LA" />
@@ -631,8 +635,8 @@
       writeStr(8, 'WAVE');
       writeStr(12, 'fmt ');
       view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true); // PCM
-      view.setUint16(22, 1, true); // Mono
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
       view.setUint32(24, sampleRate, true);
       view.setUint32(28, sampleRate * 2, true);
       view.setUint16(32, 2, true);
@@ -640,7 +644,6 @@
       writeStr(36, 'data');
       view.setUint32(40, totalSamples * 2, true);
 
-      // Genera una pista de audio suave y limpia (con pausas naturales por escena)
       for (let i = 0; i < totalSamples; i++) {
         const t = i / sampleRate;
         const pulso = Math.sin(2 * Math.PI * 1.2 * t);
