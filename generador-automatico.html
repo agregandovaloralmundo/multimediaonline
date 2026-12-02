@@ -305,28 +305,34 @@
 
                 <div class="row g-2 align-items-end">
                   <div class="col-sm-6">
-                    <label for="toneSelect">Estilo de locución</label>
-                    <select id="toneSelect" class="form-select">
+                    <label for="voiceLocutionInput">Voz / Locución (MP3/WAV)</label>
+                    <input type="file" id="voiceLocutionInput" class="form-control" accept="audio/*" title="Importar pista de voz o locución externa para sincronizar escenas, subtítulos y exportación" />
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="bgMusicInput">Música de fondo (MP3/WAV)</label>
+                    <input type="file" id="bgMusicInput" class="form-control" accept="audio/*" title="Importar pista de música suave de fondo para acompañar la locución" />
+                  </div>
+                </div>
+
+                <div class="row g-2 align-items-center pt-1">
+                  <div class="col-sm-6">
+                    <label for="toneSelect" class="mb-1">Estilo de locución</label>
+                    <select id="toneSelect" class="form-select form-select-sm">
                       <option value="natural" selected>Natural con pausas</option>
                       <option value="calm">Calmada y pausada</option>
                       <option value="energetic">Dinámica y clara</option>
                     </select>
                   </div>
-                  <div class="col-sm-6">
-                    <label for="bgMusicInput">Audio / Música (MP3/WAV)</label>
-                    <input type="file" id="bgMusicInput" class="form-control" accept="audio/*" title="Adjunta un archivo MP3 o WAV de locución o música para mezclarlo en la exportación" />
+                  <div class="col-sm-6 d-flex flex-wrap align-items-center justify-content-between gap-2 pt-sm-3">
+                    <div class="form-check form-switch m-0">
+                      <input class="form-check-input" type="checkbox" id="chkSubtitles" checked onchange="refrescarVistaActual()" title="Activar o desactivar subtítulos de una línea sobre el video">
+                      <label class="form-check-label m-0" for="chkSubtitles">Subtítulos (1 línea)</label>
+                    </div>
+                    <select id="subStyle" class="form-select form-select-sm w-auto" aria-label="Estilo de subtítulo" onchange="refrescarVistaActual()">
+                      <option value="box" selected>Caja oscura</option>
+                      <option value="yellow">Texto amarillo</option>
+                    </select>
                   </div>
-                </div>
-
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-1">
-                  <div class="form-check form-switch m-0">
-                    <input class="form-check-input" type="checkbox" id="chkSubtitles" checked onchange="refrescarVistaActual()" title="Activar o desactivar subtítulos de una línea sobre el video">
-                    <label class="form-check-label m-0" for="chkSubtitles">Subtítulos (1 línea)</label>
-                  </div>
-                  <select id="subStyle" class="form-select form-select-sm w-auto" aria-label="Estilo de subtítulo" onchange="refrescarVistaActual()">
-                    <option value="box" selected>Caja oscura</option>
-                    <option value="yellow">Texto amarillo</option>
-                  </select>
                 </div>
 
                 <!-- BLOQUE DE NOMBRE Y FORMATO: OCULTO HASTA QUE EL AUDIO ESTÉ GENERADO -->
@@ -563,6 +569,9 @@
     let audioPistaNombre = "";
     let audioPistaLista = false;
 
+    let vozExternaUrl = null;
+    let vozExternaDuracionSeg = 0;
+
     let escenaActivaIdx = null;
     let resultadosClipActuales = [];
     let clipElegidoTemp = null;
@@ -573,6 +582,8 @@
     const durationSelect = document.getElementById('durationSelect');
     const langSelect = document.getElementById('langSelect');
     const voiceSelect = document.getElementById('voiceSelect');
+    const voiceLocutionInput = document.getElementById('voiceLocutionInput');
+    const bgMusicInput = document.getElementById('bgMusicInput');
     const toneSelect = document.getElementById('toneSelect');
     const chkSubtitles = document.getElementById('chkSubtitles');
     const stageBox = document.getElementById('stageBox');
@@ -619,6 +630,62 @@
       if (e.key === 'Enter') {
         e.preventDefault();
         btnConfirmarBuscarClip.click();
+      }
+    });
+
+    function contarPalabras(texto) {
+      return Math.max(1, (texto || '').trim().split(/\s+/).filter(Boolean).length);
+    }
+
+    function redistribuirDuracionesEscenas(duracionTotalObjetivoSeg = 0) {
+      if (!escenas.length) return;
+      const totalSeg = duracionTotalObjetivoSeg > 0
+        ? duracionTotalObjetivoSeg
+        : (Number((durationSelect.value || '240|10').split('|')[0]) || 240);
+
+      const pesos = escenas.map(e => contarPalabras(e.texto));
+      const sumaPesos = pesos.reduce((a, b) => a + b, 0) || escenas.length;
+
+      escenas.forEach((esc, idx) => {
+        const proporcion = pesos[idx] / sumaPesos;
+        esc.duracion = Math.max(3, Math.round(totalSeg * proporcion));
+      });
+    }
+
+    voiceLocutionInput.addEventListener('change', async () => {
+      if (vozExternaUrl) {
+        try { URL.revokeObjectURL(vozExternaUrl); } catch {}
+        vozExternaUrl = null;
+      }
+      vozExternaDuracionSeg = 0;
+
+      const archivo = voiceLocutionInput.files && voiceLocutionInput.files[0];
+      if (!archivo) {
+        if (escenas.length) {
+          redistribuirDuracionesEscenas();
+          renderizarListaEscenas();
+        }
+        return;
+      }
+
+      const urlTemp = URL.createObjectURL(archivo);
+      const probe = new Audio(urlTemp);
+      await new Promise((resolve) => {
+        probe.onloadedmetadata = () => {
+          vozExternaDuracionSeg = Number.isFinite(probe.duration) && probe.duration > 0 ? probe.duration : 0;
+          resolve();
+        };
+        probe.onerror = () => resolve();
+        setTimeout(resolve, 1500);
+      });
+
+      vozExternaUrl = urlTemp;
+      if (escenas.length && vozExternaDuracionSeg > 0) {
+        redistribuirDuracionesEscenas(vozExternaDuracionSeg);
+        renderizarListaEscenas();
+        setStatus(`🎙️ Voz externa cargada (${Math.round(vozExternaDuracionSeg)}s). Tiempos de escena y subtítulos repartidos por palabras.`);
+      } else {
+        setStatus(`🎙️ Voz externa "${archivo.name}" lista para sincronizar y exportar.`);
       }
     });
 
@@ -688,6 +755,7 @@
         });
       }
 
+      redistribuirDuracionesEscenas(vozExternaDuracionSeg || 0);
       renderizarListaEscenas();
       actualizarBarraLineaTiempo(0, escenas.length, 0);
       document.getElementById('btnGenerate').disabled = false;
@@ -841,12 +909,18 @@
     function limpiarTodoPantalla() {
       detenerTodo();
       limpiarAudioPistaGenerada();
+      if (vozExternaUrl) {
+        try { URL.revokeObjectURL(vozExternaUrl); } catch {}
+        vozExternaUrl = null;
+      }
+      vozExternaDuracionSeg = 0;
       escenas = [];
       varianteGuionCounter = 0;
       temaOriginalReferencia = "";
       ultimoFrameDibujado = null;
       topicInput.value = '';
-      document.getElementById('bgMusicInput').value = '';
+      voiceLocutionInput.value = '';
+      bgMusicInput.value = '';
       exportFileNameInput.value = '';
       document.getElementById('scenesContainer').innerHTML = '';
       actualizarBarraLineaTiempo(0, 0, 0);
@@ -945,6 +1019,17 @@
     formatSelect.addEventListener("change", () => {
       sincronizarDuracionPorFormato(durationSelect.value);
       aplicarFormatoCanvas();
+      if (escenas.length && !vozExternaDuracionSeg) {
+        redistribuirDuracionesEscenas();
+        renderizarListaEscenas();
+      }
+    });
+
+    durationSelect.addEventListener("change", () => {
+      if (escenas.length && !vozExternaDuracionSeg) {
+        redistribuirDuracionesEscenas();
+        renderizarListaEscenas();
+      }
     });
 
     langSelect.addEventListener("change", cargarVoces);
@@ -1224,6 +1309,7 @@
       const segObjetivo = Math.max(6, Math.round(totalSeg / guionPropuesto.length));
       escenas = await construirEscenasDesdeGuionPropuesto(guionPropuesto, segObjetivo);
 
+      redistribuirDuracionesEscenas(vozExternaDuracionSeg || totalSeg);
       renderizarListaEscenas();
       actualizarBarraLineaTiempo(0, escenas.length, 0);
       document.getElementById('btnGenerate').disabled = false;
@@ -1255,6 +1341,7 @@
       const segObjetivo = Math.max(6, Math.round(totalSeg / guionNuevo.length));
       escenas = await construirEscenasDesdeGuionPropuesto(guionNuevo, segObjetivo);
 
+      redistribuirDuracionesEscenas(vozExternaDuracionSeg || totalSeg);
       renderizarListaEscenas();
       actualizarBarraLineaTiempo(0, escenas.length, 0);
       document.getElementById('btnGenerate').disabled = false;
@@ -1349,7 +1436,7 @@
       const nuevoTexto = modalEscenaTextoInput.value.trim();
       if (nuevoTexto) {
         escenas[escenaActivaIdx].texto = nuevoTexto;
-        escenas[escenaActivaIdx].duracion = estimarDuracionEscena(nuevoTexto, escenas[escenaActivaIdx].duracion);
+        redistribuirDuracionesEscenas(vozExternaDuracionSeg || 0);
         topicInput.value = escenas.map(e => e.texto).join('\n\n');
         limpiarAudioPistaGenerada();
         const num = escenaActivaIdx + 1;
@@ -1362,9 +1449,10 @@
     function actualizarTextoEscenaInline(idx, val) {
       if (!escenas[idx]) return;
       escenas[idx].texto = val;
-      escenas[idx].duracion = estimarDuracionEscena(val, escenas[idx].duracion);
+      redistribuirDuracionesEscenas(vozExternaDuracionSeg || 0);
       topicInput.value = escenas.map(e => e.texto).join('\n\n');
       limpiarAudioPistaGenerada();
+      renderizarListaEscenas();
       setStatus('ℹ️ Texto modificado. Pulsa "Generar Audio" para actualizar la pista.');
     }
 
@@ -1569,11 +1657,18 @@
       sincronizarEstadoBotonesFlujo();
       const idioma = langSelect.value;
 
+      const tieneVozExterna = Boolean(vozExternaUrl);
+      let voicePreviewAudio = null;
+      if (!grabando && tieneVozExterna) {
+        voicePreviewAudio = new Audio(vozExternaUrl);
+        voicePreviewAudio.volume = 0.95;
+        await voicePreviewAudio.play().catch(() => {});
+      }
+
       let bgAudio = null;
-      const fileInput = document.getElementById('bgMusicInput');
-      if (fileInput.files && fileInput.files[0]) {
-        bgAudio = new Audio(URL.createObjectURL(fileInput.files[0]));
-        bgAudio.volume = 0.22;
+      if (bgMusicInput.files && bgMusicInput.files[0]) {
+        bgAudio = new Audio(URL.createObjectURL(bgMusicInput.files[0]));
+        bgAudio.volume = tieneVozExterna ? 0.16 : 0.22;
         bgAudio.loop = true;
         await bgAudio.play().catch(() => {});
       }
@@ -1595,7 +1690,7 @@
         }
         setStatus(`${grabando ? 'Exportando' : 'Reproduciendo'} escena ${i + 1} de ${escenas.length}...`);
 
-        if (!grabando) {
+        if (!grabando && !tieneVozExterna) {
           narrarTextoConRespaldo(esc.texto, idioma, esc.duracion);
         }
 
@@ -1603,7 +1698,7 @@
         if (!reproduciendo || (grabando && exportCancelado)) break;
 
         const inicio = performance.now();
-        const durMinMs = Math.max(2500, (esc.duracion || 8) * 1000);
+        const durMinMs = Math.max(2000, (esc.duracion || 8) * 1000);
 
         await new Promise((resolve) => {
           function frame(now) {
@@ -1642,6 +1737,9 @@
         animFrameId = null;
       }
       try { vidEl.pause(); } catch {}
+      if (voicePreviewAudio) {
+        try { voicePreviewAudio.pause(); } catch {}
+      }
       if (bgAudio) {
         try { bgAudio.pause(); } catch {}
       }
@@ -1694,24 +1792,51 @@
       const tracks = [...canvasStream.getVideoTracks()];
 
       let audioCtx = null;
-      let mixAudioEl = null;
-      const fuenteAudioUrl = (document.getElementById('bgMusicInput').files && document.getElementById('bgMusicInput').files[0])
-        ? URL.createObjectURL(document.getElementById('bgMusicInput').files[0])
-        : audioPistaUrl;
+      const elementosAudioExport = [];
+      const tieneVozExterna = Boolean(vozExternaUrl);
+      const tieneMusicaExterna = Boolean(bgMusicInput.files && bgMusicInput.files[0]);
 
-      if (fuenteAudioUrl && (window.AudioContext || window.webkitAudioContext)) {
+      if ((tieneVozExterna || tieneMusicaExterna || audioPistaUrl) && (window.AudioContext || window.webkitAudioContext)) {
         try {
           const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
           audioCtx = new AudioCtxClass();
-          mixAudioEl = new Audio(fuenteAudioUrl);
-          mixAudioEl.crossOrigin = 'anonymous';
-          mixAudioEl.loop = true;
-          mixAudioEl.volume = 0.85;
-          const srcNode = audioCtx.createMediaElementSource(mixAudioEl);
           const destNode = audioCtx.createMediaStreamDestination();
-          srcNode.connect(destNode);
+
+          if (tieneVozExterna) {
+            const vEl = new Audio(vozExternaUrl);
+            vEl.crossOrigin = 'anonymous';
+            vEl.loop = true;
+            vEl.volume = 0.95;
+            const vSrc = audioCtx.createMediaElementSource(vEl);
+            vSrc.connect(destNode);
+            elementosAudioExport.push(vEl);
+          }
+
+          if (tieneMusicaExterna) {
+            const mUrl = URL.createObjectURL(bgMusicInput.files[0]);
+            const mEl = new Audio(mUrl);
+            mEl.crossOrigin = 'anonymous';
+            mEl.loop = true;
+            mEl.volume = tieneVozExterna ? 0.16 : 0.35;
+            const mSrc = audioCtx.createMediaElementSource(mEl);
+            mSrc.connect(destNode);
+            elementosAudioExport.push(mEl);
+          }
+
+          if (!tieneVozExterna && !tieneMusicaExterna && audioPistaUrl) {
+            const pEl = new Audio(audioPistaUrl);
+            pEl.crossOrigin = 'anonymous';
+            pEl.loop = true;
+            pEl.volume = 0.85;
+            const pSrc = audioCtx.createMediaElementSource(pEl);
+            pSrc.connect(destNode);
+            elementosAudioExport.push(pEl);
+          }
+
           destNode.stream.getAudioTracks().forEach(t => tracks.push(t));
-          await mixAudioEl.play().catch(() => {});
+          for (const el of elementosAudioExport) {
+            await el.play().catch(() => {});
+          }
         } catch {}
       }
 
@@ -1726,8 +1851,8 @@
         const cancelada = exportCancelado;
         exportCancelado = false;
         exportando = false;
-        if (mixAudioEl) {
-          try { mixAudioEl.pause(); } catch {}
+        for (const el of elementosAudioExport) {
+          try { el.pause(); } catch {}
         }
         if (audioCtx) {
           try { audioCtx.close(); } catch {}
@@ -1750,7 +1875,7 @@
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        setStatus(`✅ Exportado "${nombreLimpio}.${extElegida}" (adjunta MP3/WAV si deseas voz hablada incrustada).`);
+        setStatus(`✅ Exportado "${nombreLimpio}.${extElegida}" con audio unificado.`);
       };
 
       mediaRecorder.start(400);
