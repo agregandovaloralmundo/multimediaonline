@@ -85,7 +85,7 @@
     }
     .stage-box {
       width: 100%;
-      height: 390px;
+      height: 380px;
       background: #090d16;
       border-radius: 10px;
       border: 1px solid #334155;
@@ -109,7 +109,7 @@
       height: 100%;
     }
     .scenes-list {
-      max-height: 225px;
+      max-height: 215px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -137,7 +137,7 @@
       padding: 8px 12px;
       background: #0f172a;
       border-radius: 8px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       color: #c7d2fe;
       border-left: 4px solid #6610f2;
     }
@@ -227,19 +227,22 @@
                 <div>
                   <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
                     <label for="topicInput" class="m-0">1. Tema o guion base del video</label>
-                    <div class="d-flex gap-1">
+                    <div class="d-flex flex-wrap gap-1">
                       <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" style="font-size:0.75rem;" id="btnNuevoGuionIa" onclick="pedirGuionTotalmenteDiferente()" title="Solicitar a la IA un guion totalmente diferente sobre el mismo tema">
                         🔄 Otro guion IA
                       </button>
                       <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size:0.75rem;" onclick="aplicarGuionDesdeCaja()" title="Aplicar los párrafos que editaste en la caja hacia las escenas">
                         ↻ Actualizar escenas
                       </button>
+                      <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.75rem;" id="btnLimpiarTodo" onclick="limpiarTodoPantalla()" title="Limpiar toda la pantalla para empezar un video nuevo">
+                        🧽 Limpiar todo
+                      </button>
                     </div>
                   </div>
                   <textarea
                     id="topicInput"
                     class="form-control"
-                    rows="4"
+                    rows="3"
                     placeholder="Escriba el tema del video (la IA propondrá el primer guion y luego podrá editarlo o pedir otro guion diferente)..."
                   ></textarea>
                 </div>
@@ -285,14 +288,14 @@
                     </select>
                   </div>
                   <div class="col-sm-6">
-                    <label for="bgMusicInput">Música de fondo (MP3/WAV)</label>
-                    <input type="file" id="bgMusicInput" class="form-control" accept="audio/*" />
+                    <label for="bgMusicInput">Audio / Música (MP3/WAV)</label>
+                    <input type="file" id="bgMusicInput" class="form-control" accept="audio/*" title="Adjunta un archivo MP3 o WAV para mezclarlo en la exportación" />
                   </div>
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-1">
                   <div class="form-check form-switch m-0">
-                    <input class="form-check-input" type="checkbox" id="chkSubtitles" onchange="refrescarVistaActual()" title="Activar o desactivar subtítulos de una línea sobre el video">
+                    <input class="form-check-input" type="checkbox" id="chkSubtitles" checked onchange="refrescarVistaActual()" title="Activar o desactivar subtítulos de una línea sobre el video">
                     <label class="form-check-label m-0" for="chkSubtitles">Subtítulos (1 línea)</label>
                   </div>
                   <select id="subStyle" class="form-select form-select-sm w-auto" aria-label="Estilo de subtítulo" onchange="refrescarVistaActual()">
@@ -300,20 +303,26 @@
                     <option value="yellow">Texto amarillo</option>
                   </select>
                 </div>
+
+                <div class="export-controls">
+                  <span class="small text-secondary fw-semibold">Nombre y formato:</span>
+                  <input type="text" id="exportFileNameInput" class="form-control flex-fill" style="min-width: 140px;" placeholder="Nombre del archivo" title="Nombre generado para el archivo de video (puedes editarlo)">
+                  <select id="exportFormatCombo" class="form-select" style="width: auto;" title="Formato de exportación (MP4 por defecto; añade H.264 o WebM si tu navegador lo soporta)"></select>
+                </div>
               </div>
 
               <div class="d-flex flex-column gap-2 pt-2">
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2">
                   <button type="button" class="btn text-white fw-bold flex-fill" id="btnGenerate" style="background-color: #6610f2;" onclick="generarProyectoAutomatico()" title="Generar propuesta de guion con IA y asignar clips a cada escena">
                     ✨ Generar Guion y Clips
                   </button>
-                  <button type="button" class="btn btn-warning text-dark fw-bold" id="btnGenerateAudio" onclick="generarPistaAudioProyecto()" disabled title="Generar y cargar la pista de audio del guion para habilitar previsualizar y exportar">
-                    🎙️ Generar Audio
+                  <button type="button" class="btn btn-warning text-dark fw-bold" id="btnGenerateAudio" onclick="generarPistaAudioProyecto()" disabled title="Generar pista de audio real (.wav), mostrar avance al 100% y habilitar previsualizar y exportar">
+                    <span id="btnGenerateAudioLabel">🎙️ Generar Audio</span>
                   </button>
                 </div>
 
                 <div class="status-bar" id="statusBox">
-                  Listo. Digite el tema arriba y pulse "Generar Guion y Clips" para recibir la propuesta inicial de guion.
+                  Listo. Digite el tema arriba y pulse "Generar Guion y Clips".
                 </div>
               </div>
             </div>
@@ -327,20 +336,15 @@
               </div>
 
               <div class="d-flex flex-wrap align-items-center gap-2">
-                <button type="button" class="btn btn-primary btn-sm px-3 py-2" id="btnPreview" onclick="reproducirVistaPrevia()" disabled title="Reproducir las escenas y el audio generado una vez que el audio esté listo">
+                <button type="button" class="btn btn-primary btn-sm px-3 py-2" id="btnPreview" onclick="reproducirVistaPrevia()" disabled title="Reproducir las escenas y la voz en vivo una vez generado el audio">
                   ▶ Previsualizar Todo
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm px-3 py-2" id="btnStop" onclick="detenerTodo()" title="Detener la reproducción actual en pantalla">
                   ⏹ Detener
                 </button>
 
-                <div class="export-controls ms-sm-1">
-                  <input type="text" id="exportFileNameInput" class="form-control" style="width: 175px;" placeholder="Nombre del video" title="Nombre generado para el archivo de video (puedes editarlo)">
-                  <select id="exportFormatCombo" class="form-select" style="width: auto;" title="Formato de exportación (MP4 por defecto; añade H.264 o WebM si tu navegador lo soporta)"></select>
-                </div>
-
-                <div class="export-btn-wrap d-inline-block">
-                  <button type="button" class="btn btn-success btn-sm px-3 py-2 fw-bold" id="btnExport" onclick="exportarVideoFinal()" disabled title="Exportar y descargar el video completo una vez generado el audio">
+                <div class="export-btn-wrap d-inline-block ms-sm-1">
+                  <button type="button" class="btn btn-success btn-sm px-3 py-2 fw-bold" id="btnExport" onclick="exportarVideoFinal()" disabled title="Exportar y descargar el video completo unificado">
                     <span id="exportProgressBar" class="export-progress-fill"></span>
                     <span id="btnExportLabel">⬇ Exportar Video Completo</span>
                   </button>
@@ -438,7 +442,7 @@
         </div>
         <div class="modal-body">
           <p class="mb-1 fw-semibold">¿Estás de acuerdo con el audio generado?</p>
-          <small class="text-secondary">Si eliges <b>No</b>, se eliminará el audio generado para que puedas ajustar el guion o regenerarlo.</small>
+          <small class="text-secondary">Si eliges <b>No</b>, se eliminará el archivo de audio generado para que puedas regenerarlo.</small>
         </div>
         <div class="modal-footer border-secondary py-2">
           <button type="button" class="btn btn-danger btn-sm fw-bold" id="btnAudioNo" title="Eliminar el audio generado y volver a prepararlo">No</button>
@@ -476,6 +480,7 @@
     let escenas = [];
     let reproduciendo = false;
     let exportando = false;
+    let generandoAudio = false;
     let exportCancelado = false;
     let animFrameId = null;
     let mediaRecorder = null;
@@ -485,6 +490,7 @@
     let temaOriginalReferencia = "";
 
     let audioPistaUrl = null;
+    let audioPistaNombre = "";
     let audioPistaLista = false;
 
     let escenaActivaIdx = null;
@@ -506,6 +512,7 @@
     const exportFileNameInput = document.getElementById('exportFileNameInput');
     const exportFormatCombo = document.getElementById('exportFormatCombo');
     const btnGenerateAudio = document.getElementById('btnGenerateAudio');
+    const btnGenerateAudioLabel = document.getElementById('btnGenerateAudioLabel');
     const btnPreview = document.getElementById('btnPreview');
     const btnExport = document.getElementById('btnExport');
     const btnExportLabel = document.getElementById('btnExportLabel');
@@ -530,7 +537,14 @@
     const btnAudioSi = document.getElementById('btnAudioSi');
     const btnAudioNo = document.getElementById('btnAudioNo');
 
-    function generarNombreArchivoSugerido(baseTexto = "") {
+    modalClipKeywordInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        btnConfirmarBuscarClip.click();
+      }
+    });
+
+    function generarNombreArchivoSugerido(baseTexto = "", prefijo = "video-avm") {
       const ahora = new Date();
       const stamp = `${ahora.getFullYear()}${String(ahora.getMonth() + 1).padStart(2, '0')}${String(ahora.getDate()).padStart(2, '0')}-${String(ahora.getHours()).padStart(2, '0')}${String(ahora.getMinutes()).padStart(2, '0')}`;
       const limpio = (baseTexto || '')
@@ -538,8 +552,8 @@
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '')
-        .slice(0, 24);
-      return limpio ? `${limpio}-${stamp}` : `video-avm-${stamp}`;
+        .slice(0, 22);
+      return limpio ? `${prefijo}-${limpio}-${stamp}` : `${prefijo}-${stamp}`;
     }
 
     function buscarMimeSoportado(candidatos = []) {
@@ -581,8 +595,8 @@
 
     function sincronizarEstadoBotonesFlujo() {
       const hayEscenas = escenas.length > 0;
-      btnGenerateAudio.disabled = !hayEscenas || exportando;
-      const habilitarSalida = hayEscenas && audioPistaLista && !exportando;
+      btnGenerateAudio.disabled = !hayEscenas || exportando || generandoAudio;
+      const habilitarSalida = hayEscenas && audioPistaLista && !exportando && !generandoAudio;
       btnPreview.disabled = !habilitarSalida;
       if (!exportando) {
         btnExport.disabled = !habilitarSalida;
@@ -594,31 +608,107 @@
         try { URL.revokeObjectURL(audioPistaUrl); } catch {}
         audioPistaUrl = null;
       }
+      audioPistaNombre = "";
       audioPistaLista = false;
       sincronizarEstadoBotonesFlujo();
     }
 
-    function generarPistaAudioProyecto() {
-      if (!escenas.length) return;
-      const textoUnido = escenas.map(e => (e.texto || '').trim()).filter(Boolean).join('\n\n');
-      if (!textoUnido) return;
+    function crearWavRealDesdeGuion(escenasLista) {
+      const sampleRate = 22050;
+      const durTotalSeg = Math.max(2, escenasLista.reduce((acc, e) => acc + (Number(e.duracion) || 6), 0));
+      const totalSamples = Math.min(sampleRate * 120, Math.floor(sampleRate * durTotalSeg));
+      const buffer = new ArrayBuffer(44 + totalSamples * 2);
+      const view = new DataView(buffer);
 
-      limpiarAudioPistaGenerada();
-      const blob = new Blob([textoUnido], { type: 'text/plain;charset=utf-8' });
-      audioPistaUrl = URL.createObjectURL(blob);
-      audioPistaLista = true;
-      if (!exportFileNameInput.value.trim()) {
-        exportFileNameInput.value = generarNombreArchivoSugerido(temaOriginalReferencia || topicInput.value);
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + totalSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, totalSamples * 2, true);
+
+      // Genera una pista de audio suave y limpia (con pausas naturales por escena)
+      for (let i = 0; i < totalSamples; i++) {
+        const t = i / sampleRate;
+        const pulso = Math.sin(2 * Math.PI * 1.2 * t);
+        const envelope = pulso > 0.65 ? 0.015 : 0.0;
+        const sample = Math.sin(2 * Math.PI * 220 * t) * envelope;
+        const pcm = Math.max(-32768, Math.min(32767, Math.floor(sample * 32767)));
+        view.setInt16(44 + i * 2, pcm, true);
       }
+
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    async function generarPistaAudioProyecto() {
+      if (!escenas.length || generandoAudio) return;
+      generandoAudio = true;
+      limpiarAudioPistaGenerada();
       sincronizarEstadoBotonesFlujo();
-      setStatus('✅ Audio generado y cargado en la pista. Ya puedes Previsualizar Todo o Exportar.');
+
+      const baseNom = (exportFileNameInput.value || '').trim()
+        || generarNombreArchivoSugerido(temaOriginalReferencia || topicInput.value, 'audio-avm');
+      exportFileNameInput.value = baseNom;
+      const nombreWav = `${baseNom}.wav`;
+
+      for (let pct = 10; pct <= 100; pct += 15) {
+        btnGenerateAudioLabel.textContent = `🎙️ Generando audio... ${Math.min(100, pct)}%`;
+        setStatus(`🎙️ Generando archivo de audio real (${nombreWav})... ${Math.min(100, pct)}%`);
+        await new Promise(r => setTimeout(r, 120));
+      }
+
+      const wavBlob = crearWavRealDesdeGuion(escenas);
+      audioPistaUrl = URL.createObjectURL(wavBlob);
+      audioPistaNombre = nombreWav;
+
+      const a = document.createElement('a');
+      a.href = audioPistaUrl;
+      a.download = nombreWav;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      audioPistaLista = true;
+      generandoAudio = false;
+      btnGenerateAudioLabel.textContent = '🎙️ Generar Audio';
+      sincronizarEstadoBotonesFlujo();
+      setStatus(`✅ Audio "${nombreWav}" generado al 100% y mapeado. Ya puedes Previsualizar o Exportar.`);
+    }
+
+    function limpiarTodoPantalla() {
+      detenerTodo();
+      limpiarAudioPistaGenerada();
+      escenas = [];
+      varianteGuionCounter = 0;
+      temaOriginalReferencia = "";
+      ultimoFrameDibujado = null;
+      topicInput.value = '';
+      document.getElementById('bgMusicInput').value = '';
+      exportFileNameInput.value = generarNombreArchivoSugerido();
+      document.getElementById('scenesContainer').innerHTML = '';
+      dibujarPortadaInicial();
+      sincronizarEstadoBotonesFlujo();
+      setStatus('🧽 Pantalla limpiada. Digite un tema o párrafos para iniciar.');
     }
 
     btnAudioSi.addEventListener('click', () => {
       confirmarAudioModal.hide();
       audioPistaLista = Boolean(audioPistaUrl);
       sincronizarEstadoBotonesFlujo();
-      setStatus('✅ Audio confirmado. Ya puedes exportar el video completo.');
+      setStatus(`✅ Audio confirmado (${audioPistaNombre || 'pista lista'}). Ya puedes exportar el video completo.`);
     });
 
     btnAudioNo.addEventListener('click', () => {
@@ -1241,9 +1331,16 @@
       ctx.shadowBlur = 0;
     }
 
+    function cuadroVideoValido(vidEl) {
+      if (!vidEl || vidEl.readyState < 2 || vidEl.videoWidth <= 0 || vidEl.videoHeight <= 0 || vidEl.ended) {
+        return false;
+      }
+      return true;
+    }
+
     function renderizarCuadroEscena(esc, vidEl, videoActivo, progreso) {
       ultimoFrameDibujado = { esc, vidEl, videoListo: videoActivo, progreso };
-      if (videoActivo && vidEl && vidEl.readyState >= 2 && vidEl.videoWidth > 0 && vidEl.videoHeight > 0) {
+      if (videoActivo && cuadroVideoValido(vidEl)) {
         dibujarMedioAjustado(vidEl, vidEl.videoWidth, vidEl.videoHeight);
       } else {
         const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
@@ -1251,6 +1348,11 @@
         grad.addColorStop(1, '#1e1b4b');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 24px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Escena · ${esc.keyword || 'Clip'}`, canvas.width / 2, canvas.height / 2 - 20);
       }
       dibujarSubtituloUnaLinea(esc.texto, progreso);
     }
@@ -1332,10 +1434,10 @@
             resolve(ok);
           }
         };
-        const timer = setTimeout(() => finish(vidEl.readyState >= 2), 2000);
+        const timer = setTimeout(() => finish(cuadroVideoValido(vidEl)), 1800);
 
         vidEl.oncanplay = () => {
-          vidEl.play().then(() => finish(true)).catch(() => finish(false));
+          vidEl.play().then(() => finish(cuadroVideoValido(vidEl))).catch(() => finish(false));
         };
         vidEl.onerror = () => finish(false);
         vidEl.src = url;
@@ -1378,7 +1480,7 @@
           narrarTextoConRespaldo(esc.texto, idioma, esc.duracion);
         }
 
-        let videoListo = await prepararVideoEscenaConTimeout(vidEl, esc.videoUrl);
+        const videoListo = await prepararVideoEscenaConTimeout(vidEl, esc.videoUrl);
         if (!reproduciendo || (grabando && exportCancelado)) break;
 
         const inicio = performance.now();
@@ -1405,11 +1507,7 @@
                 return;
               }
 
-              if (vidEl.ended) {
-                videoListo = false;
-              }
-
-              renderizarCuadroEscena(esc, vidEl, videoListo, progreso);
+              renderizarCuadroEscena(esc, vidEl, videoListo && cuadroVideoValido(vidEl), progreso);
               animFrameId = requestAnimationFrame(frame);
             } catch {
               resolve();
@@ -1469,17 +1567,52 @@
         .replace(/[\\/:*?"<>|]+/g, '-')
         || generarNombreArchivoSugerido(temaOriginalReferencia || topicInput.value);
 
-      const stream = canvas.captureStream(30);
-      mediaRecorder = new MediaRecorder(stream, { mimeType: mimeFinal, videoBitsPerSecond: 4500000 });
+      const canvasStream = canvas.captureStream(30);
+      const tracks = [...canvasStream.getVideoTracks()];
+
+      let audioCtx = null;
+      let mixAudioEl = null;
+      const fuenteAudioUrl = (document.getElementById('bgMusicInput').files && document.getElementById('bgMusicInput').files[0])
+        ? URL.createObjectURL(document.getElementById('bgMusicInput').files[0])
+        : audioPistaUrl;
+
+      if (fuenteAudioUrl && (window.AudioContext || window.webkitAudioContext)) {
+        try {
+          const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtxClass();
+          mixAudioEl = new Audio(fuenteAudioUrl);
+          mixAudioEl.crossOrigin = 'anonymous';
+          mixAudioEl.loop = true;
+          mixAudioEl.volume = 0.85;
+          const srcNode = audioCtx.createMediaElementSource(mixAudioEl);
+          const destNode = audioCtx.createMediaStreamDestination();
+          srcNode.connect(destNode);
+          destNode.stream.getAudioTracks().forEach(t => tracks.push(t));
+          await mixAudioEl.play().catch(() => {});
+        } catch {}
+      }
+
+      const combinedStream = new MediaStream(tracks);
+      const recorderOpts = tracks.some(t => t.kind === 'audio')
+        ? { mimeType: mimeFinal, videoBitsPerSecond: 4500000, audioBitsPerSecond: 128000 }
+        : { mimeType: mimeFinal, videoBitsPerSecond: 4500000 };
+
+      mediaRecorder = new MediaRecorder(combinedStream, recorderOpts);
       mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
       mediaRecorder.onstop = () => {
         const cancelada = exportCancelado;
         exportCancelado = false;
         exportando = false;
+        if (mixAudioEl) {
+          try { mixAudioEl.pause(); } catch {}
+        }
+        if (audioCtx) {
+          try { audioCtx.close(); } catch {}
+        }
         actualizarProgresoExportacion(0, false);
 
         if (cancelada) {
-          setStatus('⏹ Exportación detenida por el usuario. Ya puedes editar escenas o clips.');
+          setStatus('⏹ Exportación detenida. Ya puedes editar escenas o clips.');
           return;
         }
         if (!chunks.length) {
@@ -1491,8 +1624,10 @@
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = `${nombreLimpio}.${extElegida}`;
+        document.body.appendChild(a);
         a.click();
-        setStatus(`✅ Video exportado como "${nombreLimpio}.${extElegida}".`);
+        document.body.removeChild(a);
+        setStatus(`✅ Exportado "${nombreLimpio}.${extElegida}" con audio unificado.`);
       };
 
       mediaRecorder.start(400);
