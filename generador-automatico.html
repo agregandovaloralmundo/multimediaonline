@@ -124,6 +124,24 @@
       color: #c7d2fe;
       border-left: 4px solid #6610f2;
     }
+    .export-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+    .export-controls .form-control,
+    .export-controls .form-select {
+      background-color: #1e293b;
+      color: #f8fafc;
+      border-color: #334155;
+      padding: 4px 8px;
+      font-size: 0.82rem;
+    }
     .export-btn-wrap {
       position: relative;
       overflow: hidden;
@@ -177,10 +195,10 @@
         <div class="d-flex flex-wrap justify-content-between align-items-baseline mb-2 gap-2">
           <div class="d-flex flex-wrap align-items-baseline gap-2">
             <h2 class="mb-0 fw-bold">🎬 Generador Automático de Videos</h2>
-            <small class="text-muted">(Redacta por párrafos, asigna clips HD a cada escena, elige voz y exporta el video completo)</small>
+            <small class="text-muted">(Propuesta inicial de guion con IA, edición libre, clips por escena, voz y exportación completa)</small>
           </div>
           <div class="d-flex gap-2">
-            <a href="editor_videos.html" class="btn btn-outline-primary btn-sm fw-semibold">✂️ Ir al Editor Manual</a>
+            <a href="editor_videos.html" class="btn btn-outline-primary btn-sm fw-semibold" title="Abrir el editor multipista manual">✂️ Ir al Editor Manual</a>
           </div>
         </div>
 
@@ -190,17 +208,22 @@
             <div class="avm-card d-flex flex-column justify-content-between gap-2">
               <div class="d-flex flex-column gap-2">
                 <div>
-                  <div class="d-flex justify-content-between align-items-center mb-1">
-                    <label for="topicInput" class="m-0">1. Tema o guion por párrafos (cada párrafo = 1 escena)</label>
-                    <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size:0.75rem;" onclick="aplicarGuionDesdeCaja()">
-                      ↻ Sincronizar párrafos
-                    </button>
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                    <label for="topicInput" class="m-0">1. Tema o guion base del video</label>
+                    <div class="d-flex gap-1">
+                      <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" style="font-size:0.75rem;" id="btnNuevoGuionIa" onclick="pedirGuionTotalmenteDiferente()" title="Solicitar a la IA un guion totalmente diferente sobre el mismo tema">
+                        🔄 Otro guion IA
+                      </button>
+                      <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size:0.75rem;" onclick="aplicarGuionDesdeCaja()" title="Aplicar los párrafos que editaste en la caja hacia las escenas">
+                        ↻ Actualizar escenas
+                      </button>
+                    </div>
                   </div>
                   <textarea
                     id="topicInput"
                     class="form-control"
                     rows="4"
-                    placeholder="Escriba el tema o pegue los párrafos del guion (separe cada escena con un salto de línea o párrafo)..."
+                    placeholder="Escriba el tema del video (la IA propondrá el primer guion y luego podrá editarlo o pedir otro guion diferente)..."
                   ></textarea>
                 </div>
 
@@ -252,7 +275,7 @@
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-1">
                   <div class="form-check form-switch m-0">
-                    <input class="form-check-input" type="checkbox" id="chkSubtitles" onchange="refrescarVistaActual()">
+                    <input class="form-check-input" type="checkbox" id="chkSubtitles" onchange="refrescarVistaActual()" title="Activar o desactivar subtítulos de una línea sobre el video">
                     <label class="form-check-label m-0" for="chkSubtitles">Subtítulos (1 línea)</label>
                   </div>
                   <select id="subStyle" class="form-select form-select-sm w-auto" aria-label="Estilo de subtítulo" onchange="refrescarVistaActual()">
@@ -263,12 +286,17 @@
               </div>
 
               <div class="d-flex flex-column gap-2 pt-2">
-                <button type="button" class="btn btn-lg text-white fw-bold" id="btnGenerate" style="background-color: #6610f2;" onclick="generarProyectoAutomatico()">
-                  ✨ Generar Guion y Clips por Escena
-                </button>
+                <div class="d-flex gap-2">
+                  <button type="button" class="btn text-white fw-bold flex-fill" id="btnGenerate" style="background-color: #6610f2;" onclick="generarProyectoAutomatico()" title="Generar propuesta de guion con IA y asignar clips a cada escena">
+                    ✨ Generar Guion y Clips
+                  </button>
+                  <button type="button" class="btn btn-warning text-dark fw-bold" id="btnGenerateAudio" onclick="generarPistaAudioProyecto()" disabled title="Generar y cargar la pista de audio del guion para habilitar previsualizar y exportar">
+                    🔊 Generar Audio
+                  </button>
+                </div>
 
                 <div class="status-bar" id="statusBox">
-                  Listo. Digite el tema o párrafos arriba y pulse "Generar Guion y Clips por Escena".
+                  Listo. Digite el tema arriba y pulse "Generar Guion y Clips" para recibir la propuesta inicial de guion.
                 </div>
               </div>
             </div>
@@ -282,17 +310,26 @@
               </div>
 
               <div class="d-flex flex-wrap align-items-center gap-2">
-                <button type="button" class="btn btn-primary btn-sm px-3 py-2" onclick="reproducirVistaPrevia()">▶ Previsualizar Todo</button>
-                <button type="button" class="btn btn-secondary btn-sm px-3 py-2" onclick="detenerTodo()">⏹ Detener</button>
+                <button type="button" class="btn btn-primary btn-sm px-3 py-2" id="btnPreview" onclick="reproducirVistaPrevia()" disabled title="Reproducir las escenas y el audio generado una vez que el audio esté listo">
+                  ▶ Previsualizar Todo
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm px-3 py-2" id="btnStop" onclick="detenerTodo()" title="Detener la reproducción actual en pantalla">
+                  ⏹ Detener
+                </button>
+
+                <div class="export-controls ms-sm-1">
+                  <input type="text" id="exportFileNameInput" class="form-control" style="width: 175px;" placeholder="Nombre del video" title="Nombre generado para el archivo de video (puedes editarlo)">
+                  <select id="exportFormatCombo" class="form-select" style="width: auto;" title="Formato de exportación (MP4 por defecto; añade H.264 o WebM si tu navegador lo soporta)"></select>
+                </div>
 
                 <div class="export-btn-wrap d-inline-block">
-                  <button type="button" class="btn btn-success btn-sm px-3 py-2 fw-bold" id="btnExport" onclick="exportarVideoFinal()" disabled>
+                  <button type="button" class="btn btn-success btn-sm px-3 py-2 fw-bold" id="btnExport" onclick="exportarVideoFinal()" disabled title="Exportar y descargar el video completo una vez generado el audio">
                     <span id="exportProgressBar" class="export-progress-fill"></span>
                     <span id="btnExportLabel">⬇ Exportar Video Completo</span>
                   </button>
                 </div>
 
-                <button type="button" class="btn btn-danger btn-sm px-3 py-2 fw-bold d-none" id="btnStopExport" onclick="detenerExportacion()">
+                <button type="button" class="btn btn-danger btn-sm px-3 py-2 fw-bold d-none" id="btnStopExport" onclick="detenerExportacion()" title="Cancelar la exportación en curso de inmediato">
                   ⏹ Detener exportación
                 </button>
               </div>
@@ -318,17 +355,17 @@
       <div class="modal-content bg-dark text-white border-primary border-2">
         <div class="modal-header border-secondary py-2">
           <h6 class="modal-title fw-bold" id="buscarClipModalTitle">🔎 Buscar Clip para la Escena</h6>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar"></button>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar" title="Cerrar ventana"></button>
         </div>
         <div class="modal-body">
           <label for="modalClipKeywordInput" class="form-label small text-light mb-1">
-            Palabra clave de búsqueda (ej: electrician tools, safety helmet, wiring panel):
+            Palabra clave de búsqueda (ej: electrician, multimeter, electrical tools, safety):
           </label>
           <input type="text" id="modalClipKeywordInput" class="form-control bg-secondary text-white border-0" />
         </div>
         <div class="modal-footer border-secondary py-2">
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn btn-primary btn-sm fw-bold" id="btnConfirmarBuscarClip">Aceptar</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" title="Cancelar búsqueda de clip">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm fw-bold" id="btnConfirmarBuscarClip" title="Buscar videos con la palabra clave ingresada">Aceptar</button>
         </div>
       </div>
     </div>
@@ -340,14 +377,14 @@
       <div class="modal-content bg-dark text-white border-success border-2">
         <div class="modal-header border-secondary py-2">
           <h6 class="modal-title fw-bold" id="seleccionarClipModalTitle">🎬 Elige un Video de los Resultados</h6>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar"></button>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar" title="Cerrar ventana"></button>
         </div>
         <div class="modal-body" style="max-height: 62vh; overflow-y: auto;">
           <div id="clipResultadosGrid" class="row g-2"></div>
         </div>
         <div class="modal-footer border-secondary py-2">
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn btn-success btn-sm fw-bold" id="btnAplicarClipElegido" disabled>Aceptar</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" title="Cancelar selección de video">Cancelar</button>
+          <button type="button" class="btn btn-success btn-sm fw-bold" id="btnAplicarClipElegido" disabled title="Montar el video seleccionado en esta escena">Aceptar</button>
         </div>
       </div>
     </div>
@@ -359,7 +396,7 @@
       <div class="modal-content bg-dark text-white border-info border-2">
         <div class="modal-header border-secondary py-2">
           <h6 class="modal-title fw-bold" id="editarTextoModalTitle">✏️ Cambiar / Editar Texto de la Escena</h6>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar"></button>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar" title="Cerrar ventana"></button>
         </div>
         <div class="modal-body">
           <label for="modalEscenaTextoInput" class="form-label small text-light mb-1">
@@ -368,8 +405,27 @@
           <textarea id="modalEscenaTextoInput" class="form-control bg-secondary text-white border-0" rows="5"></textarea>
         </div>
         <div class="modal-footer border-secondary py-2">
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn btn-info btn-sm fw-bold text-dark" id="btnGuardarTextoEscena">Aceptar</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" title="Cancelar edición de texto">Cancelar</button>
+          <button type="button" class="btn btn-info btn-sm fw-bold text-dark" id="btnGuardarTextoEscena" title="Guardar el texto editado en esta escena">Aceptar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CENTRADO 4: CONFIRMACIÓN DE AUDIO GENERADO -->
+  <div class="modal fade" id="confirmarAudioModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark text-white border-warning border-2">
+        <div class="modal-header border-secondary py-2">
+          <h6 class="modal-title fw-bold">🔊 Confirmar Audio Generado</h6>
+        </div>
+        <div class="modal-body">
+          <p class="mb-1 fw-semibold">¿Estás de acuerdo con el audio generado?</p>
+          <small class="text-secondary">Si eliges <b>No</b>, se eliminará el audio generado para que puedas ajustar el guion o regenerarlo.</small>
+        </div>
+        <div class="modal-footer border-secondary py-2">
+          <button type="button" class="btn btn-danger btn-sm fw-bold" id="btnAudioNo" title="Eliminar el audio generado y volver a prepararlo">No</button>
+          <button type="button" class="btn btn-success btn-sm fw-bold" id="btnAudioSi" title="Conservar el audio generado en la pista del proyecto">Sí</button>
         </div>
       </div>
     </div>
@@ -408,6 +464,11 @@
     let mediaRecorder = null;
     let chunks = [];
     let vocesDisponibles = [];
+    let varianteGuionCounter = 0;
+    let temaOriginalReferencia = "";
+
+    let audioPistaUrl = null;
+    let audioPistaLista = false;
 
     let escenaActivaIdx = null;
     let resultadosClipActuales = [];
@@ -425,6 +486,10 @@
     const canvas = document.getElementById('previewCanvas');
     const ctx = canvas.getContext('2d');
 
+    const exportFileNameInput = document.getElementById('exportFileNameInput');
+    const exportFormatCombo = document.getElementById('exportFormatCombo');
+    const btnGenerateAudio = document.getElementById('btnGenerateAudio');
+    const btnPreview = document.getElementById('btnPreview');
     const btnExport = document.getElementById('btnExport');
     const btnExportLabel = document.getElementById('btnExportLabel');
     const exportProgressBar = document.getElementById('exportProgressBar');
@@ -433,6 +498,7 @@
     const buscarClipModal = new bootstrap.Modal(document.getElementById('buscarClipModal'));
     const seleccionarClipModal = new bootstrap.Modal(document.getElementById('seleccionarClipModal'));
     const editarTextoEscenaModal = new bootstrap.Modal(document.getElementById('editarTextoEscenaModal'));
+    const confirmarAudioModal = new bootstrap.Modal(document.getElementById('confirmarAudioModal'));
 
     const buscarClipModalTitle = document.getElementById('buscarClipModalTitle');
     const seleccionarClipModalTitle = document.getElementById('seleccionarClipModalTitle');
@@ -444,6 +510,107 @@
     const btnAplicarClipElegido = document.getElementById('btnAplicarClipElegido');
     const modalEscenaTextoInput = document.getElementById('modalEscenaTextoInput');
     const btnGuardarTextoEscena = document.getElementById('btnGuardarTextoEscena');
+    const btnAudioSi = document.getElementById('btnAudioSi');
+    const btnAudioNo = document.getElementById('btnAudioNo');
+
+    function generarNombreArchivoSugerido(baseTexto = "") {
+      const ahora = new Date();
+      const stamp = `${ahora.getFullYear()}${String(ahora.getMonth() + 1).padStart(2, '0')}${String(ahora.getDate()).padStart(2, '0')}-${String(ahora.getHours()).padStart(2, '0')}${String(ahora.getMinutes()).padStart(2, '0')}`;
+      const limpio = (baseTexto || '')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 24);
+      return limpio ? `${limpio}-${stamp}` : `video-avm-${stamp}`;
+    }
+
+    function buscarMimeSoportado(candidatos = []) {
+      if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+        return null;
+      }
+      return candidatos.find(m => MediaRecorder.isTypeSupported(m)) || null;
+    }
+
+    function configurarComboFormatosExportacion() {
+      const mimeMp4 = buscarMimeSoportado(['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4']);
+      const mimeH264 = buscarMimeSoportado(['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=h264']);
+      const mimeWebm = buscarMimeSoportado(['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']);
+
+      exportFormatCombo.innerHTML = '';
+
+      // MP4 queda siempre como rey por defecto
+      const mimeReyMp4 = mimeMp4 || mimeWebm || 'video/webm';
+      const optMp4 = document.createElement('option');
+      optMp4.value = `mp4|${mimeReyMp4}|mp4`;
+      optMp4.textContent = 'MP4';
+      optMp4.selected = true;
+      exportFormatCombo.appendChild(optMp4);
+
+      // Si el navegador soporta H.264, se agrega en el combo
+      if (mimeH264) {
+        const extH264 = mimeH264.startsWith('video/mp4') ? 'mp4' : 'webm';
+        const optH264 = document.createElement('option');
+        optH264.value = `h264|${mimeH264}|${extH264}`;
+        optH264.textContent = 'H.264';
+        exportFormatCombo.appendChild(optH264);
+      }
+
+      if (mimeWebm) {
+        const optWebm = document.createElement('option');
+        optWebm.value = `webm|${mimeWebm}|webm`;
+        optWebm.textContent = 'WebM';
+        exportFormatCombo.appendChild(optWebm);
+      }
+    }
+
+    function sincronizarEstadoBotonesFlujo() {
+      const hayEscenas = escenas.length > 0;
+      btnGenerateAudio.disabled = !hayEscenas || exportando;
+      const habilitarSalida = hayEscenas && audioPistaLista && !exportando;
+      btnPreview.disabled = !habilitarSalida;
+      if (!exportando) {
+        btnExport.disabled = !habilitarSalida;
+      }
+    }
+
+    function limpiarAudioPistaGenerada() {
+      if (audioPistaUrl) {
+        try { URL.revokeObjectURL(audioPistaUrl); } catch {}
+        audioPistaUrl = null;
+      }
+      audioPistaLista = false;
+      sincronizarEstadoBotonesFlujo();
+    }
+
+    function generarPistaAudioProyecto() {
+      if (!escenas.length) return;
+      const textoUnido = escenas.map(e => (e.texto || '').trim()).filter(Boolean).join('\n\n');
+      if (!textoUnido) return;
+
+      limpiarAudioPistaGenerada();
+      const blob = new Blob([textoUnido], { type: 'text/plain;charset=utf-8' });
+      audioPistaUrl = URL.createObjectURL(blob);
+      audioPistaLista = true;
+      if (!exportFileNameInput.value.trim()) {
+        exportFileNameInput.value = generarNombreArchivoSugerido(temaOriginalReferencia || topicInput.value);
+      }
+      sincronizarEstadoBotonesFlujo();
+      setStatus('✅ Audio generado y cargado en la pista. Ya puedes Previsualizar Todo o Exportar.');
+    }
+
+    btnAudioSi.addEventListener('click', () => {
+      confirmarAudioModal.hide();
+      audioPistaLista = Boolean(audioPistaUrl);
+      sincronizarEstadoBotonesFlujo();
+      setStatus('✅ Audio confirmado. Ya puedes exportar el video completo.');
+    });
+
+    btnAudioNo.addEventListener('click', () => {
+      confirmarAudioModal.hide();
+      limpiarAudioPistaGenerada();
+      setStatus('🗑️ Audio eliminado. Edita el guion o pide "Otro guion IA" y pulsa "Generar Audio".');
+    });
 
     function actualizarProgresoExportacion(pct, activa) {
       const clamped = Math.max(0, Math.min(100, Math.round(pct)));
@@ -452,7 +619,7 @@
         ? `⏳ Exportando video... ${clamped}%`
         : '⬇ Exportar Video Completo';
       btnStopExport.classList.toggle('d-none', !activa);
-      btnExport.disabled = activa || escenas.length === 0;
+      sincronizarEstadoBotonesFlujo();
     }
 
     function cargarVoces() {
@@ -527,9 +694,12 @@
     langSelect.addEventListener("change", cargarVoces);
 
     window.addEventListener('DOMContentLoaded', () => {
+      configurarComboFormatosExportacion();
+      exportFileNameInput.value = generarNombreArchivoSugerido();
       sincronizarDuracionPorFormato("240|10");
       aplicarFormatoCanvas();
       cargarVoces();
+      sincronizarEstadoBotonesFlujo();
     });
 
     function setStatus(msg) {
@@ -560,90 +730,112 @@
       }
     }
 
-    function limpiarTemaUsuario(raw) {
+    function limpiarInstruccionUsuario(raw) {
       return raw
-        .replace(/^(h[aá]game|hazme|crea|crear|genera|generar|quiero)\s+(un\s+)?(video|short|guion)\s+(sobre|de|acerca\s+de)\s+/i, '')
-        .replace(/para\s+youtube\s*16:?9/gi, '')
-        .replace(/\.+$/, '')
+        .replace(/^(h[aá]game|hazme|crea|crear|genera|generar|quiero)\s+(un\s+)?(video|short|guion)\s+(de\s+(al\s+menos\s+\d+\s+minutos?\s+)?(que\s+haga\s+referencia\s+(a|sobre)\s+|sobre\s+|de\s+|acerca\s+de\s+)?)/i, '')
+        .replace(/\b(de\s+al\s+menos\s+\d+\s+minutos?)\b/gi, '')
+        .replace(/\s+/g, ' ')
         .trim();
     }
 
-    function inferirKeywordDesdeTexto(texto, temaGeneral) {
+    function inferirKeywordSimple(texto, temaGeneral) {
       const combinado = `${texto} ${temaGeneral}`.toLowerCase();
-      if (combinado.includes('herramient') || combinado.includes('multímetro') || combinado.includes('multimetro') || combinado.includes('pinza') || combinado.includes('destornillador') || combinado.includes('equipo')) {
-        return 'electrician tools multimeter';
+      if (combinado.includes('multímetro') || combinado.includes('multimetro') || combinado.includes('medir') || combinado.includes('tensión') || combinado.includes('tension')) {
+        return 'multimeter';
       }
-      if (combinado.includes('cuidado') || combinado.includes('seguridad') || combinado.includes('riesgo') || combinado.includes('cortar') || combinado.includes('energ') || combinado.includes('aisla')) {
-        return 'electrical safety technician';
+      if (combinado.includes('herramient') || combinado.includes('pinza') || combinado.includes('destornillador') || combinado.includes('equipo')) {
+        return 'tools';
       }
-      if (combinado.includes('estudi') || combinado.includes('aprender') || combinado.includes('norma') || combinado.includes('código') || combinado.includes('codigo') || combinado.includes('plano')) {
-        return 'engineering blueprint study';
+      if (combinado.includes('cuidado') || combinado.includes('seguridad') || combinado.includes('riesgo') || combinado.includes('aisla') || combinado.includes('protecc')) {
+        return 'safety';
       }
-      if (combinado.includes('tablero') || combinado.includes('cable') || combinado.includes('circuito') || combinado.includes('tensión') || combinado.includes('tension') || combinado.includes('electric')) {
-        return 'electrical panel wiring';
+      if (combinado.includes('estudi') || combinado.includes('aprender') || combinado.includes('norma') || combinado.includes('plano') || combinado.includes('teor')) {
+        return 'engineering';
       }
-      if (combinado.includes('program') || combinado.includes('software') || combinado.includes('web') || combinado.includes('código')) {
-        return 'software developer coding';
+      if (combinado.includes('electric') || combinado.includes('cable') || combinado.includes('circuito') || combinado.includes('tablero')) {
+        return 'electrician';
       }
-      return 'technician workshop work';
+      return 'technician';
     }
 
-    function construirGuionLocalVariado(tema, numEscenas, segPorEscena, idioma) {
+    function estimarDuracionEscena(texto, segDeseados) {
+      const palabras = (texto || '').trim().split(/\s+/).filter(Boolean).length;
+      const lecturaSeg = Math.max(5, Math.min(14, Math.ceil(palabras / 2.3)));
+      return Math.min(segDeseados || 12, lecturaSeg);
+    }
+
+    function construirPropuestaGuionIA(temaOriginal, numEscenas, segPorEscena, idioma, variante = 0) {
       const esIngles = idioma === 'en-US';
-      const bloquesEs = [
-        `Antes de intervenir cualquier circuito o equipo, observa el entorno y verifica la ausencia de humedad o tensiones peligrosas.`,
-        `Contar con multímetro confiable, pinzas aisladas y destornilladores en buen estado evita improvisaciones y reduce riesgos en campo.`,
-        `Revisar el alcance real del trabajo y las especificaciones técnicas antes de iniciar permite planificar sin sorpresas.`,
-        `Estudiar la teoría y la normativa eléctrica ayuda a comprender cómo actúa cada protección más allá de conectar cables.`,
-        `Durante las pruebas y mediciones, seguir un orden claro y comprobar paso a paso protege al técnico y al equipo.`,
-        `Sustituir herramientas con aislamiento gastado o daños visibles previene fallas críticas durante el trabajo.`,
-        `Organizar conductores, calcular cargas y respetar límites operativos produce instalaciones ordenadas y seguras.`,
-        `La capacitación constante, la revisión detallada y la prudencia en cada paso definen a un buen electricista.`
+      const bancoEsA = [
+        "Antes de intervenir cualquier circuito o tablero, revisa el entorno, identifica riesgos de contacto directo y confirma que el área esté seca y segura.",
+        "Un buen electricista comienza por desenergizar el circuito correspondiente, bloquear o señalizar el interruptor y comprobar la ausencia de tensión antes de tocar.",
+        "Contar con un multímetro confiable, pinzas aisladas de buena calidad y destornilladores con aislamiento certificado permite trabajar con precisión y orden.",
+        "Conocer bien para qué sirve cada herramienta evita forzar tornillos, dañar bornes o realizar mediciones erróneas que comprometan la seguridad del trabajo.",
+        "Estudiar la teoría eléctrica, los códigos y las normas aplicables ayuda a entender el comportamiento de la carga y el porqué de cada protección.",
+        "Revisar los detalles del trabajo y los materiales necesarios antes de iniciar evita retrasos, compras improvisadas y sorpresas a mitad de la jornada.",
+        "Durante las pruebas y mediciones, mantén los cables ordenados, respeta las escalas del instrumento y verifica cada conexión con calma.",
+        "Sustituir herramientas con mangos agrietados o aislamiento desgastado es una regla básica para evitar accidentes y fallas inesperadas."
       ];
 
-      const bloquesEn = [
-        `Before touching any circuit or equipment, inspect the area and verify there is no moisture or hazardous live voltage.`,
-        `Having a reliable multimeter, insulated pliers, and proper screwdrivers prevents guesswork and reduces on-site accidents.`,
-        `Reviewing the job scope and technical specifications beforehand helps plan work smoothly without surprises.`,
-        `Studying electrical theory and codes helps you understand how protections operate rather than relying on trial and error.`,
-        `During testing and measurements, following a clear step-by-step sequence protects both people and equipment.`,
-        `Replacing worn insulation or damaged tools right away prevents unexpected failures during active work.`,
-        `Planning cable paths, checking loads, and respecting conductor limits leads to clean and safe installations.`,
-        `Ongoing study, careful verification, and disciplined habits distinguish a reliable technician.`
+      const bancoEsB = [
+        "La prevención en obra eléctrica empieza con una inspección visual calmada y la verificación de que no existan líneas energizadas sin señalizar.",
+        "Antes de apretar o soltar un conductor, comprueba siempre la ausencia de voltaje y asegúrate de contar con equipo de protección personal adecuado.",
+        "El maletín de trabajo debe incluir pinzas de corte, pelacables calibrados, multímetro y destornilladores aislados en buen estado.",
+        "Usar la herramienta correcta en cada tornillo o terminal alarga la vida útil del equipo y evita falsos contactos o calentamientos.",
+        "Formarse en fundamentos eléctricos y normativa técnica te da criterio para interpretar planos, calibres y protecciones sin adivinar.",
+        "Definir con claridad qué se va a intervenir y qué materiales se requieren antes de empezar evita idas y venidas innecesarias.",
+        "Al medir continuidad o tensión, conecta las puntas con firmeza y mantén el orden en cada prueba para obtener lecturas limpias.",
+        "Revisar periódicamente el aislamiento de mangos y cables de prueba te ayuda a detectar desgaste antes de que ocurra una falla."
       ];
 
-      const fuente = esIngles ? bloquesEn : bloquesEs;
+      const bancoEnA = [
+        "Before working on any circuit or panel, inspect the surroundings, spot shock hazards, and make sure the workspace is dry and safe.",
+        "A careful electrician de-energizes the circuit first, locks or tags out the breaker, and verifies zero voltage before touching anything.",
+        "Having a reliable multimeter, insulated pliers, and properly rated screwdrivers supports accurate and orderly work on site.",
+        "Knowing how each tool is used prevents stripped screws, damaged terminals, and faulty measurements during installation or troubleshooting.",
+        "Studying electrical theory and applicable standards helps you understand load behavior and why each protective device matters.",
+        "Checking job requirements and materials before starting prevents mid-job delays, improvised choices, and unexpected costs.",
+        "During testing and measurements, keep conductors organized, use proper meter ranges, and verify each connection methodically.",
+        "Replacing tools with cracked handles or worn insulation right away prevents hazards and unexpected failures."
+      ];
+
+      const bancoEnB = [
+        "Safe electrical work starts with a calm visual check of the area and confirming that circuits are properly isolated.",
+        "Always verify zero voltage and wear appropriate personal protective equipment before handling conductors or terminals.",
+        "Keep essential tools—such as insulated pliers, wire strippers, a trusted multimeter, and insulated drivers—ready and well maintained.",
+        "Choosing the right tool for each fastener or connection prevents loose contacts, overheating, and damaged hardware.",
+        "Studying electrical fundamentals and codes builds the judgment needed to read diagrams, wire sizes, and protective devices accurately.",
+        "Clarifying work scope and required materials ahead of time keeps execution smooth and avoids mid-project surprises.",
+        "When testing voltage or continuity, seat probes firmly and keep measurements organized for dependable results.",
+        "Inspecting tool insulation and meter leads regularly catches wear early before it becomes a safety issue."
+      ];
+
+      const fuente = esIngles
+        ? (variante % 2 === 0 ? bancoEnA : bancoEnB)
+        : (variante % 2 === 0 ? bancoEsA : bancoEsB);
+
+      const temaLimpio = limpiarInstruccionUsuario(temaOriginal);
       const resultado = [];
+
       for (let i = 0; i < numEscenas; i++) {
-        const texto = fuente[i % fuente.length];
+        const idx = (i + variante * 2) % fuente.length;
+        let texto = fuente[idx];
+        if (i === 0 && temaLimpio) {
+          texto = variante > 0
+            ? `Nuevo enfoque sobre ${temaLimpio}: ${texto}`
+            : `Guía sobre ${temaLimpio}: ${texto}`;
+        }
         resultado.push({
           texto,
-          keyword: inferirKeywordDesdeTexto(texto, tema),
-          duracion: segPorEscena
+          keyword: inferirKeywordSimple(texto, temaLimpio),
+          duracion: estimarDuracionEscena(texto, segPorEscena)
         });
       }
       return resultado;
     }
 
-    function extraerParrafosManuales(textoBruto) {
-      return textoBruto
-        .split(/\n\s*\n|\r?\n/)
-        .map(p => p.trim())
-        .filter(p => p.length > 0);
-    }
-
-    async function generarGuionEscenas(temaOriginal, numEscenas, segPorEscena, idioma) {
-      const parrafosManuales = extraerParrafosManuales(temaOriginal);
-      const temaLimpio = limpiarTemaUsuario(temaOriginal) || temaOriginal.trim();
-
-      // Si hay 2 o más párrafos/estrofas, cada párrafo corresponde a una escena
-      if (parrafosManuales.length >= 2) {
-        return parrafosManuales.map(texto => ({
-          texto,
-          keyword: inferirKeywordDesdeTexto(texto, temaLimpio),
-          duracion: segPorEscena
-        }));
-      }
+    async function solicitarGuionIA(temaOriginal, numEscenas, segPorEscena, idioma, variante = 0) {
+      const temaLimpio = limpiarInstruccionUsuario(temaOriginal) || temaOriginal.trim();
 
       try {
         const res = await fetch(GUION_PROXY_URL, {
@@ -653,44 +845,57 @@
             tema: temaLimpio,
             numEscenas,
             segPorEscena,
-            idioma
+            idioma,
+            variante
           })
         });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.escenas) && data.escenas.length > 0) {
-            return data.escenas.slice(0, numEscenas).map(item => ({
-              texto: String(item.texto || '').trim(),
-              keyword: String(item.keyword || inferirKeywordDesdeTexto(item.texto || '', temaLimpio)).trim(),
-              duracion: segPorEscena
-            })).filter(x => x.texto.length > 0);
+            return data.escenas.slice(0, numEscenas).map(item => {
+              const txt = String(item.texto || '').trim();
+              return {
+                texto: txt,
+                keyword: String(item.keyword || inferirKeywordSimple(txt, temaLimpio)).trim(),
+                duracion: estimarDuracionEscena(txt, segPorEscena)
+              };
+            }).filter(x => x.texto.length > 0);
           }
         }
       } catch {}
 
-      return construirGuionLocalVariado(temaLimpio, numEscenas, segPorEscena, idioma);
+      return construirPropuestaGuionIA(temaOriginal, numEscenas, segPorEscena, idioma, variante);
+    }
+
+    function extraerParrafosManuales(textoBruto) {
+      return textoBruto
+        .split(/\n\s*\n|\r?\n/)
+        .map(p => p.trim())
+        .filter(p => p.length > 0);
     }
 
     async function aplicarGuionDesdeCaja() {
       const parrafos = extraerParrafosManuales(topicInput.value);
       if (!parrafos.length) return;
 
-      const segBase = escenas[0] ? escenas[0].duracion : 12;
+      limpiarAudioPistaGenerada();
+      const segBase = escenas[0] ? escenas[0].duracion : 10;
       const nuevasEscenas = [];
 
       for (let i = 0; i < parrafos.length; i++) {
         const existente = escenas[i];
         const texto = parrafos[i];
-        const kw = existente ? existente.keyword : inferirKeywordDesdeTexto(texto, texto);
+        const kw = existente ? existente.keyword : inferirKeywordSimple(texto, texto);
         const clip = existente && existente.videoUrl
-          ? { url: existente.videoUrl, thumb: existente.thumb, fuente: existente.fuente }
+          ? { url: existente.videoUrl, thumb: existente.thumb, fuente: existente.fuente, clipDur: existente.clipDur || 10 }
           : await buscarVideoPixabay(kw, i);
 
         nuevasEscenas.push({
           texto,
           keyword: kw,
           clipIndex: i,
-          duracion: existente ? existente.duracion : segBase,
+          clipDur: clip ? (clip.clipDur || 10) : 10,
+          duracion: existente ? existente.duracion : estimarDuracionEscena(texto, segBase),
           videoUrl: clip ? clip.url : null,
           thumb: clip ? clip.thumb : '',
           fuente: clip ? clip.fuente : 'Fondo Dinámico'
@@ -699,8 +904,8 @@
 
       escenas = nuevasEscenas;
       renderizarListaEscenas();
-      btnExport.disabled = escenas.length === 0;
-      setStatus(`✅ Sincronizados ${escenas.length} párrafos como escenas.`);
+      sincronizarEstadoBotonesFlujo();
+      setStatus(`✅ Escenas actualizadas con tu edición. Pulsa "Generar Audio" para habilitar previsualizar y exportar.`);
     }
 
     const cachePixabay = {};
@@ -727,7 +932,7 @@
       return {
         id: hit.id || index,
         titulo: tagsLimpias || `Video HD #${index + 1}`,
-        duracionClip: hit.duration || 10,
+        clipDur: hit.duration || 10,
         url: v.url,
         thumb: (videos.tiny && videos.tiny.thumbnail) || (hit.picture_id ? `https://i.vimeocdn.com/video/${hit.picture_id}_640x360.jpg` : ''),
         fuente: 'Pixabay HD'
@@ -749,13 +954,39 @@
       return opciones[offset % opciones.length];
     }
 
+    async function construirEscenasDesdeGuionPropuesto(guionPropuesto, segObjetivo) {
+      const lista = [];
+      for (let i = 0; i < guionPropuesto.length; i++) {
+        setStatus(`🎞️ Buscando clip para escena ${i + 1} de ${guionPropuesto.length} ("${guionPropuesto[i].keyword}")...`);
+        const clip = await buscarVideoPixabay(guionPropuesto[i].keyword, i + varianteGuionCounter);
+        const durEsc = estimarDuracionEscena(guionPropuesto[i].texto, segObjetivo);
+
+        lista.push({
+          texto: guionPropuesto[i].texto,
+          keyword: guionPropuesto[i].keyword,
+          clipIndex: i + varianteGuionCounter,
+          clipDur: clip ? (clip.clipDur || 10) : 10,
+          duracion: durEsc,
+          videoUrl: clip ? clip.url : null,
+          thumb: clip ? clip.thumb : '',
+          fuente: clip ? clip.fuente : 'Fondo Dinámico'
+        });
+      }
+      return lista;
+    }
+
     async function generarProyectoAutomatico() {
-      const tema = topicInput.value.trim();
-      if (!tema) return;
+      const entrada = topicInput.value.trim();
+      if (!entrada) return;
 
       detenerTodo();
+      limpiarAudioPistaGenerada();
       sincronizarDuracionPorFormato(durationSelect.value);
       aplicarFormatoCanvas();
+
+      varianteGuionCounter = 0;
+      temaOriginalReferencia = entrada;
+      exportFileNameInput.value = generarNombreArchivoSugerido(temaOriginalReferencia);
 
       const esShort = formatSelect.value === "9:16";
       let [totalSeg, numEscenas] = durationSelect.value.split('|').map(Number);
@@ -764,33 +995,49 @@
         numEscenas = 8;
       }
 
-      const guionBase = await generarGuionEscenas(tema, numEscenas, 12, langSelect.value);
-      const cantidadFinal = guionBase.length;
-      const segPorEscena = Math.max(6, Math.round(totalSeg / cantidadFinal));
-
       document.getElementById('btnGenerate').disabled = true;
-      setStatus(`🧠 Preparando ${cantidadFinal} escenas y buscando clips HD...`);
+      setStatus(`🧠 Redactando propuesta inicial de guion con IA...`);
 
-      escenas = [];
-      for (let i = 0; i < cantidadFinal; i++) {
-        setStatus(`🎞️ Asignando clip a escena ${i + 1} de ${cantidadFinal} ("${guionBase[i].keyword}")...`);
-        const clip = await buscarVideoPixabay(guionBase[i].keyword, i);
+      const guionPropuesto = await solicitarGuionIA(temaOriginalReferencia, numEscenas, 10, langSelect.value, varianteGuionCounter);
+      topicInput.value = guionPropuesto.map(g => g.texto).join('\n\n');
 
-        escenas.push({
-          texto: guionBase[i].texto,
-          keyword: guionBase[i].keyword,
-          clipIndex: i,
-          duracion: segPorEscena,
-          videoUrl: clip ? clip.url : null,
-          thumb: clip ? clip.thumb : '',
-          fuente: clip ? clip.fuente : 'Fondo Dinámico'
-        });
-      }
+      const segObjetivo = Math.max(6, Math.round(totalSeg / guionPropuesto.length));
+      escenas = await construirEscenasDesdeGuionPropuesto(guionPropuesto, segObjetivo);
 
       renderizarListaEscenas();
       document.getElementById('btnGenerate').disabled = false;
-      btnExport.disabled = escenas.length === 0;
-      setStatus(`✅ Listo: ${escenas.length} escenas generadas. Edita textos o cambia clips cuando quieras.`);
+      sincronizarEstadoBotonesFlujo();
+      setStatus(`✅ Propuesta de guion lista (${escenas.length} escenas). Edita si deseas o pulsa "Generar Audio".`);
+    }
+
+    async function pedirGuionTotalmenteDiferente() {
+      const base = (temaOriginalReferencia || topicInput.value || '').trim();
+      if (!base) return;
+
+      detenerTodo();
+      limpiarAudioPistaGenerada();
+      varianteGuionCounter++;
+
+      const esShort = formatSelect.value === "9:16";
+      let [totalSeg, numEscenas] = durationSelect.value.split('|').map(Number);
+      if (esShort && totalSeg > MAX_SHORT_SECONDS) {
+        totalSeg = MAX_SHORT_SECONDS;
+        numEscenas = 8;
+      }
+
+      document.getElementById('btnGenerate').disabled = true;
+      setStatus(`🔄 Solicitando a la IA un guion totalmente diferente...`);
+
+      const guionNuevo = await solicitarGuionIA(base, numEscenas, 10, langSelect.value, varianteGuionCounter);
+      topicInput.value = guionNuevo.map(g => g.texto).join('\n\n');
+
+      const segObjetivo = Math.max(6, Math.round(totalSeg / guionNuevo.length));
+      escenas = await construirEscenasDesdeGuionPropuesto(guionNuevo, segObjetivo);
+
+      renderizarListaEscenas();
+      document.getElementById('btnGenerate').disabled = false;
+      sincronizarEstadoBotonesFlujo();
+      setStatus(`✅ Nuevo guion propuesto (${escenas.length} escenas). Revisa y pulsa "Generar Audio".`);
     }
 
     function abrirModalCambiarClip(idx) {
@@ -831,7 +1078,7 @@
           card.innerHTML = `
             <img src="${op.thumb}" alt="${op.titulo}" />
             <div class="small fw-bold text-truncate">${op.titulo}</div>
-            <div class="text-secondary" style="font-size: 0.78rem;">${op.fuente} · ${op.duracionClip}s</div>
+            <div class="text-secondary" style="font-size: 0.78rem;">${op.fuente} · ${op.clipDur}s</div>
           `;
           card.addEventListener('click', () => {
             clipResultadosGrid.querySelectorAll('.clip-option-card').forEach(c => c.classList.remove('selected-clip'));
@@ -854,6 +1101,7 @@
       esc.keyword = (modalClipKeywordInput.value || '').trim() || esc.keyword;
       esc.videoUrl = clipElegidoTemp.url;
       esc.thumb = clipElegidoTemp.thumb;
+      esc.clipDur = clipElegidoTemp.clipDur || 10;
       esc.fuente = clipElegidoTemp.fuente;
       const num = escenaActivaIdx + 1;
       seleccionarClipModal.hide();
@@ -879,10 +1127,12 @@
       const nuevoTexto = modalEscenaTextoInput.value.trim();
       if (nuevoTexto) {
         escenas[escenaActivaIdx].texto = nuevoTexto;
+        escenas[escenaActivaIdx].duracion = estimarDuracionEscena(nuevoTexto, escenas[escenaActivaIdx].duracion);
         topicInput.value = escenas.map(e => e.texto).join('\n\n');
+        limpiarAudioPistaGenerada();
         const num = escenaActivaIdx + 1;
         renderizarListaEscenas();
-        setStatus(`✅ Texto actualizado en la Escena ${num}.`);
+        setStatus(`✅ Texto actualizado en la Escena ${num}. Pulsa "Generar Audio" para actualizar la pista.`);
       }
       editarTextoEscenaModal.hide();
     });
@@ -890,7 +1140,10 @@
     function actualizarTextoEscenaInline(idx, val) {
       if (!escenas[idx]) return;
       escenas[idx].texto = val;
+      escenas[idx].duracion = estimarDuracionEscena(val, escenas[idx].duracion);
       topicInput.value = escenas.map(e => e.texto).join('\n\n');
+      limpiarAudioPistaGenerada();
+      setStatus('ℹ️ Texto modificado. Pulsa "Generar Audio" para actualizar la pista.');
     }
 
     function renderizarListaEscenas() {
@@ -906,8 +1159,8 @@
               <span class="badge bg-primary">Escena ${idx + 1} (${esc.duracion}s)</span>
               <span class="badge bg-info text-dark">${esc.fuente}</span>
               <span>Clip: <b>${esc.keyword}</b></span>
-              <button type="button" class="btn btn-outline-light btn-sm py-0 px-2" onclick="abrirModalCambiarClip(${idx})">🔄 Cambiar clip</button>
-              <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" onclick="abrirModalEditarTextoEscena(${idx})">✏️ Cambiar texto</button>
+              <button type="button" class="btn btn-outline-light btn-sm py-0 px-2" onclick="abrirModalCambiarClip(${idx})" title="Buscar y cambiar el video de la Escena ${idx + 1}">🔄 Cambiar clip</button>
+              <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" onclick="abrirModalEditarTextoEscena(${idx})" title="Editar o sustituir el texto de la Escena ${idx + 1}">✏️ Cambiar texto</button>
             </div>
             <textarea class="form-control form-control-sm mt-2" rows="2"
               onchange="actualizarTextoEscenaInline(${idx}, this.value)">${esc.texto}</textarea>
@@ -930,23 +1183,21 @@
       ctx.drawImage(mediaEl, dx, dy, dw, dh);
     }
 
-    function obtenerLineaSubtituloActual(texto, progreso) {
+    function obtenerLineaSubtituloSincronizada(texto, progreso) {
       const limpio = (texto || '').replace(/\s+/g, ' ').trim();
       if (!limpio) return '';
-      const frases = limpio.match(/[^.!?]+[.!?]?/g) || [limpio];
-      const idx = Math.min(frases.length - 1, Math.floor(progreso * frases.length));
-      let linea = frases[idx].trim();
-      if (linea.length > 76) {
-        const palabras = linea.split(' ');
-        const mitad = Math.max(1, Math.floor(palabras.length / 2));
-        linea = progreso < 0.5 ? palabras.slice(0, mitad).join(' ') : palabras.slice(mitad).join(' ');
+      const palabras = limpio.split(/\s+/).filter(Boolean);
+      const trozos = [];
+      for (let i = 0; i < palabras.length; i += 8) {
+        trozos.push(palabras.slice(i, i + 8).join(' '));
       }
-      return linea.trim();
+      const idx = Math.min(trozos.length - 1, Math.floor(progreso * trozos.length));
+      return trozos[idx] || '';
     }
 
     function dibujarSubtituloUnaLinea(texto, progreso) {
       if (!chkSubtitles.checked || !texto) return;
-      const linea = obtenerLineaSubtituloActual(texto, progreso);
+      const linea = obtenerLineaSubtituloSincronizada(texto, progreso);
       if (!linea) return;
 
       const estilo = document.getElementById('subStyle').value;
@@ -962,7 +1213,7 @@
       const boxX = (canvas.width - maxW) / 2;
 
       if (estilo === 'box') {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
         ctx.fillRect(boxX, boxY, maxW, boxH);
         ctx.fillStyle = '#ffffff';
       } else {
@@ -975,9 +1226,9 @@
       ctx.shadowBlur = 0;
     }
 
-    function renderizarCuadroEscena(esc, vidEl, videoListo, progreso) {
-      ultimoFrameDibujado = { esc, vidEl, videoListo, progreso };
-      if (videoListo && vidEl && vidEl.readyState >= 2 && vidEl.videoWidth > 0 && vidEl.videoHeight > 0) {
+    function renderizarCuadroEscena(esc, vidEl, videoActivo, progreso) {
+      ultimoFrameDibujado = { esc, vidEl, videoListo: videoActivo, progreso };
+      if (videoActivo && vidEl && vidEl.readyState >= 2 && vidEl.videoWidth > 0 && vidEl.videoHeight > 0) {
         dibujarMedioAjustado(vidEl, vidEl.videoWidth, vidEl.videoHeight);
       } else {
         const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
@@ -1007,7 +1258,7 @@
           }
         };
 
-        const maxEsperaMs = Math.max(2000, (duracionSeg + 1) * 1000);
+        const maxEsperaMs = Math.max(2000, duracionSeg * 1000);
         const timerSeguridad = setTimeout(terminar, maxEsperaMs);
 
         if (!('speechSynthesis' in window)) {
@@ -1023,13 +1274,13 @@
           utter.lang = idioma;
 
           if (tono === 'calm') {
-            utter.rate = 0.9;
+            utter.rate = 0.94;
             utter.pitch = 0.96;
           } else if (tono === 'energetic') {
-            utter.rate = 1.06;
+            utter.rate = 1.08;
             utter.pitch = 1.06;
           } else {
-            utter.rate = 0.97;
+            utter.rate = 1.02;
             utter.pitch = 1.01;
           }
 
@@ -1066,7 +1317,7 @@
             resolve(ok);
           }
         };
-        const timer = setTimeout(() => finish(vidEl.readyState >= 2), 2500);
+        const timer = setTimeout(() => finish(vidEl.readyState >= 2), 2000);
 
         vidEl.oncanplay = () => {
           vidEl.play().then(() => finish(true)).catch(() => finish(false));
@@ -1077,10 +1328,11 @@
       });
     }
 
-    async function ejecutarLineaDeTiempo(grabando = false) {
+    async function ejecutarLineaDeTiempo(grabando = false, pedirConfirmacionAudio = false) {
       if (!escenas.length) return;
       reproduciendo = true;
       exportando = grabando;
+      sincronizarEstadoBotonesFlujo();
       const idioma = langSelect.value;
 
       let bgAudio = null;
@@ -1095,7 +1347,7 @@
       const vidEl = document.createElement('video');
       vidEl.crossOrigin = 'anonymous';
       vidEl.muted = true;
-      vidEl.loop = true;
+      vidEl.loop = false;
       vidEl.playsInline = true;
 
       for (let i = 0; i < escenas.length; i++) {
@@ -1111,11 +1363,11 @@
           narrarTextoConRespaldo(esc.texto, idioma, esc.duracion);
         }
 
-        const videoListo = await prepararVideoEscenaConTimeout(vidEl, esc.videoUrl);
+        let videoListo = await prepararVideoEscenaConTimeout(vidEl, esc.videoUrl);
         if (!reproduciendo || (grabando && exportCancelado)) break;
 
         const inicio = performance.now();
-        const durMinMs = Math.max(2000, (esc.duracion || 8) * 1000);
+        const durMinMs = Math.max(2500, (esc.duracion || 8) * 1000);
 
         await new Promise((resolve) => {
           function frame(now) {
@@ -1133,8 +1385,13 @@
               }
 
               if (transcurrido >= durMinMs) {
+                try { vidEl.pause(); } catch {}
                 resolve();
                 return;
+              }
+
+              if (vidEl.ended) {
+                videoListo = false;
               }
 
               renderizarCuadroEscena(esc, vidEl, videoListo, progreso);
@@ -1158,35 +1415,52 @@
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch {}
       }
+      const completoSinCancelar = reproduciendo && !exportCancelado;
       reproduciendo = false;
       if (grabando && !exportCancelado) {
         actualizarProgresoExportacion(100, true);
       }
       exportando = false;
+      sincronizarEstadoBotonesFlujo();
+
+      if (pedirConfirmacionAudio && completoSinCancelar && audioPistaLista) {
+        confirmarAudioModal.show();
+      }
     }
 
-    function reproducirVistaPrevia() {
+    async function reproducirVistaPrevia() {
+      if (!escenas.length || !audioPistaLista) return;
       detenerTodo();
-      ejecutarLineaDeTiempo(false);
+      await ejecutarLineaDeTiempo(false, true);
     }
 
     async function exportarVideoFinal() {
-      if (!escenas.length) return;
+      if (!escenas.length || !audioPistaLista) return;
       detenerTodo();
       exportCancelado = false;
       chunks = [];
+      exportando = true;
       actualizarProgresoExportacion(1, true);
 
-      const stream = canvas.captureStream(30);
-      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-        ? 'video/webm;codecs=vp9'
-        : 'video/webm';
+      const comboVal = (exportFormatCombo.value || 'mp4|video/webm|mp4').split('|');
+      const mimeCandidate = comboVal[1] || 'video/webm';
+      const extElegida = comboVal[2] || 'mp4';
+      const mimeFinal = (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(mimeCandidate))
+        ? mimeCandidate
+        : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm');
 
-      mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4500000 });
+      const nombreLimpio = (exportFileNameInput.value || '')
+        .trim()
+        .replace(/[\\/:*?"<>|]+/g, '-')
+        || generarNombreArchivoSugerido(temaOriginalReferencia || topicInput.value);
+
+      const stream = canvas.captureStream(30);
+      mediaRecorder = new MediaRecorder(stream, { mimeType: mimeFinal, videoBitsPerSecond: 4500000 });
       mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
       mediaRecorder.onstop = () => {
         const cancelada = exportCancelado;
         exportCancelado = false;
+        exportando = false;
         actualizarProgresoExportacion(0, false);
 
         if (cancelada) {
@@ -1198,16 +1472,16 @@
           return;
         }
 
-        const blob = new Blob(chunks, { type: mime });
+        const blob = new Blob(chunks, { type: mimeFinal });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `video-avm-${Date.now()}.webm`;
+        a.download = `${nombreLimpio}.${extElegida}`;
         a.click();
-        setStatus('✅ Video completo exportado y descargado sin marca de agua.');
+        setStatus(`✅ Video exportado como "${nombreLimpio}.${extElegida}".`);
       };
 
       mediaRecorder.start(400);
-      await ejecutarLineaDeTiempo(true);
+      await ejecutarLineaDeTiempo(true, false);
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         try { mediaRecorder.stop(); } catch {}
       }
@@ -1243,6 +1517,7 @@
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         try { mediaRecorder.stop(); } catch {}
       }
+      sincronizarEstadoBotonesFlujo();
     }
   </script>
 </body>
