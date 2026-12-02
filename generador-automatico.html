@@ -147,9 +147,9 @@
     }
     .export-controls {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       background: #0f172a;
       border: 1px solid #1e293b;
       border-radius: 8px;
@@ -235,11 +235,8 @@
                       <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" style="font-size:0.75rem;" id="btnNuevoGuionIa" onclick="pedirGuionTotalmenteDiferente()" title="Solicitar a la IA un guion totalmente diferente sobre el mismo tema">
                         🔄 Otro guion IA
                       </button>
-                      <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size:0.75rem;" onclick="aplicarGuionDesdeCaja()" title="Aplicar los párrafos que editaste en la caja hacia las escenas">
-                        ↻ Actualizar escenas
-                      </button>
-                      <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.75rem;" id="btnLimpiarTodo" onclick="limpiarTodoPantalla()" title="Limpiar toda la pantalla para empezar un video nuevo">
-                        🧽 Limpiar todo
+                      <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size:0.75rem;" id="btnPegarGuionExterno" onclick="abrirModalPegarGuionExterno()" title="Pegar un guion completo traído de cualquier IA para dividirlo por párrafos y buscar videos para cada escena">
+                        📋 Pegar guion externo
                       </button>
                     </div>
                   </div>
@@ -247,7 +244,7 @@
                     id="topicInput"
                     class="form-control"
                     rows="3"
-                    placeholder="Escriba el tema del video (la IA propondrá el primer guion y luego podrá editarlo o pedir otro guion diferente)..."
+                    placeholder="Escriba el tema del video (la IA propondrá el primer guion o puede usar 'Pegar guion externo' para traer el suyo por párrafos)..."
                   ></textarea>
                 </div>
 
@@ -308,14 +305,22 @@
                   </select>
                 </div>
 
-                <div class="export-controls">
-                  <span class="small text-secondary fw-semibold">Nombre y formato:</span>
-                  <input type="text" id="exportFileNameInput" class="form-control flex-fill" style="min-width: 140px;" placeholder="Nombre del archivo" title="Nombre generado para el archivo de video (puedes editarlo)">
-                  <select id="exportFormatCombo" class="form-select" style="width: auto;" title="Formato de exportación (MP4 por defecto; añade H.264 o WebM si tu navegador lo soporta)"></select>
+                <!-- BLOQUE DE NOMBRE Y FORMATO: OCULTO HASTA QUE EL AUDIO ESTÉ GENERADO -->
+                <div class="export-controls d-none" id="exportFileBar">
+                  <span class="small text-secondary fw-semibold text-nowrap">Nombre:</span>
+                  <input type="text" id="exportFileNameInput" class="form-control" style="max-width: 195px; width: 100%;" placeholder="Nombre del archivo" title="Nombre editable del archivo de video generado">
+                  <select id="exportFormatCombo" class="form-select" style="width: auto; flex-shrink: 0;" title="Formato de exportación (MP4 por defecto; añade H.264 o WebM si tu navegador lo soporta)"></select>
+                </div>
+
+                <!-- BOTÓN LIMPIAR TODO DEBAJO DEL NOMBRE -->
+                <div class="d-flex justify-content-end">
+                  <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2" style="font-size:0.78rem;" id="btnLimpiarTodo" onclick="limpiarTodoPantalla()" title="Limpiar toda la pantalla para empezar un video nuevo">
+                    🧽 Limpiar todo
+                  </button>
                 </div>
               </div>
 
-              <div class="d-flex flex-column gap-2 pt-2">
+              <div class="d-flex flex-column gap-2 pt-1">
                 <div class="d-flex flex-wrap gap-2">
                   <button type="button" class="btn text-white fw-bold flex-fill" id="btnGenerate" style="background-color: #6610f2;" onclick="generarProyectoAutomatico()" title="Generar propuesta de guion con IA y asignar clips a cada escena">
                     ✨ Generar Guion y Clips
@@ -326,7 +331,7 @@
                 </div>
 
                 <div class="status-bar" id="statusBox">
-                  Listo. Digite el tema arriba y pulse "Generar Guion y Clips".
+                  Listo. Digite el tema arriba y pulse "Generar Guion y Clips", o pegue su propio guion externo.
                 </div>
               </div>
             </div>
@@ -456,6 +461,33 @@
     </div>
   </div>
 
+  <!-- MODAL CENTRADO 5: PEGAR GUION EXTERNO DE CUALQUIER IA -->
+  <div class="modal fade" id="pegarGuionExternoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content bg-dark text-white border-info border-2">
+        <div class="modal-header border-secondary py-2">
+          <h6 class="modal-title fw-bold">📋 Pegar Guion Externo por Párrafos</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar" title="Cerrar ventana"></button>
+        </div>
+        <div class="modal-body">
+          <label for="modalGuionExternoInput" class="form-label small text-light mb-1">
+            Pega aquí el guion completo que generaste en cualquier IA (separa cada escena con un salto de línea o párrafo):
+          </label>
+          <textarea
+            id="modalGuionExternoInput"
+            class="form-control bg-secondary text-white border-0"
+            rows="8"
+            placeholder="Párrafo 1 (Escena 1)...&#10;&#10;Párrafo 2 (Escena 2)...&#10;&#10;Párrafo 3 (Escena 3)..."
+          ></textarea>
+        </div>
+        <div class="modal-footer border-secondary py-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" title="Cancelar importación de guion">Cancelar</button>
+          <button type="button" class="btn btn-info btn-sm fw-bold text-dark" id="btnAplicarGuionExterno" title="Dividir por párrafos y buscar videos para cada escena">Aceptar y Buscar Videos</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <script>
@@ -513,6 +545,7 @@
     const canvas = document.getElementById('previewCanvas');
     const ctx = canvas.getContext('2d');
 
+    const exportFileBar = document.getElementById('exportFileBar');
     const exportFileNameInput = document.getElementById('exportFileNameInput');
     const exportFormatCombo = document.getElementById('exportFormatCombo');
     const btnGenerateAudio = document.getElementById('btnGenerateAudio');
@@ -527,6 +560,7 @@
     const seleccionarClipModal = new bootstrap.Modal(document.getElementById('seleccionarClipModal'));
     const editarTextoEscenaModal = new bootstrap.Modal(document.getElementById('editarTextoEscenaModal'));
     const confirmarAudioModal = new bootstrap.Modal(document.getElementById('confirmarAudioModal'));
+    const pegarGuionExternoModal = new bootstrap.Modal(document.getElementById('pegarGuionExternoModal'));
 
     const buscarClipModalTitle = document.getElementById('buscarClipModalTitle');
     const seleccionarClipModalTitle = document.getElementById('seleccionarClipModalTitle');
@@ -540,12 +574,66 @@
     const btnGuardarTextoEscena = document.getElementById('btnGuardarTextoEscena');
     const btnAudioSi = document.getElementById('btnAudioSi');
     const btnAudioNo = document.getElementById('btnAudioNo');
+    const modalGuionExternoInput = document.getElementById('modalGuionExternoInput');
+    const btnAplicarGuionExterno = document.getElementById('btnAplicarGuionExterno');
 
     modalClipKeywordInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
         btnConfirmarBuscarClip.click();
       }
+    });
+
+    function abrirModalPegarGuionExterno() {
+      modalGuionExternoInput.value = topicInput.value || '';
+      pegarGuionExternoModal.show();
+      setTimeout(() => {
+        modalGuionExternoInput.focus();
+        modalGuionExternoInput.select();
+      }, 150);
+    }
+
+    btnAplicarGuionExterno.addEventListener('click', async () => {
+      const textoPegado = modalGuionExternoInput.value.trim();
+      if (!textoPegado) return;
+      pegarGuionExternoModal.hide();
+
+      detenerTodo();
+      limpiarAudioPistaGenerada();
+      aplicarFormatoCanvas();
+
+      const parrafos = extraerParrafosManuales(textoPegado);
+      if (!parrafos.length) return;
+
+      topicInput.value = parrafos.join('\n\n');
+      temaOriginalReferencia = parrafos[0].slice(0, 60);
+      exportFileNameInput.value = generarNombreArchivoSugerido(temaOriginalReferencia);
+
+      document.getElementById('btnGenerate').disabled = true;
+      escenas = [];
+      for (let i = 0; i < parrafos.length; i++) {
+        const texto = parrafos[i];
+        const kw = inferirKeywordSimple(texto, texto);
+        setStatus(`🎞️ Buscando clip para párrafo ${i + 1} de ${parrafos.length} ("${kw}")...`);
+        const clip = await buscarVideoPixabay(kw, i);
+        const durEsc = estimarDuracionEscena(texto, 12);
+
+        escenas.push({
+          texto,
+          keyword: kw,
+          clipIndex: i,
+          clipDur: clip ? (clip.clipDur || 10) : 10,
+          duracion: durEsc,
+          videoUrl: clip ? clip.url : null,
+          thumb: clip ? clip.thumb : '',
+          fuente: clip ? clip.fuente : 'Fondo Dinámico'
+        });
+      }
+
+      renderizarListaEscenas();
+      document.getElementById('btnGenerate').disabled = false;
+      sincronizarEstadoBotonesFlujo();
+      setStatus(`✅ Guion externo cargado en ${escenas.length} escenas con sus clips. Ahora pulsa "Generar Audio".`);
     });
 
     function generarNombreArchivoSugerido(baseTexto = "", prefijo = "video-avm") {
@@ -605,6 +693,7 @@
       if (!exportando) {
         btnExport.disabled = !habilitarSalida;
       }
+      exportFileBar.classList.toggle('d-none', !audioPistaLista);
     }
 
     function limpiarAudioPistaGenerada() {
@@ -662,8 +751,7 @@
       limpiarAudioPistaGenerada();
       sincronizarEstadoBotonesFlujo();
 
-      const baseNom = (exportFileNameInput.value || '').trim()
-        || generarNombreArchivoSugerido(temaOriginalReferencia || topicInput.value, 'audio-avm');
+      const baseNom = generarNombreArchivoSugerido(temaOriginalReferencia || topicInput.value, 'video-avm');
       exportFileNameInput.value = baseNom;
       const nombreWav = `${baseNom}.wav`;
 
@@ -688,7 +776,7 @@
       generandoAudio = false;
       btnGenerateAudioLabel.textContent = '🎙️ Generar Audio';
       sincronizarEstadoBotonesFlujo();
-      setStatus(`✅ Audio "${nombreWav}" generado al 100% y mapeado. Ya puedes Previsualizar o Exportar.`);
+      setStatus(`✅ Audio "${nombreWav}" generado al 100%. Ya puedes editar el nombre, Previsualizar o Exportar.`);
     }
 
     function limpiarTodoPantalla() {
@@ -700,11 +788,11 @@
       ultimoFrameDibujado = null;
       topicInput.value = '';
       document.getElementById('bgMusicInput').value = '';
-      exportFileNameInput.value = generarNombreArchivoSugerido();
+      exportFileNameInput.value = '';
       document.getElementById('scenesContainer').innerHTML = '';
       dibujarPortadaInicial();
       sincronizarEstadoBotonesFlujo();
-      setStatus('🧽 Pantalla limpiada. Digite un tema o párrafos para iniciar.');
+      setStatus('🧽 Pantalla limpiada. Digite un tema o pegue un guion externo para iniciar.');
     }
 
     btnAudioSi.addEventListener('click', () => {
@@ -803,7 +891,6 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       configurarComboFormatosExportacion();
-      exportFileNameInput.value = generarNombreArchivoSugerido();
       sincronizarDuracionPorFormato("240|10");
       aplicarFormatoCanvas();
       cargarVoces();
@@ -982,40 +1069,6 @@
         .filter(p => p.length > 0);
     }
 
-    async function aplicarGuionDesdeCaja() {
-      const parrafos = extraerParrafosManuales(topicInput.value);
-      if (!parrafos.length) return;
-
-      limpiarAudioPistaGenerada();
-      const segBase = escenas[0] ? escenas[0].duracion : 10;
-      const nuevasEscenas = [];
-
-      for (let i = 0; i < parrafos.length; i++) {
-        const existente = escenas[i];
-        const texto = parrafos[i];
-        const kw = existente ? existente.keyword : inferirKeywordSimple(texto, texto);
-        const clip = existente && existente.videoUrl
-          ? { url: existente.videoUrl, thumb: existente.thumb, fuente: existente.fuente, clipDur: existente.clipDur || 10 }
-          : await buscarVideoPixabay(kw, i);
-
-        nuevasEscenas.push({
-          texto,
-          keyword: kw,
-          clipIndex: i,
-          clipDur: clip ? (clip.clipDur || 10) : 10,
-          duracion: existente ? existente.duracion : estimarDuracionEscena(texto, segBase),
-          videoUrl: clip ? clip.url : null,
-          thumb: clip ? clip.thumb : '',
-          fuente: clip ? clip.fuente : 'Fondo Dinámico'
-        });
-      }
-
-      escenas = nuevasEscenas;
-      renderizarListaEscenas();
-      sincronizarEstadoBotonesFlujo();
-      setStatus(`✅ Escenas actualizadas con tu edición. Pulsa "Generar Audio" para habilitar previsualizar y exportar.`);
-    }
-
     const cachePixabay = {};
     async function obtenerHitsPixabay(query) {
       if (!cachePixabay[query]) {
@@ -1094,7 +1147,6 @@
 
       varianteGuionCounter = 0;
       temaOriginalReferencia = entrada;
-      exportFileNameInput.value = generarNombreArchivoSugerido(temaOriginalReferencia);
 
       const esShort = formatSelect.value === "9:16";
       let [totalSeg, numEscenas] = durationSelect.value.split('|').map(Number);
