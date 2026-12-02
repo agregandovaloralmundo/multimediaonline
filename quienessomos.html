@@ -60,22 +60,17 @@
     /* --- Estilos Base (Mantenidos) --- */
     html, body { height: 100%; margin: 0; }
     .main-wrapper { display: flex; flex-direction: column; min-height: 100vh; }
-    main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
+    main { flex: 1; }
 
     /* --- Estilos para la sección Quiénes Somos / Servicios --- */
     .about-section {
       background-color: #f8f9fa;
-      padding: 1rem 1.4rem;
+      padding: 1.25rem 1.25rem;
       border-radius: 8px;
-      margin-bottom: 0.4rem;
+      margin-bottom: 1rem;
     }
     .about-image img {
-      max-width: 190px;
+      max-width: 250px;
       height: auto;
     }
     .img-fluid { max-width: 100%; height: auto; }
@@ -83,24 +78,19 @@
     .shadow-sm { box-shadow: 0 .125rem .25rem rgba(0,0,0,.075)!important; }
     .service-list {
       list-style: disc;
-      padding-left: 1.3rem;
-      margin-top: 0.35rem;
-      margin-bottom: 0.5rem;
-      font-size: 0.94rem;
+      padding-left: 1.5rem;
+      margin-top: 0.75rem;
+      margin-bottom: 1rem;
     }
     .service-list li {
-      margin-bottom: 0.2rem;
-    }
-    .about-section p {
-      margin-bottom: 0.4rem;
-      font-size: 0.95rem;
+      margin-bottom: 0.5rem;
     }
 
     /* --- Estilo para el banner y título --- */
     .about-title-banner {
       display: flex;
       align-items: center;
-      margin-bottom: 0.6rem;
+      margin-bottom: 0.8rem;
       flex-wrap: wrap;
     }
     .about-title-banner .banner-image {
@@ -124,7 +114,7 @@
       }
       .about-title-banner .banner-image {
         margin-right: 0;
-        margin-bottom: 0.75rem;
+        margin-bottom: 1rem;
       }
     }
 
@@ -135,21 +125,20 @@
     }
     .youtube-button-container {
       text-align: center;
-      margin-top: 0.8rem;
-      padding: 0 10px;
+      margin: 1rem 0 0.5rem 0;
+      padding: 0 15px;
     }
     .youtube-link-button {
       display: inline-block;
       background-color: #28a745;
       color: white;
       font-weight: bold;
-      padding: 11px 20px;
+      padding: 15px 30px;
       border-radius: 50px;
       text-decoration: none;
       animation: parpadeo 1s infinite;
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-      font-size: 0.95em;
-      line-height: 1.25;
+      font-size: 1.1em;
       transition: background-color 0.3s ease, transform 0.3s ease;
     }
     .youtube-link-button:hover {
@@ -169,7 +158,7 @@
   <script src="navbar.js"></script>
 
   <!-- Contenedor principal -->
-  <main class="container-fluid px-3 px-md-4 px-lg-5 my-2">
+  <main class="container mt-4 mb-1">
 
     <!-- Título y Banner -->
     <div class="about-title-banner">
@@ -183,28 +172,20 @@
 
     <!-- Contenedor de la sección about -->
     <div class="about-section shadow-sm">
-      <div class="row justify-content-center align-items-center g-3">
-        <div class="col-lg-4 text-center order-lg-2 d-flex flex-column align-items-center justify-content-center">
+      <div class="row justify-content-center align-items-center g-4">
+        <div class="col-lg-5 text-center order-lg-2">
           <div class="about-image">
             <img src="img/NicoleRU.jpg" alt="Nicole Ramírez Ulate - Líder de Agregando Valor Al Mundo" class="img-fluid rounded-circle shadow">
           </div>
-
-          <!-- BOTÓN YOUTUBE DEBAJO DE NICOLE A LA DERECHA -->
-          <div class="youtube-button-container">
-            <a href="https://www.youtube.com/channel/UCte5PsciTHjHxHyEWV9l4ng" target="_blank" rel="noopener noreferrer" class="youtube-link-button">
-              👉 Haz clic aquí para visitar nuestro canal de YouTube
-            </a>
-          </div>
         </div>
-
-        <div class="col-lg-8 text-center text-lg-start order-lg-1">
-          <p class="lead mb-1">En Agregando Valor Al Mundo, nos gusta aportar tecnología a su alcance:</p>
-          <h4 class="mt-1 mb-1">Nicole Ramírez Ulate y su equipo de trabajo</h4>
+        <div class="col-lg-7 text-center text-lg-start order-lg-1">
+          <p class="lead">En Agregando Valor Al Mundo, nos gusta aportar tecnología a su alcance:</p>
+          <h4 class="mt-3">Nicole Ramírez Ulate y su equipo de trabajo</h4>
           <p>
             <strong>Nicole Ramírez Ulate</strong> es la líder de <strong>Agregando Valor Al Mundo</strong> y encabeza, junto con su equipo de trabajo, el desarrollo de soluciones digitales y herramientas pensadas para resolver necesidades prácticas de forma clara y funcional.
           </p>
 
-          <h5 class="mt-2 mb-1">Servicios y Desarrollo de Software a Medida</h5>
+          <h5 class="mt-4">Servicios y Desarrollo de Software a Medida</h5>
           <p>
             Además de la plataforma multimedia, ofrecemos servicios de creación de <strong>programas a la medida</strong> para tus requerimientos específicos. Junto con su equipo de trabajo, se abordan proyectos orientados a la operación diaria, la organización de información y la digitalización de procesos:
           </p>
@@ -217,11 +198,18 @@
             <li><strong>Integración de datos y servicios:</strong> intercambio y conexión de información mediante <strong>APIs</strong>, <strong>JSON</strong> y <strong>XML</strong>.</li>
           </ul>
 
-          <p class="mb-0">
+          <p>
             Si necesitas una página web informativa, una aplicación de gestión, un sistema de escritorio o una solución de software a la medida, <a href="contacto.html" class="fw-bold">contáctanos</a>.
           </p>
         </div>
       </div>
+    </div>
+
+    <!-- BOTÓN YOUTUBE -->
+    <div class="youtube-button-container">
+      <a href="https://www.youtube.com/channel/UCte5PsciTHjHxHyEWV9l4ng" target="_blank" rel="noopener noreferrer" class="youtube-link-button">
+        👉 Haz clic aquí para visitar nuestro canal de YouTube
+      </a>
     </div>
 
   </main>
