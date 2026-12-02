@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Generador Automático de Videos - Multimedia Online</title>
-  <!-- Bootstrap 5.3.3 y estilos globales de tu suite multimediaonline -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <style>
@@ -39,22 +38,23 @@
       color: #f8fafc;
       border: 2px solid #1f2937;
       border-radius: 12px;
-      padding: 18px 20px;
+      padding: 16px 18px;
       height: 100%;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
     }
     .avm-card label {
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       color: #cbd5e1;
       font-weight: 600;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
     .avm-card .form-control,
     .avm-card .form-select {
       background-color: #1e293b;
       color: #f8fafc;
       border-color: #334155;
-      padding: 8px 11px;
+      padding: 7px 10px;
+      font-size: 0.9rem;
     }
     .avm-card .form-control:focus,
     .avm-card .form-select:focus {
@@ -68,8 +68,8 @@
     }
     .stage-box {
       width: 100%;
-      min-height: 390px;
-      max-height: 460px;
+      min-height: 380px;
+      max-height: 450px;
       background: #090d16;
       border-radius: 10px;
       border: 1px solid #334155;
@@ -93,12 +93,12 @@
       height: 100%;
     }
     .scenes-list {
-      max-height: 210px;
+      max-height: 230px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin-top: 4px;
+      margin-top: 6px;
     }
     .scene-card {
       background: #0f172a;
@@ -118,7 +118,7 @@
       background: #1e293b;
     }
     .status-bar {
-      padding: 10px 13px;
+      padding: 9px 12px;
       background: #0f172a;
       border-radius: 8px;
       font-size: 0.88rem;
@@ -139,7 +139,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
           <div>
             <h2 class="mb-0 fw-bold">🎬 Generador Automático de Videos</h2>
-            <small class="text-muted">Crea guiones, busca clips HD automáticamente y exporta sin marca de agua</small>
+            <small class="text-muted">Redacta por párrafos, asigna clips HD a cada escena, elige voz y exporta el video completo</small>
           </div>
           <div class="d-flex gap-2">
             <a href="editor_videos.html" class="btn btn-outline-primary btn-sm fw-semibold">✂️ Ir al Editor Manual</a>
@@ -147,21 +147,21 @@
         </div>
 
         <div class="row g-3 align-items-stretch flex-grow-1">
-          <!-- COLUMNA IZQUIERDA: PARÁMETROS -->
+          <!-- COLUMNA IZQUIERDA: PARÁMETROS Y GUION -->
           <div class="col-lg-5">
-            <div class="avm-card d-flex flex-column justify-content-between gap-3">
-              <div class="d-flex flex-column gap-3">
+            <div class="avm-card d-flex flex-column justify-content-between gap-2">
+              <div class="d-flex flex-column gap-2">
                 <div>
-                  <label for="topicInput">1. Tema o idea del video</label>
+                  <label for="topicInput">1. Tema o guion base del video</label>
                   <textarea
                     id="topicInput"
                     class="form-control"
                     rows="3"
-                    placeholder="Digite aquí el tema que desea que el sistema le genere el video. Sea lo más específico posible..."
+                    placeholder="Digite aquí el tema o escriba los párrafos del guion (separe párrafos con enter o sea lo más específico posible)..."
                   ></textarea>
                 </div>
 
-                <div class="row g-3">
+                <div class="row g-2">
                   <div class="col-sm-6">
                     <label for="formatSelect">Formato de video</label>
                     <select id="formatSelect" class="form-select">
@@ -176,29 +176,29 @@
                   </div>
                 </div>
 
-                <div class="row g-3">
+                <div class="row g-2">
                   <div class="col-sm-6">
-                    <label for="sourceSelect">Banco de videos HD</label>
-                    <select id="sourceSelect" class="form-select">
-                      <option value="pixabay" selected>Pixabay HD (Worker)</option>
-                    </select>
-                  </div>
-                  <div class="col-sm-6">
-                    <label for="langSelect">Idioma y Voz</label>
+                    <label for="langSelect">Idioma</label>
                     <select id="langSelect" class="form-select">
                       <option value="es-ES" selected>Español</option>
                       <option value="en-US">Inglés (English)</option>
                     </select>
                   </div>
+                  <div class="col-sm-6">
+                    <label for="voiceSelect">Voz disponible</label>
+                    <select id="voiceSelect" class="form-select">
+                      <option value="">Voz por defecto del sistema</option>
+                    </select>
+                  </div>
                 </div>
 
-                <div class="row g-3">
+                <div class="row g-2 align-items-end">
                   <div class="col-sm-6">
-                    <label for="subStyle">Subtítulos en video</label>
-                    <select id="subStyle" class="form-select">
-                      <option value="box" selected>Caja oscura moderna</option>
-                      <option value="yellow">Cine amarillo</option>
-                      <option value="none">Sin subtítulos</option>
+                    <label for="toneSelect">Estilo de locución</label>
+                    <select id="toneSelect" class="form-select">
+                      <option value="natural" selected>Natural con pausas (recomendado)</option>
+                      <option value="calm">Calmada y pausada</option>
+                      <option value="energetic">Dinámica y clara</option>
                     </select>
                   </div>
                   <div class="col-sm-6">
@@ -206,21 +206,32 @@
                     <input type="file" id="bgMusicInput" class="form-control" accept="audio/*" />
                   </div>
                 </div>
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-1">
+                  <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" id="chkSubtitles">
+                    <label class="form-check-label m-0" for="chkSubtitles">Subtítulos (1 línea)</label>
+                  </div>
+                  <select id="subStyle" class="form-select form-select-sm w-auto" aria-label="Estilo de subtítulo">
+                    <option value="box" selected>Caja oscura</option>
+                    <option value="yellow">Texto amarillo</option>
+                  </select>
+                </div>
               </div>
 
               <div class="d-flex flex-column gap-2 pt-2">
                 <button class="btn btn-lg text-white fw-bold" id="btnGenerate" style="background-color: #6610f2;" onclick="generarProyectoAutomatico()">
-                  ✨ 1. Generar Guion y Videos HD
+                  ✨ Generar Guion y Clips por Escena
                 </button>
 
                 <div class="status-bar" id="statusBox">
-                  Listo. Digite el tema arriba y pulse "Generar Guion y Videos HD".
+                  Listo. Digite el tema o párrafos arriba y pulse "Generar Guion y Clips por Escena".
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- COLUMNA DERECHA: REPRODUCTOR Y ESCENAS -->
+          <!-- COLUMNA DERECHA: REPRODUCTOR Y ESCENAS EDITABLES -->
           <div class="col-lg-7">
             <div class="avm-card d-flex flex-column justify-content-between gap-2">
               <div class="stage-box" id="stageBox">
@@ -228,15 +239,15 @@
               </div>
 
               <div class="d-flex flex-wrap gap-2">
-                <button class="btn btn-primary btn-sm px-3 py-2" onclick="reproducirVistaPrevia()">▶ Previsualizar en Vivo</button>
+                <button class="btn btn-primary btn-sm px-3 py-2" onclick="reproducirVistaPrevia()">▶ Previsualizar Todo</button>
                 <button class="btn btn-secondary btn-sm px-3 py-2" onclick="detenerTodo()">⏹ Detener</button>
                 <button class="btn btn-success btn-sm px-3 py-2 fw-bold" id="btnExport" onclick="exportarVideoFinal()" disabled>
-                  ⬇ Exportar y Descargar Video (Sin Marca de Agua)
+                  ⬇ Exportar Video Completo (Sin Marca de Agua)
                 </button>
               </div>
 
               <div>
-                <label>Escenas generadas automáticamente (edita el texto o cambia el clip cuando quieras):</label>
+                <label>Párrafos y clips por escena (edita cualquier texto o cambia el clip para que calce exacto):</label>
                 <div class="scenes-list" id="scenesContainer"></div>
               </div>
             </div>
@@ -253,8 +264,10 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <script>
-    const PIXABAY_PROXY_URL = "https://generador-ia.agregandovaloralmundo-arb.workers.dev/pixabay";
-    const MAX_SHORT_SECONDS = 180; // Estándar de 3 minutos para Short
+    const WORKER_BASE_URL = "https://generador-ia.agregandovaloralmundo-arb.workers.dev";
+    const PIXABAY_PROXY_URL = `${WORKER_BASE_URL}/pixabay`;
+    const GUION_PROXY_URL = `${WORKER_BASE_URL}/guion`;
+    const MAX_SHORT_SECONDS = 180;
 
     const OPCIONES_LARGAS = [
       { value: "90|6", label: "Corto (~1.5 min / 6 esc.)" },
@@ -275,14 +288,44 @@
 
     let escenas = [];
     let reproduciendo = false;
+    let exportando = false;
     let mediaRecorder = null;
     let chunks = [];
+    let vocesDisponibles = [];
 
     const formatSelect = document.getElementById('formatSelect');
     const durationSelect = document.getElementById('durationSelect');
+    const langSelect = document.getElementById('langSelect');
+    const voiceSelect = document.getElementById('voiceSelect');
+    const toneSelect = document.getElementById('toneSelect');
+    const chkSubtitles = document.getElementById('chkSubtitles');
     const stageBox = document.getElementById('stageBox');
     const canvas = document.getElementById('previewCanvas');
     const ctx = canvas.getContext('2d');
+
+    function cargarVoces() {
+      if (!('speechSynthesis' in window)) return;
+      vocesDisponibles = window.speechSynthesis.getVoices() || [];
+      const langPref = langSelect.value.split('-')[0].toLowerCase();
+      const prev = voiceSelect.value;
+
+      voiceSelect.innerHTML = '<option value="">Voz natural del sistema</option>';
+      vocesDisponibles.forEach((v, idx) => {
+        const matchLang = v.lang && v.lang.toLowerCase().startsWith(langPref);
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = `${v.name} (${v.lang})${matchLang ? ' ★' : ''}`;
+        voiceSelect.appendChild(opt);
+      });
+
+      if (prev && voiceSelect.querySelector(`option[value="${prev}"]`)) {
+        voiceSelect.value = prev;
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = cargarVoces;
+    }
 
     function sincronizarDuracionPorFormato(prevValue = "") {
       const esShort = formatSelect.value === "9:16";
@@ -329,16 +372,12 @@
       aplicarFormatoCanvas();
     });
 
-    durationSelect.addEventListener("change", () => {
-      const seg = Number((durationSelect.value || "240|10").split("|")[0]) || 0;
-      if (seg >= 600) {
-        setStatus(`⚠️ Video largo (${Math.round(seg / 60)} min): en grabaciones en vivo largas conviene vigilar memoria y tiempo del navegador.`);
-      }
-    });
+    langSelect.addEventListener("change", cargarVoces);
 
     window.addEventListener('DOMContentLoaded', () => {
       sincronizarDuracionPorFormato("240|10");
       aplicarFormatoCanvas();
+      cargarVoces();
     });
 
     function setStatus(msg) {
@@ -366,87 +405,152 @@
         .trim();
     }
 
-    function detectarKeywordsInteligentes(tema) {
-      const t = tema.toLowerCase();
-      if (t.includes('electric') || t.includes('volt') || t.includes('corriente') || t.includes('cable') || t.includes('breaker')) {
-        return ['electrician working', 'electrical panel', 'multimeter voltage', 'circuit board', 'power lines', 'soldering wire'];
+    function inferirKeywordDesdeTexto(texto, temaGeneral) {
+      const combinado = `${texto} ${temaGeneral}`.toLowerCase();
+      if (combinado.includes('herramient') || combinado.includes('multímetro') || combinado.includes('multimetro') || combinado.includes('pinza') || combinado.includes('destornillador') || combinado.includes('equipo')) {
+        return 'electrician tools multimeter';
       }
-      if (t.includes('program') || t.includes('código') || t.includes('codigo') || t.includes('web') || t.includes('software') || t.includes('javascript')) {
-        return ['programming code', 'software developer', 'computer screen', 'server room', 'typing laptop', 'cyber technology'];
+      if (combinado.includes('cuidado') || combinado.includes('seguridad') || combinado.includes('riesgo') || combinado.includes('cortar') || combinado.includes('energ') || combinado.includes('aisla')) {
+        return 'electrical safety technician';
       }
-      if (t.includes('música') || t.includes('musica') || t.includes('rock') || t.includes('guitar') || t.includes('cancion')) {
-        return ['electric guitar', 'music studio', 'concert stage', 'audio mixer', 'vinyl record', 'musician playing'];
+      if (combinado.includes('estudi') || combinado.includes('aprender') || combinado.includes('norma') || combinado.includes('código') || combinado.includes('codigo') || combinado.includes('plano')) {
+        return 'engineering blueprint study';
       }
-      return ['technology engineering', 'modern workspace', 'digital innovation', 'science laboratory', 'industrial machine'];
+      if (combinado.includes('tablero') || combinado.includes('cable') || combinado.includes('circuito') || combinado.includes('tensión') || combinado.includes('tension') || combinado.includes('electric')) {
+        return 'electrical panel wiring';
+      }
+      if (combinado.includes('program') || combinado.includes('software') || combinado.includes('web') || combinado.includes('código')) {
+        return 'software developer coding';
+      }
+      return 'technician workshop work';
     }
 
-    async function generarGuionEscenas(temaOriginal, numEscenas, segPorEscena, idioma) {
-      const tema = limpiarTemaUsuario(temaOriginal);
+    function construirGuionLocalVariado(tema, numEscenas, segPorEscena, idioma) {
       const esIngles = idioma === 'en-US';
-      const keywords = detectarKeywordsInteligentes(tema);
-
-      const plantillasEs = [
-        `Bienvenidos a Agregando Valor al Mundo. Hoy analizaremos a fondo: ${tema}. Comprender estos fundamentos desde el inicio te evitará fallas costosas y mejorará tu criterio técnico en cada proyecto.`,
-        `El primer pilar fundamental dentro de ${tema} es identificar correctamente cada componente y su función real dentro del sistema. Una lectura precisa de las especificaciones técnicas marca la diferencia entre un trabajo improvisado y uno profesional.`,
-        `En la práctica diaria, aplicar buenas prácticas sobre ${tema} exige verificar siempre las condiciones de operación antes de energizar o ejecutar cualquier prueba. La medición ordenada paso a paso garantiza resultados confiables.`,
-        `Uno de los errores más frecuentes al abordar ${tema} es pasar por alto las tolerancias, protecciones y normas básicas de seguridad. Revisar cada conexión y parámetro antes de cerrar el trabajo previene daños en los equipos.`,
-        `Cuando dominas los conceptos esenciales de ${tema}, diagnosticar fallas se vuelve un proceso lógico y rápido. Observa siempre el comportamiento bajo carga real y documenta cada ajuste realizado.`,
-        `Para seguir perfeccionando tus habilidades en ${tema}, te recomendamos practicar con casos reales y suscribirte al canal para más guías técnicas paso a paso.`
+      const bloquesEs = [
+        `Antes de tocar cualquier circuito o equipo, lo primero es detenerse, observar el entorno y confirmar que el área esté libre de humedad o tensiones peligrosas.`,
+        `Contar con las herramientas adecuadas —como buen multímetro, pinzas aisladas y destornilladores en buen estado— evita improvisaciones y reduce accidentes en campo.`,
+        `Leer bien el alcance del trabajo y revisar las especificaciones antes de intervenir permite presupuestar y ejecutar sin sorpresas a mitad de la tarea.`,
+        `La base de un buen técnico está en estudiar la teoría y las normas eléctricas vigentes, entendiendo por qué funciona cada protección y no solo qué cable conectar.`,
+        `Durante la medición y prueba, mantener un orden claro y comprobar ausencia de tensión paso a paso es un hábito que protege tanto al técnico como al cliente.`,
+        `Las herramientas dañadas o con aislamiento gastado deben reemplazarse de inmediato; una herramienta en mal estado puede fallar justo cuando más se necesita.`,
+        `Planificar el recorrido de cables, identificar cargas y respetar los límites de cada conductor asegura instalaciones limpias, seguras y fáciles de mantener.`,
+        `El aprendizaje continuo, la revisión detallada de cada conexión y la humildad para verificar dos veces son lo que distingue a un profesional confiable.`
       ];
 
-      const plantillasEn = [
-        `Welcome back to the channel. Today we are diving deep into ${tema}. Mastering these core concepts from day one will prevent costly mistakes and elevate your technical skills.`,
-        `The first key principle of ${tema} is understanding how every component interacts inside a real system. Reading technical specifications accurately separates beginners from true professionals.`,
-        `In real-world troubleshooting, applying ${tema} requires checking operating conditions step by step before running any live test. Proper measurement guarantees reliable outcomes.`,
-        `One of the most common mistakes with ${tema} is overlooking safety tolerances and protection limits. Double-checking every connection prevents equipment damage.`,
-        `Once you master the fundamentals of ${tema}, diagnosing issues becomes a fast and logical process. Always verify performance under real load conditions.`,
-        `Keep practicing these principles of ${tema} on real projects, and subscribe for more practical engineering and technology guides.`
+      const bloquesEn = [
+        `Before touching any circuit or equipment, pause to inspect the workspace and make sure there is no moisture or unexpected live voltage.`,
+        `Having the right tools—such as a reliable multimeter, insulated pliers, and proper screwdrivers—prevents guesswork and keeps work safe.`,
+        `Clarifying the job scope and checking technical requirements upfront helps avoid unexpected problems once the work is underway.`,
+        `Strong fundamentals come from studying electrical codes and theory so you understand how protections work rather than guessing connections.`,
+        `During testing and measurements, following a clear step-by-step routine protects both the technician and the equipment.`,
+        `Damaged tools or worn insulation should be replaced right away; faulty gear creates unnecessary risks on every job.`,
+        `Planning cable routes, checking loads, and respecting wire ratings leads to cleaner and safer installations.`,
+        `Continuous study, double-checking every connection, and disciplined habits build real professional reliability.`
       ];
 
-      const base = esIngles ? plantillasEn : plantillasEs;
-      const bloques = [];
+      const fuente = esIngles ? bloquesEn : bloquesEs;
+      const resultado = [];
       for (let i = 0; i < numEscenas; i++) {
-        bloques.push({
-          texto: base[i % base.length],
-          keyword: keywords[i % keywords.length],
+        const base = fuente[i % fuente.length];
+        const texto = i === 0
+          ? `${base} Hoy nos centramos en: ${tema}.`
+          : base;
+        resultado.push({
+          texto,
+          keyword: inferirKeywordDesdeTexto(texto, tema),
           duracion: segPorEscena
         });
       }
-      return bloques;
+      return resultado;
+    }
+
+    async function generarGuionEscenas(temaOriginal, numEscenas, segPorEscena, idioma) {
+      const parrafosManuales = temaOriginal
+        .split(/\n\s*\n|\r?\n/)
+        .map(p => p.trim())
+        .filter(p => p.length >= 15);
+
+      const temaLimpio = limpiarTemaUsuario(temaOriginal) || temaOriginal.trim();
+
+      // Si el usuario ya escribió varios párrafos detallados, respetamos esos párrafos y los repartimos/ajustamos
+      if (parrafosManuales.length >= 2) {
+        const total = Math.max(parrafosManuales.length, numEscenas);
+        const lista = [];
+        for (let i = 0; i < total; i++) {
+          const texto = parrafosManuales[i % parrafosManuales.length];
+          lista.push({
+            texto,
+            keyword: inferirKeywordDesdeTexto(texto, temaLimpio),
+            duracion: segPorEscena
+          });
+        }
+        return lista;
+      }
+
+      // Intentar generar guion variado con el Worker si existe la ruta /guion
+      try {
+        const res = await fetch(GUION_PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tema: temaLimpio,
+            numEscenas,
+            segPorEscena,
+            idioma
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.escenas) && data.escenas.length > 0) {
+            return data.escenas.slice(0, numEscenas).map(item => ({
+              texto: String(item.texto || '').trim(),
+              keyword: String(item.keyword || inferirKeywordDesdeTexto(item.texto || '', temaLimpio)).trim(),
+              duracion: segPorEscena
+            })).filter(x => x.texto.length > 0);
+          }
+        }
+      } catch {}
+
+      return construirGuionLocalVariado(temaLimpio, numEscenas, segPorEscena, idioma);
     }
 
     const cachePixabay = {};
-    async function buscarVideoPixabay(query) {
+    async function obtenerHitsPixabay(query) {
+      if (!cachePixabay[query]) {
+        const res = await fetch(`${PIXABAY_PROXY_URL}?q=${encodeURIComponent(query)}`);
+        if (!res.ok) throw new Error('Error al consultar Worker de Pixabay');
+        const data = await res.json();
+        cachePixabay[query] = Array.isArray(data.hits) ? data.hits : [];
+      }
+      return cachePixabay[query];
+    }
+
+    function mapearHitAClip(hit) {
+      const videos = hit.videos || {};
+      const v = videos.medium || videos.large || videos.small || videos.tiny;
+      if (!v || !v.url) return null;
+      return {
+        url: v.url,
+        thumb: (videos.tiny && videos.tiny.thumbnail) || (hit.picture_id ? `https://i.vimeocdn.com/video/${hit.picture_id}_640x360.jpg` : ''),
+        fuente: 'Pixabay HD'
+      };
+    }
+
+    async function buscarVideoPixabay(query, offset = 0) {
       try {
-        if (!cachePixabay[query]) {
-          const res = await fetch(`${PIXABAY_PROXY_URL}?q=${encodeURIComponent(query)}`);
-          if (!res.ok) throw new Error('Error al consultar Worker de Pixabay');
-          const data = await res.json();
-          cachePixabay[query] = Array.isArray(data.hits) ? data.hits : [];
-        }
-        const lista = cachePixabay[query];
-        if (!lista.length) return null;
-        const hit = lista.shift();
-        const videos = hit.videos || {};
-        const v = videos.medium || videos.large || videos.small || videos.tiny;
-        if (!v || !v.url) return null;
-        return {
-          url: v.url,
-          thumb: (videos.tiny && videos.tiny.thumbnail) || (hit.picture_id ? `https://i.vimeocdn.com/video/${hit.picture_id}_640x360.jpg` : ''),
-          fuente: 'Pixabay HD'
-        };
+        const hits = await obtenerHitsPixabay(query);
+        if (!hits.length) return null;
+        const hit = hits[offset % hits.length];
+        return mapearHitAClip(hit);
       } catch {
         return null;
       }
     }
 
-    async function obtenerClipParaEscena(keyword) {
-      return await buscarVideoPixabay(keyword);
-    }
-
     async function generarProyectoAutomatico() {
       const tema = document.getElementById('topicInput').value.trim();
-      if (!tema) return alert('Digite primero el tema que desea que el sistema le genere el video.');
+      if (!tema) return alert('Digite primero el tema o guion que desea que el sistema le genere el video.');
 
       sincronizarDuracionPorFormato(durationSelect.value);
       aplicarFormatoCanvas();
@@ -459,21 +563,22 @@
       }
 
       const segPorEscena = Math.max(6, Math.round(totalSeg / numEscenas));
-      const idioma = document.getElementById('langSelect').value;
+      const idioma = langSelect.value;
 
       document.getElementById('btnGenerate').disabled = true;
-      setStatus(`🧠 Redactando guion de ${numEscenas} escenas (${formatSelect.value} · ${totalSeg}s)...`);
+      setStatus(`🧠 Preparando párrafos y buscando clips HD por escena...`);
 
       const guion = await generarGuionEscenas(tema, numEscenas, segPorEscena, idioma);
       escenas = [];
 
       for (let i = 0; i < guion.length; i++) {
-        setStatus(`🎞️ Buscando clip HD ${i + 1} de ${guion.length} ("${guion[i].keyword}")...`);
-        const clip = await obtenerClipParaEscena(guion[i].keyword);
+        setStatus(`🎞️ Asignando clip a escena ${i + 1} de ${guion.length} ("${guion[i].keyword}")...`);
+        const clip = await buscarVideoPixabay(guion[i].keyword, i);
 
         escenas.push({
           texto: guion[i].texto,
           keyword: guion[i].keyword,
+          clipIndex: i,
           duracion: guion[i].duracion,
           videoUrl: clip ? clip.url : null,
           thumb: clip ? clip.thumb : '',
@@ -484,23 +589,29 @@
       renderizarListaEscenas();
       document.getElementById('btnGenerate').disabled = false;
       document.getElementById('btnExport').disabled = false;
-      const durTexto = totalSeg >= 60 ? `${(totalSeg / 60).toFixed(1)} min` : `${totalSeg}s`;
-      const avisoLargo = totalSeg >= 600 ? ' (Video largo: exporta con calma y vigila memoria del navegador)' : '';
-      setStatus(`✅ ¡Listo! ${escenas.length} escenas (${formatSelect.value} · ${durTexto})${avisoLargo}.`);
+      setStatus(`✅ Listo: ${escenas.length} escenas generadas. Puedes editar cada párrafo o pulsar "Cambiar clip".`);
     }
 
     async function cambiarClipEscena(idx) {
-      const nuevaClave = prompt('Palabra clave en inglés para buscar otro video:', escenas[idx].keyword);
-      if (!nuevaClave) return;
-      escenas[idx].keyword = nuevaClave.trim();
-      const clip = await obtenerClipParaEscena(escenas[idx].keyword);
+      const actual = escenas[idx];
+      if (!actual) return;
+      const nuevaClave = prompt('Escribe palabra clave (ej: electrician tools, wiring panel, safety helmet) para buscar clips:', actual.keyword);
+      if (nuevaClave === null) return;
+
+      const query = nuevaClave.trim() || actual.keyword;
+      const mismoQuery = query.toLowerCase() === actual.keyword.toLowerCase();
+      const nextIdx = mismoQuery ? (actual.clipIndex || 0) + 1 : 0;
+
+      actual.keyword = query;
+      const clip = await buscarVideoPixabay(query, nextIdx);
       if (clip) {
-        escenas[idx].videoUrl = clip.url;
-        escenas[idx].thumb = clip.thumb;
-        escenas[idx].fuente = clip.fuente;
+        actual.clipIndex = nextIdx;
+        actual.videoUrl = clip.url;
+        actual.thumb = clip.thumb;
+        actual.fuente = clip.fuente;
         renderizarListaEscenas();
       } else {
-        alert('No se encontraron más clips con esa palabra.');
+        alert('No se encontraron clips con esa palabra. Prueba con otra palabra clave.');
       }
     }
 
@@ -516,8 +627,8 @@
             <div class="d-flex flex-wrap align-items-center gap-2 small text-secondary">
               <span class="badge bg-primary">Escena ${idx + 1} (${esc.duracion}s)</span>
               <span class="badge bg-info text-dark">${esc.fuente}</span>
-              <span>Clave: <b>${esc.keyword}</b></span>
-              <button class="btn btn-outline-light btn-sm py-0 px-2" onclick="cambiarClipEscena(${idx})">🔄 Cambiar clip</button>
+              <span>Clip: <b>${esc.keyword}</b></span>
+              <button type="button" class="btn btn-outline-light btn-sm py-0 px-2" onclick="cambiarClipEscena(${idx})">🔄 Cambiar clip</button>
             </div>
             <textarea class="form-control form-control-sm mt-2" rows="2"
               onchange="escenas[${idx}].texto = this.value">${esc.texto}</textarea>
@@ -540,75 +651,129 @@
       ctx.drawImage(mediaEl, dx, dy, dw, dh);
     }
 
-    function dibujarSubtitulo(texto) {
-      const estilo = document.getElementById('subStyle').value;
-      if (estilo === 'none' || !texto) return;
+    function obtenerLineaSubtituloActual(texto, progreso) {
+      const limpio = (texto || '').replace(/\s+/g, ' ').trim();
+      if (!limpio) return '';
+      const frases = limpio.match(/[^.!?]+[.!?]?/g) || [limpio];
+      const idx = Math.min(frases.length - 1, Math.floor(progreso * frases.length));
+      let linea = frases[idx].trim();
+      if (linea.length > 78) {
+        const palabras = linea.split(' ');
+        const mitad = Math.floor(palabras.length / 2);
+        linea = progreso < 0.5 ? palabras.slice(0, mitad).join(' ') : palabras.slice(mitad).join(' ');
+      }
+      return linea.trim();
+    }
 
+    function dibujarSubtituloUnaLinea(texto, progreso) {
+      if (!chkSubtitles.checked || !texto) return;
+      const linea = obtenerLineaSubtituloActual(texto, progreso);
+      if (!linea) return;
+
+      const estilo = document.getElementById('subStyle').value;
       const esVertical = canvas.height > canvas.width;
-      const fontSize = esVertical ? 34 : 28;
+      const fontSize = esVertical ? 30 : 25;
       ctx.font = `bold ${fontSize}px Segoe UI`;
       ctx.textAlign = 'center';
-      const maxWidth = esVertical ? canvas.width - 90 : canvas.width - 180;
-      const palabras = texto.split(' ');
-      const lineas = [];
-      let actual = '';
 
-      for (const p of palabras) {
-        const prueba = actual + p + ' ';
-        if (ctx.measureText(prueba).width > maxWidth && actual !== '') {
-          lineas.push(actual.trim());
-          actual = p + ' ';
-        } else {
-          actual = prueba;
-        }
-      }
-      lineas.push(actual.trim());
-
-      const lineHeight = Math.round(fontSize * 1.28);
-      const totalH = lineas.length * lineHeight + 24;
-      const bottomMargin = esVertical ? 110 : 32;
-      const startY = canvas.height - totalH - bottomMargin;
-      const boxMarginX = esVertical ? 32 : 80;
+      const maxW = Math.min(canvas.width - 80, ctx.measureText(linea).width + 36);
+      const boxH = fontSize + 18;
+      const bottomMargin = esVertical ? 90 : 26;
+      const boxY = canvas.height - boxH - bottomMargin;
+      const boxX = (canvas.width - maxW) / 2;
 
       if (estilo === 'box') {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
-        ctx.fillRect(boxMarginX, startY, canvas.width - boxMarginX * 2, totalH);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.fillRect(boxX, boxY, maxW, boxH);
         ctx.fillStyle = '#ffffff';
       } else {
         ctx.fillStyle = '#fde047';
         ctx.shadowColor = '#000';
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 7;
       }
 
-      lineas.forEach((l, i) => {
-        ctx.fillText(l, canvas.width / 2, startY + Math.round(fontSize * 1.15) + i * lineHeight);
-      });
+      ctx.fillText(linea, canvas.width / 2, boxY + boxH / 2 + fontSize * 0.34, canvas.width - 60);
       ctx.shadowBlur = 0;
     }
 
-    function narrarTextoPromesa(texto, idioma) {
+    function prepararTextoConPausas(texto, tono) {
+      let t = (texto || '').trim();
+      if (tono === 'calm') {
+        t = t.replace(/,\s*/g, ', ... ');
+      }
+      return t;
+    }
+
+    function narrarTextoConRespaldo(texto, idioma, duracionSeg) {
       return new Promise((resolve) => {
-        if (!('speechSynthesis' in window)) return resolve();
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(texto);
-        utter.lang = idioma;
-        utter.rate = 1.0;
-        utter.onend = resolve;
-        utter.onerror = resolve;
-        window.speechSynthesis.speak(utter);
+        let resuelto = false;
+        const terminar = () => {
+          if (!resuelto) {
+            resuelto = true;
+            resolve();
+          }
+        };
+
+        // Tope de seguridad por escena para que nunca se quede trabada una escena
+        const maxEsperaMs = Math.max(3000, (duracionSeg + 2) * 1000);
+        const timerSeguridad = setTimeout(terminar, maxEsperaMs);
+
+        if (!('speechSynthesis' in window)) {
+          clearTimeout(timerSeguridad);
+          terminar();
+          return;
+        }
+
+        try {
+          window.speechSynthesis.cancel();
+          const tono = toneSelect.value;
+          const utter = new SpeechSynthesisUtterance(prepararTextoConPausas(texto, tono));
+          utter.lang = idioma;
+
+          if (tono === 'calm') {
+            utter.rate = 0.9;
+            utter.pitch = 0.96;
+          } else if (tono === 'energetic') {
+            utter.rate = 1.06;
+            utter.pitch = 1.06;
+          } else {
+            utter.rate = 0.97;
+            utter.pitch = 1.01;
+          }
+
+          if (voiceSelect.value !== "") {
+            const v = vocesDisponibles[Number(voiceSelect.value)];
+            if (v) utter.voice = v;
+          }
+
+          utter.onend = () => {
+            clearTimeout(timerSeguridad);
+            terminar();
+          };
+          utter.onerror = () => {
+            clearTimeout(timerSeguridad);
+            terminar();
+          };
+
+          window.speechSynthesis.speak(utter);
+        } catch {
+          clearTimeout(timerSeguridad);
+          terminar();
+        }
       });
     }
 
     async function ejecutarLineaDeTiempo(grabando = false) {
       if (!escenas.length) return;
       reproduciendo = true;
-      const idioma = document.getElementById('langSelect').value;
+      exportando = grabando;
+      const idioma = langSelect.value;
 
       let bgAudio = null;
       const fileInput = document.getElementById('bgMusicInput');
       if (fileInput.files && fileInput.files[0]) {
         bgAudio = new Audio(URL.createObjectURL(fileInput.files[0]));
-        bgAudio.volume = 0.22;
+        bgAudio.volume = 0.18;
         bgAudio.loop = true;
         await bgAudio.play().catch(() => {});
       }
@@ -622,10 +787,10 @@
       for (let i = 0; i < escenas.length; i++) {
         if (!reproduciendo) break;
         const esc = escenas[i];
-        setStatus(`${grabando ? '🔴 Grabando' : '▶ Reproduciendo'} escena ${i + 1} de ${escenas.length} (${esc.duracion}s)...`);
+        setStatus(`${grabando ? 'Exportando' : 'Reproduciendo'} escena ${i + 1} de ${escenas.length}...`);
 
-        let vozTerminada = false;
-        narrarTextoPromesa(esc.texto, idioma).then(() => { vozTerminada = true; });
+        let vozLista = false;
+        narrarTextoConRespaldo(esc.texto, idioma, esc.duracion).then(() => { vozLista = true; });
 
         let videoListo = false;
         if (esc.videoUrl) {
@@ -639,15 +804,22 @@
         }
 
         const inicio = performance.now();
-        const durMinMs = esc.duracion * 1000;
+        const durMinMs = Math.max(2500, (esc.duracion || 8) * 1000);
 
         await new Promise((resolve) => {
           function frame(now) {
-            const transcurrido = now - inicio;
-            if (!reproduciendo || (transcurrido >= durMinMs && vozTerminada)) {
+            if (!reproduciendo) {
               resolve();
               return;
             }
+            const transcurrido = now - inicio;
+            const progreso = Math.min(1, transcurrido / durMinMs);
+
+            if (transcurrido >= durMinMs && vozLista) {
+              resolve();
+              return;
+            }
+
             if (videoListo && vidEl.readyState >= 2) {
               dibujarMedioAjustado(vidEl, vidEl.videoWidth, vidEl.videoHeight);
             } else {
@@ -657,7 +829,8 @@
               ctx.fillStyle = grad;
               ctx.fillRect(0, 0, canvas.width, canvas.height);
             }
-            dibujarSubtitulo(esc.texto);
+
+            dibujarSubtituloUnaLinea(esc.texto, progreso);
             requestAnimationFrame(frame);
           }
           requestAnimationFrame(frame);
@@ -665,8 +838,11 @@
       }
 
       if (bgAudio) bgAudio.pause();
-      window.speechSynthesis.cancel();
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
       reproduciendo = false;
+      exportando = false;
     }
 
     function reproducirVistaPrevia() {
@@ -675,6 +851,7 @@
     }
 
     async function exportarVideoFinal() {
+      if (!escenas.length) return;
       detenerTodo();
       chunks = [];
       const stream = canvas.captureStream(30);
@@ -682,18 +859,19 @@
         ? 'video/webm;codecs=vp9'
         : 'video/webm';
 
-      mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 });
-      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4500000 });
+      mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
       mediaRecorder.onstop = () => {
+        if (!chunks.length) return;
         const blob = new Blob(chunks, { type: mime });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = `video-avm-${Date.now()}.webm`;
         a.click();
-        setStatus('✅ ¡Video exportado y descargado sin marca de agua!');
+        setStatus('✅ Video completo exportado y descargado sin marca de agua.');
       };
 
-      mediaRecorder.start();
+      mediaRecorder.start(500);
       await ejecutarLineaDeTiempo(true);
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         mediaRecorder.stop();
@@ -702,9 +880,12 @@
 
     function detenerTodo() {
       reproduciendo = false;
-      window.speechSynthesis.cancel();
+      exportando = false;
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-        mediaRecorder.stop();
+        try { mediaRecorder.stop(); } catch {}
       }
     }
   </script>
