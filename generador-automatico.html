@@ -3,32 +3,66 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Generador Automático de Videos - Tu plataforma multimedia</title>
+  <title>Generador Automático de Videos - Multimedia Online</title>
   <!-- Bootstrap 5.3.3 y estilos globales de tu suite multimediaonline -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    .main-wrapper {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    #navbar-placeholder,
+    #footer-placeholder {
+      flex-shrink: 0;
+    }
+    .page-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      padding: 16px 12px;
+    }
+    .avm-shell {
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
     .avm-card {
       background: #111827;
       color: #f8fafc;
-      border: 1px solid #1f2937;
+      border: 2px solid #1f2937;
       border-radius: 12px;
-      padding: 18px;
+      padding: 20px;
+      height: 100%;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
     }
     .avm-card label {
-      font-size: 0.85rem;
-      color: #94a3b8;
+      font-size: 0.86rem;
+      color: #cbd5e1;
       font-weight: 600;
-      margin-bottom: 4px;
+      margin-bottom: 5px;
     }
     .avm-card .form-control,
     .avm-card .form-select {
       background-color: #1e293b;
       color: #f8fafc;
       border-color: #334155;
+      padding: 8px 11px;
+    }
+    .avm-card .form-control:focus,
+    .avm-card .form-select:focus {
+      background-color: #1e293b;
+      color: #f8fafc;
+      border-color: #6610f2;
+      box-shadow: 0 0 0 0.2rem rgba(102, 16, 242, 0.25);
     }
     .avm-card .form-control::placeholder {
-      color: #64748b;
+      color: #94a3b8;
     }
     #previewCanvas {
       width: 100%;
@@ -38,11 +72,12 @@
       border: 1px solid #334155;
     }
     .scenes-list {
-      max-height: 400px;
+      max-height: 360px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      margin-top: 6px;
     }
     .scene-card {
       background: #0f172a;
@@ -62,118 +97,131 @@
       background: #1e293b;
     }
     .status-bar {
-      padding: 10px 14px;
+      padding: 11px 14px;
       background: #0f172a;
       border-radius: 8px;
       font-size: 0.9rem;
-      color: #a5b4fc;
+      color: #c7d2fe;
       border-left: 4px solid #6610f2;
     }
   </style>
 </head>
 <body>
+  <div class="main-wrapper">
+    <!-- NAVBAR DE TU SUITE MULTIMEDIAONLINE -->
+    <div id="navbar-placeholder"></div>
+    <script src="navbar.js"></script>
 
-  <!-- NAVBAR DE TU SUITE MULTIMEDIAONLINE -->
-  <div id="navbar-placeholder"></div>
-  <script src="navbar.js"></script>
-
-  <!-- CONTENIDO PRINCIPAL INTEGRADO -->
-  <div class="main-content container-fluid py-4 px-3 px-md-4" style="max-width: 1380px; margin: 0 auto;">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-      <div>
-        <h2 class="mb-0 fw-bold">🎬 Generador Automático de Videos (Estilo InVideo)</h2>
-        <small class="text-muted">Crea guiones, busca clips HD 16:9 automáticamente y exporta sin marca de agua</small>
-      </div>
-      <div class="d-flex gap-2">
-        <a href="editor_videos.html" class="btn btn-outline-primary btn-sm">✂️ Ir al Editor Manual</a>
-      </div>
-    </div>
-
-    <div class="row g-3">
-      <!-- COLUMNA IZQUIERDA: PARÁMETROS -->
-      <div class="col-lg-4">
-        <div class="avm-card d-flex flex-column gap-3">
+    <!-- CONTENIDO PRINCIPAL INTEGRADO -->
+    <main class="page-main">
+      <div class="avm-shell">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
           <div>
-            <label for="topicInput">1. Idea o tema del video</label>
-            <textarea id="topicInput" class="form-control" rows="3" placeholder="Ej: Términos esenciales de electricidad que debe dominar un electricista principiante"></textarea>
+            <h2 class="mb-1 fw-bold">🎬 Generador Automático de Videos</h2>
+            <small class="text-muted">Crea guiones, busca clips HD 16:9 automáticamente y exporta sin marca de agua</small>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="editor_videos.html" class="btn btn-outline-primary btn-sm fw-semibold">✂️ Ir al Editor Manual</a>
+          </div>
+        </div>
+
+        <div class="row g-4 align-items-stretch">
+          <!-- COLUMNA IZQUIERDA: PARÁMETROS -->
+          <div class="col-lg-5">
+            <div class="avm-card d-flex flex-column justify-content-between gap-3">
+              <div class="d-flex flex-column gap-3">
+                <div>
+                  <label for="topicInput">1. Tema o idea del video</label>
+                  <textarea
+                    id="topicInput"
+                    class="form-control"
+                    rows="4"
+                    placeholder="Digite aquí el tema que desea que el sistema le genere el video. Sea lo más específico posible..."
+                  ></textarea>
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-sm-6">
+                    <label for="durationSelect">Duración del video</label>
+                    <select id="durationSelect" class="form-select">
+                      <option value="90|6">Corto (~1.5 min / 6 esc.)</option>
+                      <option value="240|10" selected>Medio (~4 min / 10 esc.)</option>
+                      <option value="480|16">YouTube (~8 min / 16 esc.)</option>
+                      <option value="600|20">Extendido (~10 min / 20 esc.)</option>
+                    </select>
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="sourceSelect">Banco de videos HD</label>
+                    <select id="sourceSelect" class="form-select">
+                      <option value="pixabay" selected>Pixabay HD (Worker)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-sm-6">
+                    <label for="langSelect">Idioma y Voz</label>
+                    <select id="langSelect" class="form-select">
+                      <option value="es-ES" selected>Español</option>
+                      <option value="en-US">Inglés (English)</option>
+                    </select>
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="subStyle">Subtítulos en video</label>
+                    <select id="subStyle" class="form-select">
+                      <option value="box" selected>Caja oscura moderna</option>
+                      <option value="yellow">Cine amarillo</option>
+                      <option value="none">Sin subtítulos</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="bgMusicInput">Música de fondo opcional (MP3/WAV)</label>
+                  <input type="file" id="bgMusicInput" class="form-control" accept="audio/*" />
+                </div>
+              </div>
+
+              <div class="d-flex flex-column gap-3 pt-1">
+                <button class="btn btn-lg text-white fw-bold" id="btnGenerate" style="background-color: #6610f2;" onclick="generarProyectoAutomatico()">
+                  ✨ 1. Generar Guion y Videos HD
+                </button>
+
+                <div class="status-bar" id="statusBox">
+                  Listo. Digite el tema arriba y pulse "Generar Guion y Videos HD".
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="row g-2">
-            <div class="col-6">
-              <label for="durationSelect">Duración del video</label>
-              <select id="durationSelect" class="form-select">
-                <option value="90|6">Corto (~1.5 min / 6 esc.)</option>
-                <option value="240|10" selected>Medio (~4 min / 10 esc.)</option>
-                <option value="480|16">YouTube (~8 min / 16 esc.)</option>
-                <option value="600|20">Extendido (~10 min / 20 esc.)</option>
-              </select>
-            </div>
-            <div class="col-6">
-              <label for="sourceSelect">Banco de videos HD</label>
-              <select id="sourceSelect" class="form-select">
-                <option value="pixabay" selected>Pixabay HD (Worker)</option>
-              </select>
-            </div>
-          </div>
+          <!-- COLUMNA DERECHA: REPRODUCTOR Y ESCENAS -->
+          <div class="col-lg-7">
+            <div class="avm-card d-flex flex-column gap-3">
+              <canvas id="previewCanvas" width="1280" height="720"></canvas>
 
-          <div class="row g-2">
-            <div class="col-6">
-              <label for="langSelect">Idioma y Voz</label>
-              <select id="langSelect" class="form-select">
-                <option value="es-ES" selected>Español</option>
-                <option value="en-US">Inglés (English)</option>
-              </select>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" onclick="reproducirVistaPrevia()">▶ Previsualizar en Vivo</button>
+                <button class="btn btn-secondary" onclick="detenerTodo()">⏹ Detener</button>
+                <button class="btn btn-success fw-bold" id="btnExport" onclick="exportarVideoFinal()" disabled>
+                  ⬇ Exportar y Descargar Video (Sin Marca de Agua)
+                </button>
+              </div>
+
+              <div>
+                <label>Escenas generadas automáticamente (edita el texto o cambia el clip cuando quieras):</label>
+                <div class="scenes-list" id="scenesContainer"></div>
+              </div>
             </div>
-            <div class="col-6">
-              <label for="subStyle">Subtítulos en video</label>
-              <select id="subStyle" class="form-select">
-                <option value="box" selected>Caja oscura moderna</option>
-                <option value="yellow">Cine amarillo</option>
-                <option value="none">Sin subtítulos</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label for="bgMusicInput">Música de fondo opcional (MP3/WAV)</label>
-            <input type="file" id="bgMusicInput" class="form-control" accept="audio/*" />
-          </div>
-
-          <button class="btn btn-lg text-white fw-bold" id="btnGenerate" style="background-color: #6610f2;" onclick="generarProyectoAutomatico()">
-            ✨ 1. Generar Guion y Videos HD
-          </button>
-
-          <div class="status-bar" id="statusBox">
-            Listo. Escribe tu idea arriba y pulsa "Generar Guion y Videos HD".
           </div>
         </div>
       </div>
+    </main>
 
-      <!-- COLUMNA DERECHA: REPRODUCTOR Y ESCENAS -->
-      <div class="col-lg-8">
-        <div class="avm-card d-flex flex-column gap-3">
-          <canvas id="previewCanvas" width="1280" height="720"></canvas>
-
-          <div class="d-flex flex-wrap gap-2">
-            <button class="btn btn-primary" onclick="reproducirVistaPrevia()">▶ Previsualizar en Vivo</button>
-            <button class="btn btn-secondary" onclick="detenerTodo()">⏹ Detener</button>
-            <button class="btn btn-success fw-bold" id="btnExport" onclick="exportarVideoFinal()" disabled>
-              ⬇ Exportar y Descargar Video (Sin Marca de Agua)
-            </button>
-          </div>
-
-          <div>
-            <label>Escenas generadas automáticamente (edita el texto o cambia el clip cuando quieras):</label>
-            <div class="scenes-list" id="scenesContainer"></div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- FOOTER DE TU SUITE MULTIMEDIAONLINE -->
+    <div id="footer-placeholder"></div>
+    <script src="footer.js"></script>
   </div>
 
-  <!-- FOOTER DE TU SUITE MULTIMEDIAONLINE -->
-  <div id="footer-placeholder"></div>
-  <script src="footer.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <script>
@@ -292,7 +340,7 @@
 
     async function generarProyectoAutomatico() {
       const tema = document.getElementById('topicInput').value.trim();
-      if (!tema) return alert('Escribe primero la idea o tema del video.');
+      if (!tema) return alert('Digite primero el tema que desea que el sistema le genere el video.');
 
       const [totalSeg, numEscenas] = document.getElementById('durationSelect').value.split('|').map(Number);
       const segPorEscena = Math.max(12, Math.round(totalSeg / numEscenas));
