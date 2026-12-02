@@ -68,8 +68,7 @@
     }
     .stage-box {
       width: 100%;
-      min-height: 365px;
-      max-height: 430px;
+      height: 390px;
       background: #090d16;
       border-radius: 10px;
       border: 1px solid #334155;
@@ -93,7 +92,7 @@
       height: 100%;
     }
     .scenes-list {
-      max-height: 220px;
+      max-height: 225px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -136,8 +135,8 @@
       top: 0;
       bottom: 0;
       width: 0%;
-      background: rgba(255, 255, 255, 0.24);
-      transition: width 0.2s linear;
+      background: rgba(255, 255, 255, 0.28);
+      transition: width 0.15s linear;
       pointer-events: none;
     }
     .clip-option-card {
@@ -191,12 +190,17 @@
             <div class="avm-card d-flex flex-column justify-content-between gap-2">
               <div class="d-flex flex-column gap-2">
                 <div>
-                  <label for="topicInput">1. Tema o guion base del video</label>
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label for="topicInput" class="m-0">1. Tema o guion por párrafos (cada párrafo = 1 escena)</label>
+                    <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size:0.75rem;" onclick="aplicarGuionDesdeCaja()">
+                      ↻ Sincronizar párrafos
+                    </button>
+                  </div>
                   <textarea
                     id="topicInput"
                     class="form-control"
-                    rows="3"
-                    placeholder="Digite aquí el tema o escriba los párrafos del guion (sea lo más específico posible)..."
+                    rows="4"
+                    placeholder="Escriba el tema o pegue los párrafos del guion (separe cada escena con un salto de línea o párrafo)..."
                   ></textarea>
                 </div>
 
@@ -248,10 +252,10 @@
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-1">
                   <div class="form-check form-switch m-0">
-                    <input class="form-check-input" type="checkbox" id="chkSubtitles">
+                    <input class="form-check-input" type="checkbox" id="chkSubtitles" onchange="refrescarVistaActual()">
                     <label class="form-check-label m-0" for="chkSubtitles">Subtítulos (1 línea)</label>
                   </div>
-                  <select id="subStyle" class="form-select form-select-sm w-auto" aria-label="Estilo de subtítulo">
+                  <select id="subStyle" class="form-select form-select-sm w-auto" aria-label="Estilo de subtítulo" onchange="refrescarVistaActual()">
                     <option value="box" selected>Caja oscura</option>
                     <option value="yellow">Texto amarillo</option>
                   </select>
@@ -313,7 +317,7 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content bg-dark text-white border-primary border-2">
         <div class="modal-header border-secondary py-2">
-          <h6 class="modal-title fw-bold">🔎 Buscar Clip para la Escena</h6>
+          <h6 class="modal-title fw-bold" id="buscarClipModalTitle">🔎 Buscar Clip para la Escena</h6>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar"></button>
         </div>
         <div class="modal-body">
@@ -335,7 +339,7 @@
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content bg-dark text-white border-success border-2">
         <div class="modal-header border-secondary py-2">
-          <h6 class="modal-title fw-bold">🎬 Elige un Video de los Resultados</h6>
+          <h6 class="modal-title fw-bold" id="seleccionarClipModalTitle">🎬 Elige un Video de los Resultados</h6>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar"></button>
         </div>
         <div class="modal-body" style="max-height: 62vh; overflow-y: auto;">
@@ -354,12 +358,12 @@
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content bg-dark text-white border-info border-2">
         <div class="modal-header border-secondary py-2">
-          <h6 class="modal-title fw-bold">✏️ Cambiar / Editar Texto de la Escena</h6>
+          <h6 class="modal-title fw-bold" id="editarTextoModalTitle">✏️ Cambiar / Editar Texto de la Escena</h6>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar"></button>
         </div>
         <div class="modal-body">
           <label for="modalEscenaTextoInput" class="form-label small text-light mb-1">
-            Escribe o pega aquí el párrafo exacto para esta escena:
+            Texto seleccionado listo para sustituir o editar (puedes pegar texto desde otra IA):
           </label>
           <textarea id="modalEscenaTextoInput" class="form-control bg-secondary text-white border-0" rows="5"></textarea>
         </div>
@@ -400,6 +404,7 @@
     let reproduciendo = false;
     let exportando = false;
     let exportCancelado = false;
+    let animFrameId = null;
     let mediaRecorder = null;
     let chunks = [];
     let vocesDisponibles = [];
@@ -407,7 +412,9 @@
     let escenaActivaIdx = null;
     let resultadosClipActuales = [];
     let clipElegidoTemp = null;
+    let ultimoFrameDibujado = null;
 
+    const topicInput = document.getElementById('topicInput');
     const formatSelect = document.getElementById('formatSelect');
     const durationSelect = document.getElementById('durationSelect');
     const langSelect = document.getElementById('langSelect');
@@ -426,6 +433,10 @@
     const buscarClipModal = new bootstrap.Modal(document.getElementById('buscarClipModal'));
     const seleccionarClipModal = new bootstrap.Modal(document.getElementById('seleccionarClipModal'));
     const editarTextoEscenaModal = new bootstrap.Modal(document.getElementById('editarTextoEscenaModal'));
+
+    const buscarClipModalTitle = document.getElementById('buscarClipModalTitle');
+    const seleccionarClipModalTitle = document.getElementById('seleccionarClipModalTitle');
+    const editarTextoModalTitle = document.getElementById('editarTextoModalTitle');
 
     const modalClipKeywordInput = document.getElementById('modalClipKeywordInput');
     const btnConfirmarBuscarClip = document.getElementById('btnConfirmarBuscarClip');
@@ -538,6 +549,17 @@
       ctx.fillText('Sin Marca de Agua', canvas.width / 2, canvas.height / 2 + 20);
     }
 
+    function refrescarVistaActual() {
+      if (!reproduciendo && ultimoFrameDibujado) {
+        renderizarCuadroEscena(
+          ultimoFrameDibujado.esc,
+          ultimoFrameDibujado.vidEl,
+          ultimoFrameDibujado.videoListo,
+          ultimoFrameDibujado.progreso
+        );
+      }
+    }
+
     function limpiarTemaUsuario(raw) {
       return raw
         .replace(/^(h[aá]game|hazme|crea|crear|genera|generar|quiero)\s+(un\s+)?(video|short|guion)\s+(sobre|de|acerca\s+de)\s+/i, '')
@@ -569,34 +591,31 @@
     function construirGuionLocalVariado(tema, numEscenas, segPorEscena, idioma) {
       const esIngles = idioma === 'en-US';
       const bloquesEs = [
-        `Antes de tocar cualquier circuito o equipo, lo primero es detenerse, observar el entorno y confirmar que el área esté libre de humedad o tensiones peligrosas.`,
-        `Contar con las herramientas adecuadas —como buen multímetro, pinzas aisladas y destornilladores en buen estado— evita improvisaciones y reduce accidentes en campo.`,
-        `Leer bien el alcance del trabajo y revisar las especificaciones antes de intervenir permite presupuestar y ejecutar sin sorpresas a mitad de la tarea.`,
-        `La base de un buen técnico está en estudiar la teoría y las normas eléctricas vigentes, entendiendo por qué funciona cada protección y no solo qué cable conectar.`,
-        `Durante la medición y prueba, mantener un orden claro y comprobar ausencia de tensión paso a paso es un hábito que protege tanto al técnico como al cliente.`,
-        `Las herramientas dañadas o con aislamiento gastado deben reemplazarse de inmediato; una herramienta en mal estado puede fallar justo cuando más se necesita.`,
-        `Planificar el recorrido de cables, identificar cargas y respetar los límites de cada conductor asegura instalaciones limpias, seguras y fáciles de mantener.`,
-        `El aprendizaje continuo, la revisión detallada de cada conexión y la humildad para verificar dos veces son lo que distingue a un profesional confiable.`
+        `Antes de intervenir cualquier circuito o equipo, observa el entorno y verifica la ausencia de humedad o tensiones peligrosas.`,
+        `Contar con multímetro confiable, pinzas aisladas y destornilladores en buen estado evita improvisaciones y reduce riesgos en campo.`,
+        `Revisar el alcance real del trabajo y las especificaciones técnicas antes de iniciar permite planificar sin sorpresas.`,
+        `Estudiar la teoría y la normativa eléctrica ayuda a comprender cómo actúa cada protección más allá de conectar cables.`,
+        `Durante las pruebas y mediciones, seguir un orden claro y comprobar paso a paso protege al técnico y al equipo.`,
+        `Sustituir herramientas con aislamiento gastado o daños visibles previene fallas críticas durante el trabajo.`,
+        `Organizar conductores, calcular cargas y respetar límites operativos produce instalaciones ordenadas y seguras.`,
+        `La capacitación constante, la revisión detallada y la prudencia en cada paso definen a un buen electricista.`
       ];
 
       const bloquesEn = [
-        `Before touching any circuit or equipment, pause to inspect the workspace and make sure there is no moisture or unexpected live voltage.`,
-        `Having the right tools—such as a reliable multimeter, insulated pliers, and proper screwdrivers—prevents guesswork and keeps work safe.`,
-        `Clarifying the job scope and checking technical requirements upfront helps avoid unexpected problems once the work is underway.`,
-        `Strong fundamentals come from studying electrical codes and theory so you understand how protections work rather than guessing connections.`,
-        `During testing and measurements, following a clear step-by-step routine protects both the technician and the equipment.`,
-        `Damaged tools or worn insulation should be replaced right away; faulty gear creates unnecessary risks on every job.`,
-        `Planning cable routes, checking loads, and respecting wire ratings leads to cleaner and safer installations.`,
-        `Continuous study, double-checking every connection, and disciplined habits build real professional reliability.`
+        `Before touching any circuit or equipment, inspect the area and verify there is no moisture or hazardous live voltage.`,
+        `Having a reliable multimeter, insulated pliers, and proper screwdrivers prevents guesswork and reduces on-site accidents.`,
+        `Reviewing the job scope and technical specifications beforehand helps plan work smoothly without surprises.`,
+        `Studying electrical theory and codes helps you understand how protections operate rather than relying on trial and error.`,
+        `During testing and measurements, following a clear step-by-step sequence protects both people and equipment.`,
+        `Replacing worn insulation or damaged tools right away prevents unexpected failures during active work.`,
+        `Planning cable paths, checking loads, and respecting conductor limits leads to clean and safe installations.`,
+        `Ongoing study, careful verification, and disciplined habits distinguish a reliable technician.`
       ];
 
       const fuente = esIngles ? bloquesEn : bloquesEs;
       const resultado = [];
       for (let i = 0; i < numEscenas; i++) {
-        const base = fuente[i % fuente.length];
-        const texto = i === 0
-          ? `${base} Enfoque de hoy: ${tema}.`
-          : base;
+        const texto = fuente[i % fuente.length];
         resultado.push({
           texto,
           keyword: inferirKeywordDesdeTexto(texto, tema),
@@ -606,26 +625,24 @@
       return resultado;
     }
 
-    async function generarGuionEscenas(temaOriginal, numEscenas, segPorEscena, idioma) {
-      const parrafosManuales = temaOriginal
+    function extraerParrafosManuales(textoBruto) {
+      return textoBruto
         .split(/\n\s*\n|\r?\n/)
         .map(p => p.trim())
-        .filter(p => p.length >= 12);
+        .filter(p => p.length > 0);
+    }
 
+    async function generarGuionEscenas(temaOriginal, numEscenas, segPorEscena, idioma) {
+      const parrafosManuales = extraerParrafosManuales(temaOriginal);
       const temaLimpio = limpiarTemaUsuario(temaOriginal) || temaOriginal.trim();
 
+      // Si hay 2 o más párrafos/estrofas, cada párrafo corresponde a una escena
       if (parrafosManuales.length >= 2) {
-        const total = Math.max(parrafosManuales.length, numEscenas);
-        const lista = [];
-        for (let i = 0; i < total; i++) {
-          const texto = parrafosManuales[i % parrafosManuales.length];
-          lista.push({
-            texto,
-            keyword: inferirKeywordDesdeTexto(texto, temaLimpio),
-            duracion: segPorEscena
-          });
-        }
-        return lista;
+        return parrafosManuales.map(texto => ({
+          texto,
+          keyword: inferirKeywordDesdeTexto(texto, temaLimpio),
+          duracion: segPorEscena
+        }));
       }
 
       try {
@@ -652,6 +669,38 @@
       } catch {}
 
       return construirGuionLocalVariado(temaLimpio, numEscenas, segPorEscena, idioma);
+    }
+
+    async function aplicarGuionDesdeCaja() {
+      const parrafos = extraerParrafosManuales(topicInput.value);
+      if (!parrafos.length) return;
+
+      const segBase = escenas[0] ? escenas[0].duracion : 12;
+      const nuevasEscenas = [];
+
+      for (let i = 0; i < parrafos.length; i++) {
+        const existente = escenas[i];
+        const texto = parrafos[i];
+        const kw = existente ? existente.keyword : inferirKeywordDesdeTexto(texto, texto);
+        const clip = existente && existente.videoUrl
+          ? { url: existente.videoUrl, thumb: existente.thumb, fuente: existente.fuente }
+          : await buscarVideoPixabay(kw, i);
+
+        nuevasEscenas.push({
+          texto,
+          keyword: kw,
+          clipIndex: i,
+          duracion: existente ? existente.duracion : segBase,
+          videoUrl: clip ? clip.url : null,
+          thumb: clip ? clip.thumb : '',
+          fuente: clip ? clip.fuente : 'Fondo Dinámico'
+        });
+      }
+
+      escenas = nuevasEscenas;
+      renderizarListaEscenas();
+      btnExport.disabled = escenas.length === 0;
+      setStatus(`✅ Sincronizados ${escenas.length} párrafos como escenas.`);
     }
 
     const cachePixabay = {};
@@ -701,9 +750,10 @@
     }
 
     async function generarProyectoAutomatico() {
-      const tema = document.getElementById('topicInput').value.trim();
+      const tema = topicInput.value.trim();
       if (!tema) return;
 
+      detenerTodo();
       sincronizarDuracionPorFormato(durationSelect.value);
       aplicarFormatoCanvas();
 
@@ -714,24 +764,23 @@
         numEscenas = 8;
       }
 
-      const segPorEscena = Math.max(6, Math.round(totalSeg / numEscenas));
-      const idioma = langSelect.value;
+      const guionBase = await generarGuionEscenas(tema, numEscenas, 12, langSelect.value);
+      const cantidadFinal = guionBase.length;
+      const segPorEscena = Math.max(6, Math.round(totalSeg / cantidadFinal));
 
       document.getElementById('btnGenerate').disabled = true;
-      setStatus(`🧠 Preparando párrafos y buscando clips HD por escena...`);
+      setStatus(`🧠 Preparando ${cantidadFinal} escenas y buscando clips HD...`);
 
-      const guion = await generarGuionEscenas(tema, numEscenas, segPorEscena, idioma);
       escenas = [];
-
-      for (let i = 0; i < guion.length; i++) {
-        setStatus(`🎞️ Asignando clip a escena ${i + 1} de ${guion.length} ("${guion[i].keyword}")...`);
-        const clip = await buscarVideoPixabay(guion[i].keyword, i);
+      for (let i = 0; i < cantidadFinal; i++) {
+        setStatus(`🎞️ Asignando clip a escena ${i + 1} de ${cantidadFinal} ("${guionBase[i].keyword}")...`);
+        const clip = await buscarVideoPixabay(guionBase[i].keyword, i);
 
         escenas.push({
-          texto: guion[i].texto,
-          keyword: guion[i].keyword,
+          texto: guionBase[i].texto,
+          keyword: guionBase[i].keyword,
           clipIndex: i,
-          duracion: guion[i].duracion,
+          duracion: segPorEscena,
           videoUrl: clip ? clip.url : null,
           thumb: clip ? clip.thumb : '',
           fuente: clip ? clip.fuente : 'Fondo Dinámico'
@@ -740,7 +789,7 @@
 
       renderizarListaEscenas();
       document.getElementById('btnGenerate').disabled = false;
-      btnExport.disabled = false;
+      btnExport.disabled = escenas.length === 0;
       setStatus(`✅ Listo: ${escenas.length} escenas generadas. Edita textos o cambia clips cuando quieras.`);
     }
 
@@ -748,6 +797,7 @@
       const esc = escenas[idx];
       if (!esc) return;
       escenaActivaIdx = idx;
+      buscarClipModalTitle.textContent = `🔎 Buscar Clip — Escena ${idx + 1} de ${escenas.length}`;
       modalClipKeywordInput.value = esc.keyword || '';
       buscarClipModal.show();
       setTimeout(() => {
@@ -758,14 +808,16 @@
 
     btnConfirmarBuscarClip.addEventListener('click', async () => {
       if (escenaActivaIdx === null) return;
-      const query = (modalClipKeywordInput.value || '').trim() || escenas[escenaActivaIdx].keyword;
+      const idxActual = escenaActivaIdx;
+      const query = (modalClipKeywordInput.value || '').trim() || escenas[idxActual].keyword;
       buscarClipModal.hide();
 
-      setStatus(`🔎 Buscando opciones de video para "${query}"...`);
+      setStatus(`🔎 Buscando opciones de video para Escena ${idxActual + 1} ("${query}")...`);
       const opciones = await buscarOpcionesPixabay(query);
       resultadosClipActuales = opciones;
       clipElegidoTemp = opciones[0] || null;
       btnAplicarClipElegido.disabled = !clipElegidoTemp;
+      seleccionarClipModalTitle.textContent = `🎬 Elige un Video — Escena ${idxActual + 1} de ${escenas.length}`;
 
       clipResultadosGrid.innerHTML = '';
       if (!opciones.length) {
@@ -793,7 +845,7 @@
       }
 
       seleccionarClipModal.show();
-      setStatus(`🎬 Selecciona un video para la escena ${escenaActivaIdx + 1} y pulsa Aceptar.`);
+      setStatus(`🎬 Selecciona un video para la Escena ${idxActual + 1} y pulsa Aceptar.`);
     });
 
     btnAplicarClipElegido.addEventListener('click', () => {
@@ -803,19 +855,22 @@
       esc.videoUrl = clipElegidoTemp.url;
       esc.thumb = clipElegidoTemp.thumb;
       esc.fuente = clipElegidoTemp.fuente;
+      const num = escenaActivaIdx + 1;
       seleccionarClipModal.hide();
       renderizarListaEscenas();
-      setStatus(`✅ Clip actualizado en la escena ${escenaActivaIdx + 1}.`);
+      setStatus(`✅ Clip actualizado en la Escena ${num}.`);
     });
 
     function abrirModalEditarTextoEscena(idx) {
       const esc = escenas[idx];
       if (!esc) return;
       escenaActivaIdx = idx;
+      editarTextoModalTitle.textContent = `✏️ Cambiar / Editar Texto — Escena ${idx + 1} de ${escenas.length}`;
       modalEscenaTextoInput.value = esc.texto || '';
       editarTextoEscenaModal.show();
       setTimeout(() => {
         modalEscenaTextoInput.focus();
+        modalEscenaTextoInput.select();
       }, 150);
     }
 
@@ -824,11 +879,19 @@
       const nuevoTexto = modalEscenaTextoInput.value.trim();
       if (nuevoTexto) {
         escenas[escenaActivaIdx].texto = nuevoTexto;
+        topicInput.value = escenas.map(e => e.texto).join('\n\n');
+        const num = escenaActivaIdx + 1;
         renderizarListaEscenas();
-        setStatus(`✅ Texto actualizado en la escena ${escenaActivaIdx + 1}.`);
+        setStatus(`✅ Texto actualizado en la Escena ${num}.`);
       }
       editarTextoEscenaModal.hide();
     });
+
+    function actualizarTextoEscenaInline(idx, val) {
+      if (!escenas[idx]) return;
+      escenas[idx].texto = val;
+      topicInput.value = escenas.map(e => e.texto).join('\n\n');
+    }
 
     function renderizarListaEscenas() {
       const cont = document.getElementById('scenesContainer');
@@ -847,7 +910,7 @@
               <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" onclick="abrirModalEditarTextoEscena(${idx})">✏️ Cambiar texto</button>
             </div>
             <textarea class="form-control form-control-sm mt-2" rows="2"
-              onchange="escenas[${idx}].texto = this.value">${esc.texto}</textarea>
+              onchange="actualizarTextoEscenaInline(${idx}, this.value)">${esc.texto}</textarea>
           </div>
         `;
         cont.appendChild(div);
@@ -873,9 +936,9 @@
       const frases = limpio.match(/[^.!?]+[.!?]?/g) || [limpio];
       const idx = Math.min(frases.length - 1, Math.floor(progreso * frases.length));
       let linea = frases[idx].trim();
-      if (linea.length > 78) {
+      if (linea.length > 76) {
         const palabras = linea.split(' ');
-        const mitad = Math.floor(palabras.length / 2);
+        const mitad = Math.max(1, Math.floor(palabras.length / 2));
         linea = progreso < 0.5 ? palabras.slice(0, mitad).join(' ') : palabras.slice(mitad).join(' ');
       }
       return linea.trim();
@@ -912,6 +975,20 @@
       ctx.shadowBlur = 0;
     }
 
+    function renderizarCuadroEscena(esc, vidEl, videoListo, progreso) {
+      ultimoFrameDibujado = { esc, vidEl, videoListo, progreso };
+      if (videoListo && vidEl && vidEl.readyState >= 2 && vidEl.videoWidth > 0 && vidEl.videoHeight > 0) {
+        dibujarMedioAjustado(vidEl, vidEl.videoWidth, vidEl.videoHeight);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(1, '#1e1b4b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      dibujarSubtituloUnaLinea(esc.texto, progreso);
+    }
+
     function prepararTextoConPausas(texto, tono) {
       let t = (texto || '').trim();
       if (tono === 'calm') {
@@ -930,7 +1007,7 @@
           }
         };
 
-        const maxEsperaMs = Math.max(2500, (duracionSeg + 1) * 1000);
+        const maxEsperaMs = Math.max(2000, (duracionSeg + 1) * 1000);
         const timerSeguridad = setTimeout(terminar, maxEsperaMs);
 
         if (!('speechSynthesis' in window)) {
@@ -978,6 +1055,28 @@
       });
     }
 
+    async function prepararVideoEscenaConTimeout(vidEl, url) {
+      if (!url) return false;
+      return await new Promise((resolve) => {
+        let settled = false;
+        const finish = (ok) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            resolve(ok);
+          }
+        };
+        const timer = setTimeout(() => finish(vidEl.readyState >= 2), 2500);
+
+        vidEl.oncanplay = () => {
+          vidEl.play().then(() => finish(true)).catch(() => finish(false));
+        };
+        vidEl.onerror = () => finish(false);
+        vidEl.src = url;
+        vidEl.load();
+      });
+    }
+
     async function ejecutarLineaDeTiempo(grabando = false) {
       if (!escenas.length) return;
       reproduciendo = true;
@@ -1000,7 +1099,7 @@
       vidEl.playsInline = true;
 
       for (let i = 0; i < escenas.length; i++) {
-        if (!reproduciendo) break;
+        if (!reproduciendo || (grabando && exportCancelado)) break;
         const esc = escenas[i];
         const basePct = (i / escenas.length) * 100;
         if (grabando) {
@@ -1012,57 +1111,50 @@
           narrarTextoConRespaldo(esc.texto, idioma, esc.duracion);
         }
 
-        let videoListo = false;
-        if (esc.videoUrl) {
-          vidEl.src = esc.videoUrl;
-          try {
-            await vidEl.play();
-            videoListo = true;
-          } catch {
-            videoListo = false;
-          }
-        }
+        const videoListo = await prepararVideoEscenaConTimeout(vidEl, esc.videoUrl);
+        if (!reproduciendo || (grabando && exportCancelado)) break;
 
         const inicio = performance.now();
-        const durMinMs = Math.max(2500, (esc.duracion || 8) * 1000);
+        const durMinMs = Math.max(2000, (esc.duracion || 8) * 1000);
 
         await new Promise((resolve) => {
           function frame(now) {
-            if (!reproduciendo) {
+            try {
+              if (!reproduciendo || (grabando && exportCancelado)) {
+                resolve();
+                return;
+              }
+              const transcurrido = now - inicio;
+              const progreso = Math.min(1, transcurrido / durMinMs);
+
+              if (grabando) {
+                const pctGlobal = ((i + progreso) / escenas.length) * 100;
+                actualizarProgresoExportacion(pctGlobal, true);
+              }
+
+              if (transcurrido >= durMinMs) {
+                resolve();
+                return;
+              }
+
+              renderizarCuadroEscena(esc, vidEl, videoListo, progreso);
+              animFrameId = requestAnimationFrame(frame);
+            } catch {
               resolve();
-              return;
             }
-            const transcurrido = now - inicio;
-            const progreso = Math.min(1, transcurrido / durMinMs);
-
-            if (grabando) {
-              const pctGlobal = ((i + progreso) / escenas.length) * 100;
-              actualizarProgresoExportacion(pctGlobal, true);
-            }
-
-            if (transcurrido >= durMinMs) {
-              resolve();
-              return;
-            }
-
-            if (videoListo && vidEl.readyState >= 2) {
-              dibujarMedioAjustado(vidEl, vidEl.videoWidth, vidEl.videoHeight);
-            } else {
-              const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-              grad.addColorStop(0, '#0f172a');
-              grad.addColorStop(1, '#1e1b4b');
-              ctx.fillStyle = grad;
-              ctx.fillRect(0, 0, canvas.width, canvas.height);
-            }
-
-            dibujarSubtituloUnaLinea(esc.texto, progreso);
-            requestAnimationFrame(frame);
           }
-          requestAnimationFrame(frame);
+          animFrameId = requestAnimationFrame(frame);
         });
       }
 
-      if (bgAudio) bgAudio.pause();
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      try { vidEl.pause(); } catch {}
+      if (bgAudio) {
+        try { bgAudio.pause(); } catch {}
+      }
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch {}
       }
@@ -1101,7 +1193,10 @@
           setStatus('⏹ Exportación detenida por el usuario. Ya puedes editar escenas o clips.');
           return;
         }
-        if (!chunks.length) return;
+        if (!chunks.length) {
+          setStatus('⚠️ No se generaron datos de video en la grabación.');
+          return;
+        }
 
         const blob = new Blob(chunks, { type: mime });
         const a = document.createElement('a');
@@ -1114,7 +1209,7 @@
       mediaRecorder.start(400);
       await ejecutarLineaDeTiempo(true);
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-        mediaRecorder.stop();
+        try { mediaRecorder.stop(); } catch {}
       }
     }
 
@@ -1122,6 +1217,10 @@
       exportCancelado = true;
       reproduciendo = false;
       exportando = false;
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch {}
       }
@@ -1134,6 +1233,10 @@
     function detenerTodo() {
       reproduciendo = false;
       exportando = false;
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch {}
       }
