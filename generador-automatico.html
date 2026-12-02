@@ -24,7 +24,7 @@
       flex: 1;
       display: flex;
       align-items: stretch;
-      padding: 10px 12px;
+      padding: 8px 12px;
     }
     .avm-shell {
       width: 100%;
@@ -38,12 +38,12 @@
       color: #f8fafc;
       border: 2px solid #1f2937;
       border-radius: 12px;
-      padding: 16px 18px;
+      padding: 14px 18px;
       height: 100%;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
     }
     .avm-card label {
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       color: #cbd5e1;
       font-weight: 600;
       margin-bottom: 4px;
@@ -53,8 +53,8 @@
       background-color: #1e293b;
       color: #f8fafc;
       border-color: #334155;
-      padding: 7px 10px;
-      font-size: 0.9rem;
+      padding: 6px 10px;
+      font-size: 0.88rem;
     }
     .avm-card .form-control:focus,
     .avm-card .form-select:focus {
@@ -68,8 +68,8 @@
     }
     .stage-box {
       width: 100%;
-      min-height: 380px;
-      max-height: 450px;
+      min-height: 365px;
+      max-height: 430px;
       background: #090d16;
       border-radius: 10px;
       border: 1px solid #334155;
@@ -93,7 +93,7 @@
       height: 100%;
     }
     .scenes-list {
-      max-height: 230px;
+      max-height: 220px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -118,12 +118,51 @@
       background: #1e293b;
     }
     .status-bar {
-      padding: 9px 12px;
+      padding: 8px 12px;
       background: #0f172a;
       border-radius: 8px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: #c7d2fe;
       border-left: 4px solid #6610f2;
+    }
+    .export-btn-wrap {
+      position: relative;
+      overflow: hidden;
+      border-radius: 6px;
+    }
+    .export-progress-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.24);
+      transition: width 0.2s linear;
+      pointer-events: none;
+    }
+    .clip-option-card {
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .clip-option-card:hover {
+      border-color: #60a5fa;
+      transform: translateY(-1px);
+    }
+    .clip-option-card.selected-clip {
+      border-color: #22c55e;
+      background: #172554;
+    }
+    .clip-option-card img {
+      width: 100%;
+      height: 92px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #0f172a;
+      margin-bottom: 6px;
     }
   </style>
 </head>
@@ -136,10 +175,10 @@
     <!-- CONTENIDO PRINCIPAL INTEGRADO -->
     <main class="page-main">
       <div class="avm-shell">
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
-          <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline mb-2 gap-2">
+          <div class="d-flex flex-wrap align-items-baseline gap-2">
             <h2 class="mb-0 fw-bold">🎬 Generador Automático de Videos</h2>
-            <small class="text-muted">Redacta por párrafos, asigna clips HD a cada escena, elige voz y exporta el video completo</small>
+            <small class="text-muted">(Redacta por párrafos, asigna clips HD a cada escena, elige voz y exporta el video completo)</small>
           </div>
           <div class="d-flex gap-2">
             <a href="editor_videos.html" class="btn btn-outline-primary btn-sm fw-semibold">✂️ Ir al Editor Manual</a>
@@ -157,7 +196,7 @@
                     id="topicInput"
                     class="form-control"
                     rows="3"
-                    placeholder="Digite aquí el tema o escriba los párrafos del guion (separe párrafos con enter o sea lo más específico posible)..."
+                    placeholder="Digite aquí el tema o escriba los párrafos del guion (sea lo más específico posible)..."
                   ></textarea>
                 </div>
 
@@ -187,7 +226,7 @@
                   <div class="col-sm-6">
                     <label for="voiceSelect">Voz disponible</label>
                     <select id="voiceSelect" class="form-select">
-                      <option value="">Voz por defecto del sistema</option>
+                      <option value="">Voz natural del sistema</option>
                     </select>
                   </div>
                 </div>
@@ -196,7 +235,7 @@
                   <div class="col-sm-6">
                     <label for="toneSelect">Estilo de locución</label>
                     <select id="toneSelect" class="form-select">
-                      <option value="natural" selected>Natural con pausas (recomendado)</option>
+                      <option value="natural" selected>Natural con pausas</option>
                       <option value="calm">Calmada y pausada</option>
                       <option value="energetic">Dinámica y clara</option>
                     </select>
@@ -220,7 +259,7 @@
               </div>
 
               <div class="d-flex flex-column gap-2 pt-2">
-                <button class="btn btn-lg text-white fw-bold" id="btnGenerate" style="background-color: #6610f2;" onclick="generarProyectoAutomatico()">
+                <button type="button" class="btn btn-lg text-white fw-bold" id="btnGenerate" style="background-color: #6610f2;" onclick="generarProyectoAutomatico()">
                   ✨ Generar Guion y Clips por Escena
                 </button>
 
@@ -238,16 +277,24 @@
                 <canvas id="previewCanvas" width="1280" height="720"></canvas>
               </div>
 
-              <div class="d-flex flex-wrap gap-2">
-                <button class="btn btn-primary btn-sm px-3 py-2" onclick="reproducirVistaPrevia()">▶ Previsualizar Todo</button>
-                <button class="btn btn-secondary btn-sm px-3 py-2" onclick="detenerTodo()">⏹ Detener</button>
-                <button class="btn btn-success btn-sm px-3 py-2 fw-bold" id="btnExport" onclick="exportarVideoFinal()" disabled>
-                  ⬇ Exportar Video Completo (Sin Marca de Agua)
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" class="btn btn-primary btn-sm px-3 py-2" onclick="reproducirVistaPrevia()">▶ Previsualizar Todo</button>
+                <button type="button" class="btn btn-secondary btn-sm px-3 py-2" onclick="detenerTodo()">⏹ Detener</button>
+
+                <div class="export-btn-wrap d-inline-block">
+                  <button type="button" class="btn btn-success btn-sm px-3 py-2 fw-bold" id="btnExport" onclick="exportarVideoFinal()" disabled>
+                    <span id="exportProgressBar" class="export-progress-fill"></span>
+                    <span id="btnExportLabel">⬇ Exportar Video Completo</span>
+                  </button>
+                </div>
+
+                <button type="button" class="btn btn-danger btn-sm px-3 py-2 fw-bold d-none" id="btnStopExport" onclick="detenerExportacion()">
+                  ⏹ Detener exportación
                 </button>
               </div>
 
               <div>
-                <label>Párrafos y clips por escena (edita cualquier texto o cambia el clip para que calce exacto):</label>
+                <label>Párrafos y clips por escena (edita el texto o cambia el clip para que calce exacto):</label>
                 <div class="scenes-list" id="scenesContainer"></div>
               </div>
             </div>
@@ -259,6 +306,69 @@
     <!-- FOOTER DE TU SUITE MULTIMEDIAONLINE -->
     <div id="footer-placeholder"></div>
     <script src="footer.js"></script>
+  </div>
+
+  <!-- MODAL CENTRADO 1: BUSCAR PALABRA CLAVE PARA CAMBIAR CLIP -->
+  <div class="modal fade" id="buscarClipModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark text-white border-primary border-2">
+        <div class="modal-header border-secondary py-2">
+          <h6 class="modal-title fw-bold">🔎 Buscar Clip para la Escena</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar"></button>
+        </div>
+        <div class="modal-body">
+          <label for="modalClipKeywordInput" class="form-label small text-light mb-1">
+            Palabra clave de búsqueda (ej: electrician tools, safety helmet, wiring panel):
+          </label>
+          <input type="text" id="modalClipKeywordInput" class="form-control bg-secondary text-white border-0" />
+        </div>
+        <div class="modal-footer border-secondary py-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm fw-bold" id="btnConfirmarBuscarClip">Aceptar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CENTRADO 2: SELECCIONAR VIDEO DE LOS RESULTADOS -->
+  <div class="modal fade" id="seleccionarClipModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content bg-dark text-white border-success border-2">
+        <div class="modal-header border-secondary py-2">
+          <h6 class="modal-title fw-bold">🎬 Elige un Video de los Resultados</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar"></button>
+        </div>
+        <div class="modal-body" style="max-height: 62vh; overflow-y: auto;">
+          <div id="clipResultadosGrid" class="row g-2"></div>
+        </div>
+        <div class="modal-footer border-secondary py-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success btn-sm fw-bold" id="btnAplicarClipElegido" disabled>Aceptar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CENTRADO 3: EDITAR / CAMBIAR TEXTO DEL PÁRRAFO -->
+  <div class="modal fade" id="editarTextoEscenaModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content bg-dark text-white border-info border-2">
+        <div class="modal-header border-secondary py-2">
+          <h6 class="modal-title fw-bold">✏️ Cambiar / Editar Texto de la Escena</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar"></button>
+        </div>
+        <div class="modal-body">
+          <label for="modalEscenaTextoInput" class="form-label small text-light mb-1">
+            Escribe o pega aquí el párrafo exacto para esta escena:
+          </label>
+          <textarea id="modalEscenaTextoInput" class="form-control bg-secondary text-white border-0" rows="5"></textarea>
+        </div>
+        <div class="modal-footer border-secondary py-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-info btn-sm fw-bold text-dark" id="btnGuardarTextoEscena">Aceptar</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -289,9 +399,14 @@
     let escenas = [];
     let reproduciendo = false;
     let exportando = false;
+    let exportCancelado = false;
     let mediaRecorder = null;
     let chunks = [];
     let vocesDisponibles = [];
+
+    let escenaActivaIdx = null;
+    let resultadosClipActuales = [];
+    let clipElegidoTemp = null;
 
     const formatSelect = document.getElementById('formatSelect');
     const durationSelect = document.getElementById('durationSelect');
@@ -302,6 +417,32 @@
     const stageBox = document.getElementById('stageBox');
     const canvas = document.getElementById('previewCanvas');
     const ctx = canvas.getContext('2d');
+
+    const btnExport = document.getElementById('btnExport');
+    const btnExportLabel = document.getElementById('btnExportLabel');
+    const exportProgressBar = document.getElementById('exportProgressBar');
+    const btnStopExport = document.getElementById('btnStopExport');
+
+    const buscarClipModal = new bootstrap.Modal(document.getElementById('buscarClipModal'));
+    const seleccionarClipModal = new bootstrap.Modal(document.getElementById('seleccionarClipModal'));
+    const editarTextoEscenaModal = new bootstrap.Modal(document.getElementById('editarTextoEscenaModal'));
+
+    const modalClipKeywordInput = document.getElementById('modalClipKeywordInput');
+    const btnConfirmarBuscarClip = document.getElementById('btnConfirmarBuscarClip');
+    const clipResultadosGrid = document.getElementById('clipResultadosGrid');
+    const btnAplicarClipElegido = document.getElementById('btnAplicarClipElegido');
+    const modalEscenaTextoInput = document.getElementById('modalEscenaTextoInput');
+    const btnGuardarTextoEscena = document.getElementById('btnGuardarTextoEscena');
+
+    function actualizarProgresoExportacion(pct, activa) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      exportProgressBar.style.width = activa ? `${clamped}%` : '0%';
+      btnExportLabel.textContent = activa
+        ? `⏳ Exportando video... ${clamped}%`
+        : '⬇ Exportar Video Completo';
+      btnStopExport.classList.toggle('d-none', !activa);
+      btnExport.disabled = activa || escenas.length === 0;
+    }
 
     function cargarVoces() {
       if (!('speechSynthesis' in window)) return;
@@ -454,7 +595,7 @@
       for (let i = 0; i < numEscenas; i++) {
         const base = fuente[i % fuente.length];
         const texto = i === 0
-          ? `${base} Hoy nos centramos en: ${tema}.`
+          ? `${base} Enfoque de hoy: ${tema}.`
           : base;
         resultado.push({
           texto,
@@ -469,11 +610,10 @@
       const parrafosManuales = temaOriginal
         .split(/\n\s*\n|\r?\n/)
         .map(p => p.trim())
-        .filter(p => p.length >= 15);
+        .filter(p => p.length >= 12);
 
       const temaLimpio = limpiarTemaUsuario(temaOriginal) || temaOriginal.trim();
 
-      // Si el usuario ya escribió varios párrafos detallados, respetamos esos párrafos y los repartimos/ajustamos
       if (parrafosManuales.length >= 2) {
         const total = Math.max(parrafosManuales.length, numEscenas);
         const lista = [];
@@ -488,7 +628,6 @@
         return lista;
       }
 
-      // Intentar generar guion variado con el Worker si existe la ruta /guion
       try {
         const res = await fetch(GUION_PROXY_URL, {
           method: 'POST',
@@ -526,31 +665,44 @@
       return cachePixabay[query];
     }
 
-    function mapearHitAClip(hit) {
+    function mapearHitAClip(hit, index) {
       const videos = hit.videos || {};
       const v = videos.medium || videos.large || videos.small || videos.tiny;
       if (!v || !v.url) return null;
+      const tagsLimpias = (hit.tags || `Clip #${index + 1}`)
+        .split(',')
+        .slice(0, 3)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .join(' · ');
       return {
+        id: hit.id || index,
+        titulo: tagsLimpias || `Video HD #${index + 1}`,
+        duracionClip: hit.duration || 10,
         url: v.url,
         thumb: (videos.tiny && videos.tiny.thumbnail) || (hit.picture_id ? `https://i.vimeocdn.com/video/${hit.picture_id}_640x360.jpg` : ''),
         fuente: 'Pixabay HD'
       };
     }
 
-    async function buscarVideoPixabay(query, offset = 0) {
+    async function buscarOpcionesPixabay(query) {
       try {
         const hits = await obtenerHitsPixabay(query);
-        if (!hits.length) return null;
-        const hit = hits[offset % hits.length];
-        return mapearHitAClip(hit);
+        return hits.map((h, idx) => mapearHitAClip(h, idx)).filter(Boolean);
       } catch {
-        return null;
+        return [];
       }
+    }
+
+    async function buscarVideoPixabay(query, offset = 0) {
+      const opciones = await buscarOpcionesPixabay(query);
+      if (!opciones.length) return null;
+      return opciones[offset % opciones.length];
     }
 
     async function generarProyectoAutomatico() {
       const tema = document.getElementById('topicInput').value.trim();
-      if (!tema) return alert('Digite primero el tema o guion que desea que el sistema le genere el video.');
+      if (!tema) return;
 
       sincronizarDuracionPorFormato(durationSelect.value);
       aplicarFormatoCanvas();
@@ -588,32 +740,95 @@
 
       renderizarListaEscenas();
       document.getElementById('btnGenerate').disabled = false;
-      document.getElementById('btnExport').disabled = false;
-      setStatus(`✅ Listo: ${escenas.length} escenas generadas. Puedes editar cada párrafo o pulsar "Cambiar clip".`);
+      btnExport.disabled = false;
+      setStatus(`✅ Listo: ${escenas.length} escenas generadas. Edita textos o cambia clips cuando quieras.`);
     }
 
-    async function cambiarClipEscena(idx) {
-      const actual = escenas[idx];
-      if (!actual) return;
-      const nuevaClave = prompt('Escribe palabra clave (ej: electrician tools, wiring panel, safety helmet) para buscar clips:', actual.keyword);
-      if (nuevaClave === null) return;
+    function abrirModalCambiarClip(idx) {
+      const esc = escenas[idx];
+      if (!esc) return;
+      escenaActivaIdx = idx;
+      modalClipKeywordInput.value = esc.keyword || '';
+      buscarClipModal.show();
+      setTimeout(() => {
+        modalClipKeywordInput.focus();
+        modalClipKeywordInput.select();
+      }, 150);
+    }
 
-      const query = nuevaClave.trim() || actual.keyword;
-      const mismoQuery = query.toLowerCase() === actual.keyword.toLowerCase();
-      const nextIdx = mismoQuery ? (actual.clipIndex || 0) + 1 : 0;
+    btnConfirmarBuscarClip.addEventListener('click', async () => {
+      if (escenaActivaIdx === null) return;
+      const query = (modalClipKeywordInput.value || '').trim() || escenas[escenaActivaIdx].keyword;
+      buscarClipModal.hide();
 
-      actual.keyword = query;
-      const clip = await buscarVideoPixabay(query, nextIdx);
-      if (clip) {
-        actual.clipIndex = nextIdx;
-        actual.videoUrl = clip.url;
-        actual.thumb = clip.thumb;
-        actual.fuente = clip.fuente;
-        renderizarListaEscenas();
+      setStatus(`🔎 Buscando opciones de video para "${query}"...`);
+      const opciones = await buscarOpcionesPixabay(query);
+      resultadosClipActuales = opciones;
+      clipElegidoTemp = opciones[0] || null;
+      btnAplicarClipElegido.disabled = !clipElegidoTemp;
+
+      clipResultadosGrid.innerHTML = '';
+      if (!opciones.length) {
+        clipResultadosGrid.innerHTML = `<div class="col-12 text-center text-secondary py-4">No se encontraron videos para "${query}". Prueba con otra palabra clave.</div>`;
       } else {
-        alert('No se encontraron clips con esa palabra. Prueba con otra palabra clave.');
+        opciones.forEach((op, i) => {
+          const col = document.createElement('div');
+          col.className = 'col-sm-6 col-md-4';
+          const card = document.createElement('div');
+          card.className = `clip-option-card ${i === 0 ? 'selected-clip' : ''}`;
+          card.innerHTML = `
+            <img src="${op.thumb}" alt="${op.titulo}" />
+            <div class="small fw-bold text-truncate">${op.titulo}</div>
+            <div class="text-secondary" style="font-size: 0.78rem;">${op.fuente} · ${op.duracionClip}s</div>
+          `;
+          card.addEventListener('click', () => {
+            clipResultadosGrid.querySelectorAll('.clip-option-card').forEach(c => c.classList.remove('selected-clip'));
+            card.classList.add('selected-clip');
+            clipElegidoTemp = op;
+            btnAplicarClipElegido.disabled = false;
+          });
+          col.appendChild(card);
+          clipResultadosGrid.appendChild(col);
+        });
       }
+
+      seleccionarClipModal.show();
+      setStatus(`🎬 Selecciona un video para la escena ${escenaActivaIdx + 1} y pulsa Aceptar.`);
+    });
+
+    btnAplicarClipElegido.addEventListener('click', () => {
+      if (escenaActivaIdx === null || !clipElegidoTemp) return;
+      const esc = escenas[escenaActivaIdx];
+      esc.keyword = (modalClipKeywordInput.value || '').trim() || esc.keyword;
+      esc.videoUrl = clipElegidoTemp.url;
+      esc.thumb = clipElegidoTemp.thumb;
+      esc.fuente = clipElegidoTemp.fuente;
+      seleccionarClipModal.hide();
+      renderizarListaEscenas();
+      setStatus(`✅ Clip actualizado en la escena ${escenaActivaIdx + 1}.`);
+    });
+
+    function abrirModalEditarTextoEscena(idx) {
+      const esc = escenas[idx];
+      if (!esc) return;
+      escenaActivaIdx = idx;
+      modalEscenaTextoInput.value = esc.texto || '';
+      editarTextoEscenaModal.show();
+      setTimeout(() => {
+        modalEscenaTextoInput.focus();
+      }, 150);
     }
+
+    btnGuardarTextoEscena.addEventListener('click', () => {
+      if (escenaActivaIdx === null) return;
+      const nuevoTexto = modalEscenaTextoInput.value.trim();
+      if (nuevoTexto) {
+        escenas[escenaActivaIdx].texto = nuevoTexto;
+        renderizarListaEscenas();
+        setStatus(`✅ Texto actualizado en la escena ${escenaActivaIdx + 1}.`);
+      }
+      editarTextoEscenaModal.hide();
+    });
 
     function renderizarListaEscenas() {
       const cont = document.getElementById('scenesContainer');
@@ -628,7 +843,8 @@
               <span class="badge bg-primary">Escena ${idx + 1} (${esc.duracion}s)</span>
               <span class="badge bg-info text-dark">${esc.fuente}</span>
               <span>Clip: <b>${esc.keyword}</b></span>
-              <button type="button" class="btn btn-outline-light btn-sm py-0 px-2" onclick="cambiarClipEscena(${idx})">🔄 Cambiar clip</button>
+              <button type="button" class="btn btn-outline-light btn-sm py-0 px-2" onclick="abrirModalCambiarClip(${idx})">🔄 Cambiar clip</button>
+              <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" onclick="abrirModalEditarTextoEscena(${idx})">✏️ Cambiar texto</button>
             </div>
             <textarea class="form-control form-control-sm mt-2" rows="2"
               onchange="escenas[${idx}].texto = this.value">${esc.texto}</textarea>
@@ -714,8 +930,7 @@
           }
         };
 
-        // Tope de seguridad por escena para que nunca se quede trabada una escena
-        const maxEsperaMs = Math.max(3000, (duracionSeg + 2) * 1000);
+        const maxEsperaMs = Math.max(2500, (duracionSeg + 1) * 1000);
         const timerSeguridad = setTimeout(terminar, maxEsperaMs);
 
         if (!('speechSynthesis' in window)) {
@@ -773,7 +988,7 @@
       const fileInput = document.getElementById('bgMusicInput');
       if (fileInput.files && fileInput.files[0]) {
         bgAudio = new Audio(URL.createObjectURL(fileInput.files[0]));
-        bgAudio.volume = 0.18;
+        bgAudio.volume = 0.22;
         bgAudio.loop = true;
         await bgAudio.play().catch(() => {});
       }
@@ -787,10 +1002,15 @@
       for (let i = 0; i < escenas.length; i++) {
         if (!reproduciendo) break;
         const esc = escenas[i];
+        const basePct = (i / escenas.length) * 100;
+        if (grabando) {
+          actualizarProgresoExportacion(basePct, true);
+        }
         setStatus(`${grabando ? 'Exportando' : 'Reproduciendo'} escena ${i + 1} de ${escenas.length}...`);
 
-        let vozLista = false;
-        narrarTextoConRespaldo(esc.texto, idioma, esc.duracion).then(() => { vozLista = true; });
+        if (!grabando) {
+          narrarTextoConRespaldo(esc.texto, idioma, esc.duracion);
+        }
 
         let videoListo = false;
         if (esc.videoUrl) {
@@ -815,7 +1035,12 @@
             const transcurrido = now - inicio;
             const progreso = Math.min(1, transcurrido / durMinMs);
 
-            if (transcurrido >= durMinMs && vozLista) {
+            if (grabando) {
+              const pctGlobal = ((i + progreso) / escenas.length) * 100;
+              actualizarProgresoExportacion(pctGlobal, true);
+            }
+
+            if (transcurrido >= durMinMs) {
               resolve();
               return;
             }
@@ -842,6 +1067,9 @@
         try { window.speechSynthesis.cancel(); } catch {}
       }
       reproduciendo = false;
+      if (grabando && !exportCancelado) {
+        actualizarProgresoExportacion(100, true);
+      }
       exportando = false;
     }
 
@@ -853,7 +1081,10 @@
     async function exportarVideoFinal() {
       if (!escenas.length) return;
       detenerTodo();
+      exportCancelado = false;
       chunks = [];
+      actualizarProgresoExportacion(1, true);
+
       const stream = canvas.captureStream(30);
       const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
         ? 'video/webm;codecs=vp9'
@@ -862,7 +1093,16 @@
       mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4500000 });
       mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
       mediaRecorder.onstop = () => {
+        const cancelada = exportCancelado;
+        exportCancelado = false;
+        actualizarProgresoExportacion(0, false);
+
+        if (cancelada) {
+          setStatus('⏹ Exportación detenida por el usuario. Ya puedes editar escenas o clips.');
+          return;
+        }
         if (!chunks.length) return;
+
         const blob = new Blob(chunks, { type: mime });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -871,11 +1111,24 @@
         setStatus('✅ Video completo exportado y descargado sin marca de agua.');
       };
 
-      mediaRecorder.start(500);
+      mediaRecorder.start(400);
       await ejecutarLineaDeTiempo(true);
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         mediaRecorder.stop();
       }
+    }
+
+    function detenerExportacion() {
+      exportCancelado = true;
+      reproduciendo = false;
+      exportando = false;
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        try { mediaRecorder.stop(); } catch {}
+      }
+      actualizarProgresoExportacion(0, false);
     }
 
     function detenerTodo() {
