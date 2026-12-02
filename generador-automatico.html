@@ -24,35 +24,37 @@
     .page-main {
       flex: 1;
       display: flex;
-      align-items: center;
+      align-items: stretch;
       padding: 10px 12px;
     }
     .avm-shell {
       width: 100%;
-      max-width: 1420px;
+      max-width: 1460px;
       margin: 0 auto;
+      display: flex;
+      flex-direction: column;
     }
     .avm-card {
       background: #111827;
       color: #f8fafc;
       border: 2px solid #1f2937;
       border-radius: 12px;
-      padding: 16px 18px;
+      padding: 18px 20px;
       height: 100%;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
     }
     .avm-card label {
-      font-size: 0.84rem;
+      font-size: 0.86rem;
       color: #cbd5e1;
       font-weight: 600;
-      margin-bottom: 4px;
+      margin-bottom: 5px;
     }
     .avm-card .form-control,
     .avm-card .form-select {
       background-color: #1e293b;
       color: #f8fafc;
       border-color: #334155;
-      padding: 7px 10px;
+      padding: 8px 11px;
     }
     .avm-card .form-control:focus,
     .avm-card .form-select:focus {
@@ -66,7 +68,8 @@
     }
     .stage-box {
       width: 100%;
-      height: 360px;
+      min-height: 390px;
+      max-height: 460px;
       background: #090d16;
       border-radius: 10px;
       border: 1px solid #334155;
@@ -74,18 +77,23 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      padding: 6px;
+      padding: 4px;
     }
     #previewCanvas {
+      width: 100%;
+      height: 100%;
       max-width: 100%;
       max-height: 100%;
-      width: auto;
-      height: auto;
+      object-fit: contain;
       background: #000;
       border-radius: 8px;
     }
+    .stage-box.is-vertical #previewCanvas {
+      width: auto;
+      height: 100%;
+    }
     .scenes-list {
-      max-height: 240px;
+      max-height: 210px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -110,7 +118,7 @@
       background: #1e293b;
     }
     .status-bar {
-      padding: 9px 12px;
+      padding: 10px 13px;
       background: #0f172a;
       border-radius: 8px;
       font-size: 0.88rem;
@@ -138,11 +146,11 @@
           </div>
         </div>
 
-        <div class="row g-3 align-items-stretch">
+        <div class="row g-3 align-items-stretch flex-grow-1">
           <!-- COLUMNA IZQUIERDA: PARÁMETROS -->
           <div class="col-lg-5">
-            <div class="avm-card d-flex flex-column justify-content-between gap-2">
-              <div class="d-flex flex-column gap-2">
+            <div class="avm-card d-flex flex-column justify-content-between gap-3">
+              <div class="d-flex flex-column gap-3">
                 <div>
                   <label for="topicInput">1. Tema o idea del video</label>
                   <textarea
@@ -153,7 +161,7 @@
                   ></textarea>
                 </div>
 
-                <div class="row g-2">
+                <div class="row g-3">
                   <div class="col-sm-6">
                     <label for="formatSelect">Formato de video</label>
                     <select id="formatSelect" class="form-select">
@@ -168,7 +176,7 @@
                   </div>
                 </div>
 
-                <div class="row g-2">
+                <div class="row g-3">
                   <div class="col-sm-6">
                     <label for="sourceSelect">Banco de videos HD</label>
                     <select id="sourceSelect" class="form-select">
@@ -184,7 +192,7 @@
                   </div>
                 </div>
 
-                <div class="row g-2">
+                <div class="row g-3">
                   <div class="col-sm-6">
                     <label for="subStyle">Subtítulos en video</label>
                     <select id="subStyle" class="form-select">
@@ -200,7 +208,7 @@
                 </div>
               </div>
 
-              <div class="d-flex flex-column gap-2 pt-1">
+              <div class="d-flex flex-column gap-2 pt-2">
                 <button class="btn btn-lg text-white fw-bold" id="btnGenerate" style="background-color: #6610f2;" onclick="generarProyectoAutomatico()">
                   ✨ 1. Generar Guion y Videos HD
                 </button>
@@ -215,7 +223,7 @@
           <!-- COLUMNA DERECHA: REPRODUCTOR Y ESCENAS -->
           <div class="col-lg-7">
             <div class="avm-card d-flex flex-column justify-content-between gap-2">
-              <div class="stage-box">
+              <div class="stage-box" id="stageBox">
                 <canvas id="previewCanvas" width="1280" height="720"></canvas>
               </div>
 
@@ -253,7 +261,9 @@
       { value: "180|8", label: "Estándar (~3 min / 8 esc.)" },
       { value: "240|10", label: "Medio (~4 min / 10 esc.)" },
       { value: "480|16", label: "YouTube (~8 min / 16 esc.)" },
-      { value: "600|20", label: "Extendido (~10 min / 20 esc.)" }
+      { value: "600|20", label: "Extendido (~10 min / 20 esc.)" },
+      { value: "900|24", label: "Largo (~15 min / 24 esc.)" },
+      { value: "1200|30", label: "Muy largo (~20 min / 30 esc.)" }
     ];
 
     const OPCIONES_SHORT = [
@@ -270,6 +280,7 @@
 
     const formatSelect = document.getElementById('formatSelect');
     const durationSelect = document.getElementById('durationSelect');
+    const stageBox = document.getElementById('stageBox');
     const canvas = document.getElementById('previewCanvas');
     const ctx = canvas.getContext('2d');
 
@@ -299,6 +310,7 @@
 
     function aplicarFormatoCanvas() {
       const fmt = formatSelect.value;
+      stageBox.classList.toggle("is-vertical", fmt === "9:16");
       if (fmt === "9:16") {
         canvas.width = 720;
         canvas.height = 1280;
@@ -317,6 +329,13 @@
       aplicarFormatoCanvas();
     });
 
+    durationSelect.addEventListener("change", () => {
+      const seg = Number((durationSelect.value || "240|10").split("|")[0]) || 0;
+      if (seg >= 600) {
+        setStatus(`⚠️ Video largo (${Math.round(seg / 60)} min): en grabaciones en vivo largas conviene vigilar memoria y tiempo del navegador.`);
+      }
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
       sincronizarDuracionPorFormato("240|10");
       aplicarFormatoCanvas();
@@ -330,7 +349,7 @@
       ctx.fillStyle = '#090d16';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = '#e2e8f0';
-      const baseFont = canvas.height > canvas.width ? 28 : 32;
+      const baseFont = canvas.height > canvas.width ? 28 : 34;
       ctx.font = `bold ${baseFont}px Segoe UI`;
       ctx.textAlign = 'center';
       ctx.fillText(`Vista Previa ${formatSelect.value} (${canvas.width}x${canvas.height})`, canvas.width / 2, canvas.height / 2 - 14);
@@ -466,7 +485,8 @@
       document.getElementById('btnGenerate').disabled = false;
       document.getElementById('btnExport').disabled = false;
       const durTexto = totalSeg >= 60 ? `${(totalSeg / 60).toFixed(1)} min` : `${totalSeg}s`;
-      setStatus(`✅ ¡Listo! ${escenas.length} escenas (${formatSelect.value} · ${durTexto}). Pulsa "Previsualizar en Vivo" o "Exportar".`);
+      const avisoLargo = totalSeg >= 600 ? ' (Video largo: exporta con calma y vigila memoria del navegador)' : '';
+      setStatus(`✅ ¡Listo! ${escenas.length} escenas (${formatSelect.value} · ${durTexto})${avisoLargo}.`);
     }
 
     async function cambiarClipEscena(idx) {
