@@ -3,41 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  
+
   <script>
-  if (localStorage.getItem("grabando") === "true") {
-    alert("🚫 Esta función está deshabilitada temporalmente porque hay una grabación en curso.\n\nPor favor, abre una nueva pestaña si deseas acceder a otras funciones mientras grabas, o espera a que finalice la grabación (tecla ESC).");
-    window.history.back(); // O redirige a otra página: window.location.href = "index.html";
-  }
-</script>
-  
+    if (localStorage.getItem("grabando") === "true") {
+      alert("🚫 Esta función está deshabilitada temporalmente porque hay una grabación en curso.\n\nPor favor, abre una nueva pestaña si deseas acceder a otras funciones mientras grabas, o espera a que finalice la grabación (tecla ESC).");
+      window.history.back(); // O redirige a otra página: window.location.href = "index.html";
+    }
+  </script>
+
   <meta name="google-site-verification" content="cdFzOlcEDZmJoZ7xHn-gXwh-2dI-5jARfQOLHZuDDr4" />
-  <title>Multimedia Online - Audios, Videos, Radio y Televisión Gratuita</title>
+  <title>Multimedia Online - Audios, Videos, Radio, Televisión y Herramientas IA</title>
+  <link rel="canonical" href="https://agregandovaloralmundo.github.io/multimediaonline/" />
 
   <!-- Metadatos SEO -->
-  <meta name="description" content="Disfruta de una plataforma gratuita con radio, televisión, videos, música y películas sin restricciones. Explora contenido multimedia sin costo.">
+  <meta name="description" content="Plataforma web gratuita con radio, televisión, películas, música y videos, además de grabar pantalla, texto a voz, transcripción, editor de videos, quitar fondo, tutor de inglés y herramientas de IA.">
   <meta name="keywords" content="
 		multimedia online, radio gratis, radio online, televisión online, cursos online, cursos de inglés online,
 		música libre, videos gratuitos, películas dominio público, plataforma educativa, recursos digitales gratuitos,
 		ver cine gratis, películas sin derechos de autor, música sin copyright para proyectos,
 		videos educativos gratuitos, radio en línea educativa, plataforma multimedia gratuita,
 		contenido audiovisual sin costo, televisión cultural, recursos multimedia en español,
-		ver películas clásicas, audio y video libre para estudiantes
+		ver películas clásicas, audio y video libre para estudiantes, grabar pantalla online, grabar pantalla gratis,
+		texto a voz online, dictado por voz, transcripción de audio y video, generador de imágenes IA,
+		editor de videos online, quitar fondo a imágenes, tutor de inglés IA, crear música IA,
+		generador automático de videos, agregando valor al mundo
 		">
   <meta name="author" content="Lic. Antonio Ramírez Bogantes">
+  <meta name="robots" content="index, follow" />
 
   <!-- Metadatos sociales (Open Graph) -->
-  <meta property="og:title" content="Multimedia Online - Plataforma Gratuita de Audio, Video y Más">
-  <meta property="og:description" content="Accede a una colección de contenido multimedia gratuito y educativo. Sin registros, sin pagos.">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://agregandovaloralmundo.github.io/multimediaonline/">
-  <meta property="og:image" content="https://agregandovaloralmundo.github.io/multimediaonline/img/preview.jpg">
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:site_name" content="Multimedia Online" />
+  <meta property="og:title" content="Multimedia Online - Radio, TV, Videos y Herramientas Multimedia Gratis" />
+  <meta property="og:description" content="Accede a radio, televisión, música, películas, grabación de pantalla, edición de video y herramientas IA sin costo." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://agregandovaloralmundo.github.io/multimediaonline/" />
+  <meta property="og:image" content="https://agregandovaloralmundo.github.io/multimediaonline/img/preview.jpg" />
 
   <!-- Metadatos para Twitter -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Multimedia Online - Audios, Videos y Más">
-  <meta name="twitter:description" content="Explora esta plataforma gratuita con contenido audiovisual de calidad.">
-  <meta name="twitter:image" content="https://agregandovaloralmundo.github.io/multimediaonline/img/preview.jpg">
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Multimedia Online - Radio, TV, Videos y Herramientas IA" />
+  <meta name="twitter:description" content="Plataforma multimedia gratuita con audio, video, grabación de pantalla y herramientas de IA." />
+  <meta name="twitter:image" content="https://agregandovaloralmundo.github.io/multimediaonline/img/preview.jpg" />
 
   <!-- Estructura para motores de búsqueda (JSON-LD) -->
   <script type="application/ld+json">
@@ -46,7 +53,8 @@
     "@type": "WebSite",
     "name": "Multimedia Online",
     "url": "https://agregandovaloralmundo.github.io/multimediaonline/",
-    "description": "Accede gratuitamente a radio, televisión, videos, música y películas de dominio público.",
+    "inLanguage": "es",
+    "description": "Plataforma web gratuita con radio, televisión, música, películas, videos y herramientas multimedia e IA.",
     "author": {
       "@type": "Person",
       "name": "Lic. Antonio Ramírez Bogantes"
@@ -68,7 +76,7 @@
   <!-- Estilos personalizados -->
   <style>
     html, body {
-      height: 100%;
+      min-height: 100%;
     }
 
     .main-wrapper {
@@ -93,13 +101,36 @@
       padding: 1rem;
     }
 
-    .btn-lg {
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
       width: 100%;
-      font-size: 1.25rem;
     }
 
-    .btn-group-vertical > * {
-      margin-bottom: 0.65rem;
+    @media (min-width: 576px) {
+      .menu-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.75rem;
+      }
+    }
+
+    .menu-btn {
+      width: 100%;
+      font-size: 1.05rem;
+      padding: 0.65rem 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    @media (min-width: 768px) {
+      .menu-btn {
+        font-size: 1.12rem;
+        padding: 0.72rem 1rem;
+      }
     }
   </style>
 </head>
@@ -112,22 +143,24 @@
 
     <!-- MAIN -->
     <div class="main-content">
-      <h1 class="mb-4">Tu plataforma multimedia</h1>
-      <div class="btn-group-vertical col-10 col-sm-8 col-md-6 col-lg-4">
-        <a href="radio.html" class="btn btn-success btn-lg">📻 Radio</a>
-        <a href="television.html" class="btn btn-primary btn-lg">📺 Televisión</a>
-        <a href="peliculas.html" class="btn btn-warning btn-lg">🎬 Películas</a>
-        <a href="musica.html" class="btn btn-info btn-lg">🎵 Música</a>
-        <a href="videos.html" class="btn btn-danger btn-lg">📹 Videos</a>
-		<a href="grabarpantalla.html" class="btn btn-dark btn-lg">🎥 Grabar Pantalla</a>
-		<a href="textoavoz.html" class="btn btn-lg text-white" style="background-color: #6f42c1;">🗣️ Texto a Voz y Dictado</a>
-		<a href="transcripcion_fotogramas.html" class="btn btn-lg text-white" style="background-color: #198754;">🎬 Transcripción y Fotogramas</a>
-		<a href="generador_imagenes.html" class="btn btn-lg text-white" style="background-color: #d63384;">🎨 Generador de Imágenes IA</a>
-		<a href="editor_videos.html" class="btn btn-lg text-white" style="background-color: #0dcaf0;">✂️ Editor y Creador de Videos</a>
-		<a href="quitar_fondo.html" class="btn btn-lg text-white" style="background-color: #6f42c1;">🪄 Quitar Fondo a Imágenes</a>
-		<a href="tutor_ingles.html" class="btn btn-lg text-white" style="background-color: #fd7e14;">🗣️ Tutor de Inglés IA</a>
-		<a href="crear_musica.html" class="btn btn-lg text-white" style="background-color: #20c997;">🎵 Crear Música IA</a>
-		<a href="generador-automatico.html" class="btn btn-lg text-white" style="background-color: #6610f2;">🎬 Generador Automático de Videos</a>
+      <h1 class="mb-3">Tu plataforma multimedia</h1>
+      <div class="col-12 col-sm-11 col-md-9 col-lg-7">
+        <div class="menu-grid">
+          <a href="radio.html" class="btn btn-success menu-btn">📻 Radio</a>
+          <a href="television.html" class="btn btn-primary menu-btn">📺 Televisión</a>
+          <a href="peliculas.html" class="btn btn-warning menu-btn">🎬 Películas</a>
+          <a href="musica.html" class="btn btn-info menu-btn">🎵 Música</a>
+          <a href="videos.html" class="btn btn-danger menu-btn">📹 Videos</a>
+          <a href="grabarpantalla.html" class="btn btn-dark menu-btn">🎥 Grabar Pantalla</a>
+          <a href="textoavoz.html" class="btn menu-btn text-white" style="background-color: #6f42c1;">🗣️ Texto a Voz y Dictado</a>
+          <a href="transcripcion_fotogramas.html" class="btn menu-btn text-white" style="background-color: #198754;">🎬 Transcripción y Fotogramas</a>
+          <a href="generador_imagenes.html" class="btn menu-btn text-white" style="background-color: #d63384;">🎨 Generador de Imágenes IA</a>
+          <a href="editor_videos.html" class="btn menu-btn text-white" style="background-color: #0dcaf0;">✂️ Editor y Creador de Videos</a>
+          <a href="quitar_fondo.html" class="btn menu-btn text-white" style="background-color: #6f42c1;">🪄 Quitar Fondo a Imágenes</a>
+          <a href="tutor_ingles.html" class="btn menu-btn text-white" style="background-color: #fd7e14;">🗣️ Tutor de Inglés IA</a>
+          <a href="crear_musica.html" class="btn menu-btn text-white" style="background-color: #20c997;">🎵 Crear Música IA</a>
+          <a href="generador-automatico.html" class="btn menu-btn text-white" style="background-color: #6610f2;">🎬 Generador Automático de Videos</a>
+        </div>
       </div>
     </div>
 
