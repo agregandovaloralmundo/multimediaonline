@@ -89,7 +89,7 @@
     }
     .stage-box {
       width: 100%;
-      height: 380px;
+      height: 360px;
       background: #090d16;
       border-radius: 10px;
       border: 1px solid #334155;
@@ -112,6 +112,25 @@
       width: auto;
       height: 100%;
     }
+    .timeline-strip {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    .timeline-track {
+      height: 7px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .timeline-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6610f2, #0ea5e9);
+      transition: width 0.12s linear;
+    }
     .scenes-list {
       max-height: 215px;
       overflow-y: auto;
@@ -129,6 +148,11 @@
       grid-template-columns: 128px 1fr;
       gap: 10px;
       align-items: center;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .scene-card.active-scene {
+      border-color: #38bdf8;
+      background: #172554;
     }
     .scene-card img {
       width: 128px;
@@ -290,7 +314,7 @@
                   </div>
                   <div class="col-sm-6">
                     <label for="bgMusicInput">Audio / Música (MP3/WAV)</label>
-                    <input type="file" id="bgMusicInput" class="form-control" accept="audio/*" title="Adjunta un archivo MP3 o WAV para mezclarlo en la exportación" />
+                    <input type="file" id="bgMusicInput" class="form-control" accept="audio/*" title="Adjunta un archivo MP3 o WAV de locución o música para mezclarlo en la exportación" />
                   </div>
                 </div>
 
@@ -342,6 +366,16 @@
             <div class="avm-card d-flex flex-column justify-content-between gap-2">
               <div class="stage-box" id="stageBox">
                 <canvas id="previewCanvas" width="1280" height="720"></canvas>
+              </div>
+
+              <div class="timeline-strip">
+                <div class="d-flex justify-content-between align-items-center small">
+                  <span id="timelineSceneLabel" class="fw-semibold text-info">Escena 0 de 0</span>
+                  <span id="timelinePercentLabel" class="text-secondary">0%</span>
+                </div>
+                <div class="timeline-track">
+                  <div class="timeline-fill" id="timelineProgressFill"></div>
+                </div>
               </div>
 
               <div class="d-flex flex-wrap align-items-center gap-2">
@@ -545,6 +579,10 @@
     const canvas = document.getElementById('previewCanvas');
     const ctx = canvas.getContext('2d');
 
+    const timelineSceneLabel = document.getElementById('timelineSceneLabel');
+    const timelinePercentLabel = document.getElementById('timelinePercentLabel');
+    const timelineProgressFill = document.getElementById('timelineProgressFill');
+
     const exportFileBar = document.getElementById('exportFileBar');
     const exportFileNameInput = document.getElementById('exportFileNameInput');
     const exportFormatCombo = document.getElementById('exportFormatCombo');
@@ -583,6 +621,26 @@
         btnConfirmarBuscarClip.click();
       }
     });
+
+    function actualizarBarraLineaTiempo(escenaIdx, totalEscenas, pctGlobal) {
+      const pctClamped = Math.max(0, Math.min(100, Math.round(pctGlobal)));
+      timelineProgressFill.style.width = `${pctClamped}%`;
+      timelinePercentLabel.textContent = `${pctClamped}%`;
+      timelineSceneLabel.textContent = totalEscenas > 0
+        ? `Escena ${Math.min(totalEscenas, escenaIdx + 1)} de ${totalEscenas}`
+        : 'Escena 0 de 0';
+    }
+
+    function resaltarEscenaActivaEnLista(idx) {
+      const cards = document.querySelectorAll('#scenesContainer .scene-card');
+      cards.forEach((card, i) => {
+        const esActiva = i === idx;
+        card.classList.toggle('active-scene', esActiva);
+        if (esActiva) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+    }
 
     function abrirModalPegarGuionExterno() {
       modalGuionExternoInput.value = topicInput.value || '';
@@ -631,6 +689,7 @@
       }
 
       renderizarListaEscenas();
+      actualizarBarraLineaTiempo(0, escenas.length, 0);
       document.getElementById('btnGenerate').disabled = false;
       sincronizarEstadoBotonesFlujo();
       setStatus(`✅ Guion externo cargado en ${escenas.length} escenas con sus clips. Ahora pulsa "Generar Audio".`);
@@ -790,6 +849,7 @@
       document.getElementById('bgMusicInput').value = '';
       exportFileNameInput.value = '';
       document.getElementById('scenesContainer').innerHTML = '';
+      actualizarBarraLineaTiempo(0, 0, 0);
       dibujarPortadaInicial();
       sincronizarEstadoBotonesFlujo();
       setStatus('🧽 Pantalla limpiada. Digite un tema o pegue un guion externo para iniciar.');
@@ -1165,6 +1225,7 @@
       escenas = await construirEscenasDesdeGuionPropuesto(guionPropuesto, segObjetivo);
 
       renderizarListaEscenas();
+      actualizarBarraLineaTiempo(0, escenas.length, 0);
       document.getElementById('btnGenerate').disabled = false;
       sincronizarEstadoBotonesFlujo();
       setStatus(`✅ Propuesta de guion lista (${escenas.length} escenas). Edita si deseas o pulsa "Generar Audio".`);
@@ -1195,6 +1256,7 @@
       escenas = await construirEscenasDesdeGuionPropuesto(guionNuevo, segObjetivo);
 
       renderizarListaEscenas();
+      actualizarBarraLineaTiempo(0, escenas.length, 0);
       document.getElementById('btnGenerate').disabled = false;
       sincronizarEstadoBotonesFlujo();
       setStatus(`✅ Nuevo guion propuesto (${escenas.length} escenas). Revisa y pulsa "Generar Audio".`);
@@ -1526,6 +1588,8 @@
         if (!reproduciendo || (grabando && exportCancelado)) break;
         const esc = escenas[i];
         const basePct = (i / escenas.length) * 100;
+        resaltarEscenaActivaEnLista(i);
+        actualizarBarraLineaTiempo(i, escenas.length, basePct);
         if (grabando) {
           actualizarProgresoExportacion(basePct, true);
         }
@@ -1550,9 +1614,10 @@
               }
               const transcurrido = now - inicio;
               const progreso = Math.min(1, transcurrido / durMinMs);
+              const pctGlobal = ((i + progreso) / escenas.length) * 100;
 
+              actualizarBarraLineaTiempo(i, escenas.length, pctGlobal);
               if (grabando) {
-                const pctGlobal = ((i + progreso) / escenas.length) * 100;
                 actualizarProgresoExportacion(pctGlobal, true);
               }
 
@@ -1585,6 +1650,9 @@
       }
       const completoSinCancelar = reproduciendo && !exportCancelado;
       reproduciendo = false;
+      if (completoSinCancelar) {
+        actualizarBarraLineaTiempo(escenas.length - 1, escenas.length, 100);
+      }
       if (grabando && !exportCancelado) {
         actualizarProgresoExportacion(100, true);
       }
@@ -1682,7 +1750,7 @@
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        setStatus(`✅ Exportado "${nombreLimpio}.${extElegida}" con audio unificado.`);
+        setStatus(`✅ Exportado "${nombreLimpio}.${extElegida}" (adjunta MP3/WAV si deseas voz hablada incrustada).`);
       };
 
       mediaRecorder.start(400);
