@@ -1,30 +1,33 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-   <!-- Metadatos básicos -->
+  <!-- Metadatos básicos -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Conoce al equipo detrás de la plataforma, liderado por Antonio Ramírez y Nicole Ramírez Ulate, y descubre nuestros servicios de desarrollo de software a la medida.">
+
+  <title>Quiénes Somos y Servicios - Agregando Valor Al Mundo</title>
+  <meta name="description" content="Conoce a Agregando Valor Al Mundo, liderado por Nicole Ramírez Ulate y su equipo de trabajo, y descubre nuestros servicios de desarrollo de software a la medida.">
   <meta name="keywords" content="
-    multimedia online, desarrollo de software, servicios digitales, Visual Basic .NET, C#, ASP.NET MVC, diseño web,
-    páginas web estáticas, bases de datos, software personalizado, plataforma educativa, programación a medida
+    multimedia online, agregando valor al mundo, nicole ramírez ulate, desarrollo de software, servicios digitales,
+    visual basic .net, c#, asp.net core mvc, diseño web, páginas web estáticas, páginas web dinámicas,
+    html5, css, javascript, bases de datos, apis, json, xml, software personalizado, programación a medida
   ">
-  <meta name="author" content="Lic. Antonio Ramírez Bogantes y Nicole Ramírez Ulate">
+  <meta name="author" content="Nicole Ramírez Ulate - Agregando Valor Al Mundo">
 
   <!-- Favicon -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👥</text></svg>">
 
   <!-- Metadatos sociales (Open Graph) -->
-  <meta property="og:title" content="Quiénes Somos y Servicios - Plataforma Multimedia Online">
-  <meta property="og:description" content="Descubre quiénes somos: Antonio Ramírez y Nicole Ramírez lideran esta plataforma de soluciones digitales.">
+  <meta property="og:title" content="Quiénes Somos y Servicios - Agregando Valor Al Mundo">
+  <meta property="og:description" content="Conoce a Nicole Ramírez Ulate y su equipo de trabajo en Agregando Valor Al Mundo y nuestros servicios de desarrollo de software a la medida.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://agregandovaloralmundo.github.io/multimediaonline/quienes-somos.html">
   <meta property="og:image" content="https://agregandovaloralmundo.github.io/multimediaonline/img/preview-quienes-somos.jpg">
 
   <!-- Metadatos para Twitter -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Quiénes Somos y Servicios - Plataforma Multimedia Online">
-  <meta name="twitter:description" content="Conoce a nuestro equipo liderado por Antonio Ramírez y Nicole Ramírez Ulate, expertos en desarrollo digital.">
+  <meta name="twitter:title" content="Quiénes Somos y Servicios - Agregando Valor Al Mundo">
+  <meta name="twitter:description" content="Desarrollo de software a la medida, web, escritorio y bases de datos liderado por Nicole Ramírez Ulate y su equipo.">
   <meta name="twitter:image" content="https://agregandovaloralmundo.github.io/multimediaonline/img/preview-quienes-somos.jpg">
 
   <!-- JSON-LD (datos estructurados) -->
@@ -32,22 +35,17 @@
   {
     "@context": "https://schema.org",
     "@type": "AboutPage",
-    "name": "Quiénes Somos - Plataforma Multimedia Online",
-    "description": "Equipo profesional que brinda soluciones digitales y educativas personalizadas.",
+    "name": "Quiénes Somos y Servicios - Agregando Valor Al Mundo",
+    "description": "Equipo de trabajo liderado por Nicole Ramírez Ulate que brinda soluciones digitales y desarrollo de software a la medida.",
     "url": "https://agregandovaloralmundo.github.io/multimediaonline/quienes-somos.html",
-    "author": [
-      {
-        "@type": "Person",
-        "name": "Lic. Antonio Ramírez Bogantes"
-      },
-      {
-        "@type": "Person",
-        "name": "Nicole Ramírez Ulate"
-      }
-    ],
+    "author": {
+      "@type": "Person",
+      "name": "Nicole Ramírez Ulate",
+      "jobTitle": "Líder de Agregando Valor Al Mundo"
+    },
     "publisher": {
       "@type": "Organization",
-      "name": "Agregando Valor al Mundo",
+      "name": "Agregando Valor Al Mundo",
       "logo": {
         "@type": "ImageObject",
         "url": "https://agregandovaloralmundo.github.io/multimediaonline/img/logo.png"
@@ -66,48 +64,58 @@
 
     /* --- Estilos para la sección Quiénes Somos / Servicios --- */
     .about-section {
-        background-color: #f8f9fa;
-        padding: 1rem 1rem;
-        border-radius: 8px;
-        margin-bottom: 1rem; /* Margen inferior reducido */
+      background-color: #f8f9fa;
+      padding: 1.25rem 1.25rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
     }
-    .about-image img { max-width: 250px; height: auto; }
-     .img-fluid { max-width: 100%; height: auto; }
-     .rounded-circle { border-radius: 50% !important; }
-     .shadow-sm { box-shadow: 0 .125rem .25rem rgba(0,0,0,.075)!important; }
-     .service-list { list-style: disc; padding-left: 1.5rem; }
-     .service-list li { margin-bottom: 0.5rem; }
+    .about-image img {
+      max-width: 250px;
+      height: auto;
+    }
+    .img-fluid { max-width: 100%; height: auto; }
+    .rounded-circle { border-radius: 50% !important; }
+    .shadow-sm { box-shadow: 0 .125rem .25rem rgba(0,0,0,.075)!important; }
+    .service-list {
+      list-style: disc;
+      padding-left: 1.5rem;
+      margin-top: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .service-list li {
+      margin-bottom: 0.5rem;
+    }
 
     /* --- Estilo para el banner y título --- */
     .about-title-banner {
-        display: flex;
-        align-items: center;
-        margin-bottom: 0.8rem; /* Margen reducido */
-        flex-wrap: wrap;
+      display: flex;
+      align-items: center;
+      margin-bottom: 0.8rem;
+      flex-wrap: wrap;
     }
     .about-title-banner .banner-image {
-         margin-right: 1.5rem;
-         flex-shrink: 0;
+      margin-right: 1.5rem;
+      flex-shrink: 0;
     }
     .about-title-banner img {
-        max-width: 180px;
-        height: auto;
-        display: block;
+      max-width: 180px;
+      height: auto;
+      display: block;
     }
-     .about-title-banner h2 {
-         margin-bottom: 0;
-     }
+    .about-title-banner h2 {
+      margin-bottom: 0;
+    }
 
     @media (max-width: 575px) {
-        .about-title-banner {
-           flex-direction: column;
-           align-items: center;
-           text-align: center;
-        }
-        .about-title-banner .banner-image {
-            margin-right: 0;
-            margin-bottom: 1rem;
-        }
+      .about-title-banner {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .about-title-banner .banner-image {
+        margin-right: 0;
+        margin-bottom: 1rem;
+      }
     }
 
     /* <<< INICIO CSS AÑADIDO PARA EL BOTÓN >>> */
@@ -115,13 +123,11 @@
       0%, 100% { opacity: 1; }
       50% { opacity: 0.4; }
     }
-    /* Estilo contenedor del botón */
     .youtube-button-container {
-        text-align: center;
-        margin: 1rem 0 0.5rem 0; /* Margen ajustado */
-        padding: 0 15px;
+      text-align: center;
+      margin: 1rem 0 0.5rem 0;
+      padding: 0 15px;
     }
-    /* Estilo del enlace (botón) */
     .youtube-link-button {
       display: inline-block;
       background-color: #28a745;
@@ -136,23 +142,18 @@
       transition: background-color 0.3s ease, transform 0.3s ease;
     }
     .youtube-link-button:hover {
-        background-color: #218838;
-        color: white;
-        text-decoration: none;
-        transform: scale(1.03);
+      background-color: #218838;
+      color: white;
+      text-decoration: none;
+      transform: scale(1.03);
     }
     /* <<< FIN CSS AÑADIDO PARA EL BOTÓN >>> */
-
-    /* --- REGLA CSS PARA #footer-placeholder ELIMINADA --- */
-    /* La regla que definía background, padding, etc. para #footer-placeholder fue eliminada. */
-    /* El estilo ahora viene 100% de footer.js */
-
   </style>
 </head>
 <body>
 <div class="main-wrapper">
 
-  <!-- NAVBAR (Usando tu placeholder) -->
+  <!-- NAVBAR -->
   <div id="navbar-placeholder"></div>
   <script src="navbar.js"></script>
 
@@ -161,67 +162,64 @@
 
     <!-- Título y Banner -->
     <div class="about-title-banner">
-         <div class="banner-image">
-             <img src="img/logo.png" alt="Banner Agregando Valor al Mundo" class="img-fluid">
-         </div>
-         <div>
-             <h2 class="mb-0">Sobre Nosotros y Servicios</h2>
-         </div>
+      <div class="banner-image">
+        <img src="img/logo.png" alt="Banner Agregando Valor al Mundo" class="img-fluid">
+      </div>
+      <div>
+        <h2 class="mb-0">Sobre Nosotros y Servicios</h2>
+      </div>
     </div>
 
     <!-- Contenedor de la sección about -->
     <div class="about-section shadow-sm">
-        <!-- Fila 1: Antonio Ramirez -->
-        <div class="row justify-content-center align-items-center g-4">
-            <div class="col-lg-7 text-center text-lg-start">
-                 <p class="lead">En agregando Valor al Mundo, nos gusta aportar tecnología a su alcance: </p>
-                 <h4 class="mt-4">Lic. Antonio Ramirez Bogantes</h4>
-                 <p>Con experiencia como <strong>Profesor Universitario y Emprendedor</strong>, creador del canal "Agregando Valor al Mundo", aportando una visión que combina la academia con la práctica para ofrecer contenido relevante y útil.</p>
-            </div>
-            <div class="col-lg-5 text-center">
-                <div class="about-image">
-                    <img src="img/Antonio.jpeg" alt="Foto de Antonio Ramirez Bogantes" class="img-fluid rounded-circle shadow">
-                </div>
-            </div>
+      <div class="row justify-content-center align-items-center g-4">
+        <div class="col-lg-5 text-center order-lg-2">
+          <div class="about-image">
+            <img src="img/NicoleRU.jpg" alt="Nicole Ramírez Ulate - Líder de Agregando Valor Al Mundo" class="img-fluid rounded-circle shadow">
+          </div>
         </div>
+        <div class="col-lg-7 text-center text-lg-start order-lg-1">
+          <p class="lead">En Agregando Valor Al Mundo, nos gusta aportar tecnología a su alcance:</p>
+          <h4 class="mt-3">Nicole Ramírez Ulate y su equipo de trabajo</h4>
+          <p>
+            <strong>Nicole Ramírez Ulate</strong> es la líder de <strong>Agregando Valor Al Mundo</strong> y encabeza, junto con su equipo de trabajo, el desarrollo de soluciones digitales y herramientas pensadas para resolver necesidades prácticas de forma clara y funcional.
+          </p>
 
-        <!-- Fila 2: Servicios y Alejandra/Nicole -->
-        <div class="row justify-content-center align-items-center g-4">
-             <div class="col-lg-5 text-center order-lg-2">
-                <div class="about-image">
-                     <!-- Asegúrate que la imagen exista o reemplázala -->
-                     <img src="img/NicoleRU.jpg" alt="Ingeniera Informática Colaboradora" class="img-fluid rounded-circle shadow">
-                </div>
-            </div>
-			   <div class="col-lg-7 text-center text-lg-start order-lg-1">
-							 <h4 class="mt-3">Desarrollo de Software a Medida</h4>
-							 <p>Además de la plataforma multimedia, ofrecemos servicios de creación de <strong>programas a la medida</strong> para tus necesidades específicas. Nuestro equipo, incluyendo colaboradores expertos como la ingeniera informática <em>Alejandra Ramírez Ulate</em>, está listo para atender y desarrollar tu requerimiento.</p>
-                             <p>Nuestra experiencia abarca: Aplicaciones de escritorio robustas (Visual Basic .NET, C#), Páginas Web dinámicas y estáticas (HTML, CSS, JavaScript), Desarrollo Web avanzado con ASP.NET MVC, Diseño e implementación de Bases de Datos eficientes y Integración de datos mediante APIs (JSON, XML).</p>
-                             <p>Si necesitas una página web estática informativa, una aplicación de gestión o cualquier otra solución de software, <a href="contacto.html" class="fw-bold">contáctanos</a>.</p> <!-- Corregido cierre de párrafo y enlace -->
-						</div>
-        </div> <!-- Fin .row Servicios -->
-    </div> <!-- Fin .about-section -->
+          <h5 class="mt-4">Servicios y Desarrollo de Software a Medida</h5>
+          <p>
+            Además de la plataforma multimedia, ofrecemos servicios de creación de <strong>programas a la medida</strong> para tus requerimientos específicos. Junto con su equipo de trabajo, se abordan proyectos orientados a la operación diaria, la organización de información y la digitalización de procesos:
+          </p>
 
-    <!-- <<< INICIO BOTÓN AÑADIDO >>> -->
+          <ul class="service-list text-start">
+            <li><strong>Aplicaciones de escritorio a la medida:</strong> desarrollo de sistemas robustos y funcionales en <strong>Visual Basic .NET</strong> y <strong>C#</strong>.</li>
+            <li><strong>Desarrollo web:</strong> construcción de soluciones web con <strong>ASP.NET Core MVC</strong> y <strong>ASP.NET MVC</strong>, adaptadas a cada proyecto.</li>
+            <li><strong>Diseño y maquetación web:</strong> creación de páginas web estáticas y dinámicas utilizando <strong>HTML5</strong>, <strong>CSS</strong> y <strong>JavaScript</strong>.</li>
+            <li><strong>Bases de datos:</strong> diseño, estructura e implementación de bases de datos ordenadas y eficientes para respaldar aplicaciones y gestión de datos.</li>
+            <li><strong>Integración de datos y servicios:</strong> intercambio y conexión de información mediante <strong>APIs</strong>, <strong>JSON</strong> y <strong>XML</strong>.</li>
+          </ul>
+
+          <p>
+            Si necesitas una página web informativa, una aplicación de gestión, un sistema de escritorio o una solución de software a la medida, <a href="contacto.html" class="fw-bold">contáctanos</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTÓN YOUTUBE -->
     <div class="youtube-button-container">
       <a href="https://www.youtube.com/channel/UCte5PsciTHjHxHyEWV9l4ng" target="_blank" rel="noopener noreferrer" class="youtube-link-button">
         👉 Haz clic aquí para visitar nuestro canal de YouTube
       </a>
     </div>
-    <!-- <<< FIN BOTÓN AÑADIDO >>> -->
 
-  </main> <!-- Fin .container -->
+  </main>
 
-    <!-- FOOTER -->
-    <!-- Este div ya no tiene estilos en el CSS de esta página -->
-	<div id="footer-placeholder"></div>
-	<script src="footer.js"></script>
-    <!-- El div que cerraba main-wrapper estaba mal ubicado, se movió -->
+  <!-- FOOTER -->
+  <div id="footer-placeholder"></div>
+  <script src="footer.js"></script>
 
-</div> <!-- Fin .main-wrapper -->
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<!-- Script navbar.js y footer.js ya están incluidos -->
-
 </body>
 </html>
