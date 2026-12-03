@@ -87,6 +87,41 @@
     .avm-card .form-control::placeholder {
       color: #94a3b8;
     }
+    .label-with-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .speaker-mini-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #38bdf8, #6610f2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .music-mini-note {
+      color: #fbbf24;
+      font-size: 0.95rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .volume-slider-box {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    .form-range {
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
     .stage-box {
       width: 100%;
       height: 360px;
@@ -305,15 +340,38 @@
 
                 <div class="row g-2 align-items-end">
                   <div class="col-sm-6">
-                    <label for="voiceLocutionInput">Voz / Locución (MP3/WAV)</label>
+                    <div class="label-with-badge">
+                      <span class="speaker-mini-icon" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                          <circle cx="11" cy="7" r="3.5" fill="#ffffff"/>
+                          <path d="M5.5 18c0-2.8 2.5-4.5 5.5-4.5s5.5 1.7 5.5 4.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+                          <rect x="17.5" y="7" width="3" height="6" rx="1.5" fill="#fde047"/>
+                          <path d="M19 13v2.5" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                      </span>
+                      <label for="voiceLocutionInput" class="m-0">Voz / Locución (MP3/WAV)</label>
+                    </div>
                     <input type="file" id="voiceLocutionInput" class="form-control" accept="audio/*" title="Importar pista de voz o locución externa para sincronizar escenas, subtítulos y exportación" />
                   </div>
                   <div class="col-sm-6">
-                    <label for="bgMusicInput">Música de fondo (MP3/WAV)</label>
+                    <div class="label-with-badge">
+                      <span class="music-mini-note" aria-hidden="true">🎵</span>
+                      <label for="bgMusicInput" class="m-0">Música de fondo (MP3/WAV)</label>
+                    </div>
                     <input type="file" id="bgMusicInput" class="form-control" accept="audio/*" title="Importar pista de música suave de fondo para acompañar la locución" />
                   </div>
                 </div>
 
+                <!-- BARRA DESPLAZADORA BAJAR SONIDO (0% A 100%) -->
+                <div class="volume-slider-box">
+                  <div class="d-flex justify-content-between align-items-center small mb-1">
+                    <label for="musicVolumeSlider" class="m-0">🎵 Bajar sonido (música de fondo)</label>
+                    <span id="musicVolumeValue" class="fw-bold text-info">16%</span>
+                  </div>
+                  <input type="range" id="musicVolumeSlider" class="form-range m-0" min="0" max="100" value="16" title="Ajusta el volumen de la música de fondo de 0% a 100% para que no tape la voz" />
+                </div>
+
+                <!-- ESTILO DE LOCUCIÓN Y SUBTÍTULOS (UN POCO MÁS ABAJO) -->
                 <div class="row g-2 align-items-center pt-1">
                   <div class="col-sm-6">
                     <label for="toneSelect" class="mb-1">Estilo de locución</label>
@@ -335,7 +393,7 @@
                   </div>
                 </div>
 
-                <!-- BLOQUE DE NOMBRE Y FORMATO: OCULTO HASTA QUE EL AUDIO ESTÉ GENERADO -->
+                <!-- BLOQUE DE NOMBRE Y FORMATO: VISIBLE CUANDO HAY AUDIO GENERADO O VOZ EXTERNA -->
                 <div class="export-controls d-none" id="exportFileBar">
                   <span class="small text-secondary fw-semibold text-nowrap">Nombre:</span>
                   <input type="text" id="exportFileNameInput" class="form-control" style="max-width: 195px; width: 100%;" placeholder="Nombre del archivo" title="Nombre editable del archivo de video generado">
@@ -385,7 +443,7 @@
               </div>
 
               <div class="d-flex flex-wrap align-items-center gap-2">
-                <button type="button" class="btn btn-primary btn-sm px-3 py-2" id="btnPreview" onclick="reproducirVistaPrevia()" disabled title="Reproducir las escenas y la voz en vivo una vez generado el audio">
+                <button type="button" class="btn btn-primary btn-sm px-3 py-2" id="btnPreview" onclick="reproducirVistaPrevia()" disabled title="Reproducir las escenas y la voz una vez lista la pista">
                   ▶ Previsualizar Todo
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm px-3 py-2" id="btnStop" onclick="detenerTodo()" title="Detener la reproducción actual en pantalla">
@@ -584,6 +642,8 @@
     const voiceSelect = document.getElementById('voiceSelect');
     const voiceLocutionInput = document.getElementById('voiceLocutionInput');
     const bgMusicInput = document.getElementById('bgMusicInput');
+    const musicVolumeSlider = document.getElementById('musicVolumeSlider');
+    const musicVolumeValue = document.getElementById('musicVolumeValue');
     const toneSelect = document.getElementById('toneSelect');
     const chkSubtitles = document.getElementById('chkSubtitles');
     const stageBox = document.getElementById('stageBox');
@@ -597,6 +657,7 @@
     const exportFileBar = document.getElementById('exportFileBar');
     const exportFileNameInput = document.getElementById('exportFileNameInput');
     const exportFormatCombo = document.getElementById('exportFormatCombo');
+    const btnGenerate = document.getElementById('btnGenerate');
     const btnGenerateAudio = document.getElementById('btnGenerateAudio');
     const btnGenerateAudioLabel = document.getElementById('btnGenerateAudioLabel');
     const btnPreview = document.getElementById('btnPreview');
@@ -625,6 +686,15 @@
     const btnAudioNo = document.getElementById('btnAudioNo');
     const modalGuionExternoInput = document.getElementById('modalGuionExternoInput');
     const btnAplicarGuionExterno = document.getElementById('btnAplicarGuionExterno');
+
+    musicVolumeSlider.addEventListener('input', () => {
+      musicVolumeValue.textContent = `${musicVolumeSlider.value}%`;
+    });
+
+    function obtenerGananciaMusicaFondo() {
+      const pct = Math.max(0, Math.min(100, Number(musicVolumeSlider.value) || 0));
+      return pct / 100;
+    }
 
     modalClipKeywordInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -661,6 +731,7 @@
 
       const archivo = voiceLocutionInput.files && voiceLocutionInput.files[0];
       if (!archivo) {
+        sincronizarEstadoBotonesFlujo();
         if (escenas.length) {
           redistribuirDuracionesEscenas();
           renderizarListaEscenas();
@@ -680,12 +751,20 @@
       });
 
       vozExternaUrl = urlTemp;
+      if (!exportFileNameInput.value.trim()) {
+        exportFileNameInput.value = generarNombreArchivoSugerido(temaOriginalReferencia || topicInput.value, 'video-avm');
+      }
+
       if (escenas.length && vozExternaDuracionSeg > 0) {
         redistribuirDuracionesEscenas(vozExternaDuracionSeg);
         renderizarListaEscenas();
-        setStatus(`🎙️ Voz externa cargada (${Math.round(vozExternaDuracionSeg)}s). Tiempos de escena y subtítulos repartidos por palabras.`);
+      }
+
+      sincronizarEstadoBotonesFlujo();
+      if (escenas.length) {
+        setStatus(`🎙️ Voz externa "${archivo.name}" cargada (${Math.round(vozExternaDuracionSeg)}s). Ya puedes Previsualizar o Exportar.`);
       } else {
-        setStatus(`🎙️ Voz externa "${archivo.name}" lista para sincronizar y exportar.`);
+        setStatus(`🎙️ Voz externa "${archivo.name}" cargada. Genera o pega escenas para Previsualizar o Exportar.`);
       }
     });
 
@@ -734,7 +813,7 @@
       temaOriginalReferencia = parrafos[0].slice(0, 60);
       exportFileNameInput.value = generarNombreArchivoSugerido(temaOriginalReferencia);
 
-      document.getElementById('btnGenerate').disabled = true;
+      btnGenerate.disabled = true;
       escenas = [];
       for (let i = 0; i < parrafos.length; i++) {
         const texto = parrafos[i];
@@ -758,9 +837,10 @@
       redistribuirDuracionesEscenas(vozExternaDuracionSeg || 0);
       renderizarListaEscenas();
       actualizarBarraLineaTiempo(0, escenas.length, 0);
-      document.getElementById('btnGenerate').disabled = false;
       sincronizarEstadoBotonesFlujo();
-      setStatus(`✅ Guion externo cargado en ${escenas.length} escenas con sus clips. Ahora pulsa "Generar Audio".`);
+      setStatus(vozExternaUrl
+        ? `✅ Guion externo cargado en ${escenas.length} escenas con tu voz externa lista. Ya puedes Previsualizar o Exportar.`
+        : `✅ Guion externo cargado en ${escenas.length} escenas con sus clips. Ahora pulsa "Generar Audio" o carga tu Voz / Locución.`);
     });
 
     function generarNombreArchivoSugerido(baseTexto = "", prefijo = "video-avm") {
@@ -814,13 +894,18 @@
 
     function sincronizarEstadoBotonesFlujo() {
       const hayEscenas = escenas.length > 0;
-      btnGenerateAudio.disabled = !hayEscenas || exportando || generandoAudio;
-      const habilitarSalida = hayEscenas && audioPistaLista && !exportando && !generandoAudio;
+      const tieneVozExterna = Boolean(vozExternaUrl);
+      const pistaLista = audioPistaLista || tieneVozExterna;
+
+      btnGenerate.disabled = tieneVozExterna || exportando || generandoAudio;
+      btnGenerateAudio.disabled = !hayEscenas || tieneVozExterna || exportando || generandoAudio;
+
+      const habilitarSalida = hayEscenas && pistaLista && !exportando && !generandoAudio;
       btnPreview.disabled = !habilitarSalida;
       if (!exportando) {
         btnExport.disabled = !habilitarSalida;
       }
-      exportFileBar.classList.toggle('d-none', !audioPistaLista);
+      exportFileBar.classList.toggle('d-none', !pistaLista);
     }
 
     function limpiarAudioPistaGenerada() {
@@ -873,7 +958,7 @@
     }
 
     async function generarPistaAudioProyecto() {
-      if (!escenas.length || generandoAudio) return;
+      if (!escenas.length || generandoAudio || vozExternaUrl) return;
       generandoAudio = true;
       limpiarAudioPistaGenerada();
       sincronizarEstadoBotonesFlujo();
@@ -921,6 +1006,8 @@
       topicInput.value = '';
       voiceLocutionInput.value = '';
       bgMusicInput.value = '';
+      musicVolumeSlider.value = '16';
+      musicVolumeValue.textContent = '16%';
       exportFileNameInput.value = '';
       document.getElementById('scenesContainer').innerHTML = '';
       actualizarBarraLineaTiempo(0, 0, 0);
@@ -1283,7 +1370,7 @@
 
     async function generarProyectoAutomatico() {
       const entrada = topicInput.value.trim();
-      if (!entrada) return;
+      if (!entrada || vozExternaUrl) return;
 
       detenerTodo();
       limpiarAudioPistaGenerada();
@@ -1300,7 +1387,7 @@
         numEscenas = 8;
       }
 
-      document.getElementById('btnGenerate').disabled = true;
+      btnGenerate.disabled = true;
       setStatus(`🧠 Redactando propuesta inicial de guion con IA...`);
 
       const guionPropuesto = await solicitarGuionIA(temaOriginalReferencia, numEscenas, 10, langSelect.value, varianteGuionCounter);
@@ -1312,7 +1399,6 @@
       redistribuirDuracionesEscenas(vozExternaDuracionSeg || totalSeg);
       renderizarListaEscenas();
       actualizarBarraLineaTiempo(0, escenas.length, 0);
-      document.getElementById('btnGenerate').disabled = false;
       sincronizarEstadoBotonesFlujo();
       setStatus(`✅ Propuesta de guion lista (${escenas.length} escenas). Edita si deseas o pulsa "Generar Audio".`);
     }
@@ -1332,7 +1418,7 @@
         numEscenas = 8;
       }
 
-      document.getElementById('btnGenerate').disabled = true;
+      btnGenerate.disabled = true;
       setStatus(`🔄 Solicitando a la IA un guion totalmente diferente...`);
 
       const guionNuevo = await solicitarGuionIA(base, numEscenas, 10, langSelect.value, varianteGuionCounter);
@@ -1344,7 +1430,6 @@
       redistribuirDuracionesEscenas(vozExternaDuracionSeg || totalSeg);
       renderizarListaEscenas();
       actualizarBarraLineaTiempo(0, escenas.length, 0);
-      document.getElementById('btnGenerate').disabled = false;
       sincronizarEstadoBotonesFlujo();
       setStatus(`✅ Nuevo guion propuesto (${escenas.length} escenas). Revisa y pulsa "Generar Audio".`);
     }
@@ -1668,7 +1753,7 @@
       let bgAudio = null;
       if (bgMusicInput.files && bgMusicInput.files[0]) {
         bgAudio = new Audio(URL.createObjectURL(bgMusicInput.files[0]));
-        bgAudio.volume = tieneVozExterna ? 0.16 : 0.22;
+        bgAudio.volume = obtenerGananciaMusicaFondo();
         bgAudio.loop = true;
         await bgAudio.play().catch(() => {});
       }
@@ -1685,6 +1770,9 @@
         const basePct = (i / escenas.length) * 100;
         resaltarEscenaActivaEnLista(i);
         actualizarBarraLineaTiempo(i, escenas.length, basePct);
+        if (bgAudio) {
+          bgAudio.volume = obtenerGananciaMusicaFondo();
+        }
         if (grabando) {
           actualizarProgresoExportacion(basePct, true);
         }
@@ -1706,6 +1794,9 @@
               if (!reproduciendo || (grabando && exportCancelado)) {
                 resolve();
                 return;
+              }
+              if (bgAudio) {
+                bgAudio.volume = obtenerGananciaMusicaFondo();
               }
               const transcurrido = now - inicio;
               const progreso = Math.min(1, transcurrido / durMinMs);
@@ -1757,19 +1848,19 @@
       exportando = false;
       sincronizarEstadoBotonesFlujo();
 
-      if (pedirConfirmacionAudio && completoSinCancelar && audioPistaLista) {
+      if (pedirConfirmacionAudio && completoSinCancelar && audioPistaLista && !tieneVozExterna) {
         confirmarAudioModal.show();
       }
     }
 
     async function reproducirVistaPrevia() {
-      if (!escenas.length || !audioPistaLista) return;
+      if (!escenas.length || (!audioPistaLista && !vozExternaUrl)) return;
       detenerTodo();
       await ejecutarLineaDeTiempo(false, true);
     }
 
     async function exportarVideoFinal() {
-      if (!escenas.length || !audioPistaLista) return;
+      if (!escenas.length || (!audioPistaLista && !vozExternaUrl)) return;
       detenerTodo();
       exportCancelado = false;
       chunks = [];
@@ -1817,7 +1908,7 @@
             const mEl = new Audio(mUrl);
             mEl.crossOrigin = 'anonymous';
             mEl.loop = true;
-            mEl.volume = tieneVozExterna ? 0.16 : 0.35;
+            mEl.volume = obtenerGananciaMusicaFondo();
             const mSrc = audioCtx.createMediaElementSource(mEl);
             mSrc.connect(destNode);
             elementosAudioExport.push(mEl);
