@@ -298,9 +298,6 @@
                       <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size:0.75rem;" id="btnPegarGuionExterno" onclick="abrirModalPegarGuionExterno()" title="Pegar un guion completo traído de cualquier IA para dividirlo por párrafos y buscar videos para cada escena">
                         📋 Pegar guion externo
                       </button>
-                      <button type="button" class="btn btn-outline-light btn-sm py-0 px-2" style="font-size:0.75rem;" id="btnCopiarGuion" onclick="copiarGuionAlPortapapeles(this)" title="Copiar el guion actual para pegarlo en Texto a Voz y Dictado">
-                        📋 Copiar guion
-                      </button>
                     </div>
                   </div>
                   <textarea
@@ -416,6 +413,9 @@
                 <div class="d-flex flex-wrap gap-2">
                   <button type="button" class="btn text-white fw-bold flex-fill" id="btnGenerate" style="background-color: #6610f2;" onclick="generarProyectoAutomatico()" title="Generar propuesta de guion con IA y asignar clips a cada escena">
                     ✨ Generar Guion y Clips
+                  </button>
+                  <button type="button" class="btn fw-bold text-white" id="btnCopiarGuion" style="background-color: #0ea5e9;" onclick="copiarGuionAlPortapapeles(this)" title="Copiar el guion generado para pegarlo en Texto a Voz y Dictado">
+                    📋 Copiar guion
                   </button>
                 </div>
 
