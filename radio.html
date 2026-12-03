@@ -59,9 +59,43 @@
     .main-wrapper { display: flex; flex-direction: column; min-height: 100vh; }
     main { flex: 1; }
     .radio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1rem 0; }
-    .station-button { padding: 1rem; background-color: #e7f5ff; color: #003366; border: 1px solid #cce5ff; border-radius: 10px; text-align: center; transition: background-color 0.3s; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 110px; }
+    .station-button { padding: 1rem; background-color: #e7f5ff; color: #003366; border: 1px solid #cce5ff; border-radius: 10px; text-align: center; transition: background-color 0.3s, transform 0.15s; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 110px; position: relative; }
     .station-button.active:not(.blinking) { background-color: #b8daff; border-color: #80bdff; font-weight: bold; }
-    .station-button:hover { background-color: #cfe2ff; }
+    .station-button:hover { background-color: #cfe2ff; transform: translateY(-2px); }
+
+    /* Estilo especial para carpeta Costa Rica */
+    .station-button.folder-button {
+      background-color: #fff3cd;
+      color: #664d03;
+      border: 2px solid #ffda6a;
+      font-weight: 600;
+    }
+    .station-button.folder-button:hover {
+      background-color: #ffe69c;
+    }
+    .folder-badge {
+      font-size: 0.78rem;
+      background-color: #ffc107;
+      color: #212529;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    /* Barra para devolverse dentro de la carpeta */
+    .folder-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      background-color: #e7f5ff;
+      border: 1px solid #b8daff;
+      border-radius: 10px;
+      padding: 0.65rem 1rem;
+      margin: 1rem 0 0.5rem 0;
+    }
 
     /* Contenedor para imagen y GIF */
     .image-container { display: flex; align-items: center; justify-content: center; margin-bottom: 0.5rem; min-height: 60px; }
@@ -136,7 +170,7 @@
 		<span id="icon-loading" style="display: none;">⏳</span>
 
 		<!-- Control de Volumen Global -->
-		<div class="d-flex align-items-center gap-2">
+		<div class="d-flex align-items: center gap-2">
 		  <label for="volume-control" class="mb-0">🔊</label>
 		  <input type="range" id="volume-control" min="0" max="100" value="80" style="width: 120px;" />
 		  <span id="volume-value" style="min-width: 30px;">80</span>
@@ -146,8 +180,22 @@
 		
 	<p class="text-muted"><strong>Haz clic sobre una emisora que quiere escuchar, clic en botón play para detener</strong></p>
 
+    <!-- Barra para devolverse cuando se abre la carpeta de Costa Rica -->
+    <div id="cr-folder-bar" class="folder-bar px-md-3">
+      <button type="button" id="btn-back-to-main" class="btn btn-primary btn-sm">
+        ← Devolverse
+      </button>
+      <span class="fw-bold text-primary">📁 Emisoras de Costa Rica</span>
+    </div>
+
+    <!-- Vista principal: Carpeta de Costa Rica + demás emisoras -->
     <div id="station-container" class="radio-grid px-md-3">
-      <!-- Las emisoras serán insertadas por JavaScript -->
+      <!-- Las emisoras y la carpeta serán insertadas por JavaScript -->
+    </div>
+
+    <!-- Vista secundaria: Emisoras dentro de la carpeta Costa Rica -->
+    <div id="cr-station-container" class="radio-grid px-md-3" style="display: none;">
+      <!-- Las emisoras de Costa Rica serán insertadas por JavaScript -->
     </div>
 
 	<!-- Visualizador sin restricciones de padding -->
@@ -176,14 +224,18 @@
     const defaultLogo = "img/hombreradio.png";
     let currentButton = null;
 
-    // Emisoras de Costa Rica e internacionales
-    const stations = [
+    // Emisoras de Costa Rica (van dentro de la carpeta Costa Rica)
+    const costaRicaStations = [
           { name: "🇨🇷 Radio Columbia 98.7 FM", logo: "img/hombreradio.png", stream: "https://s2.radio.co/s83b86382e/listen" },
           { name: "🇨🇷 Radio Monumental 93.5 FM", logo: "img/hombreradio.png", stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/MONUMENTAL_CR.mp3" },
           { name: "🇨🇷 Radio Dos 99.5 FM", logo: "img/hombreradio.png", stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_DOS_CR.mp3" },
           { name: "🇨🇷 Teletica Radio 91.5 FM", logo: "img/hombreradio.png", stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/TELETICA_RADIO.mp3" },
           { name: "🇨🇷 La Caliente 90.7 FM", logo: "img/hombreradio.png", stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/LA_CALIENTE_CR.mp3" },
           { name: "🇨🇷 Radio María Costa Rica", logo: "img/hombreradio.png", stream: "https://dreamsiteradiocp2.com/proxy/rmcostarica?mp=/stream" },
+    ];
+
+    // Resto de emisoras en la vista principal mientras se organizan en carpetas
+    const otherStations = [
           { name: "Radio 1 Test", logo: "img/hombreradio.png", stream: "http://icecast.omroep.nl/radio1-bb-mp3" },
           { name: "Blu Radio Colombia", logo: "img/hombreradio.png", stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/BLURADIO_SC" },
           { name: "Cadena SER España", logo: "img/hombreradio.png", stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER_SC" },
@@ -214,10 +266,15 @@
           { name: "IP Stream 178.159", logo: "img/hombreradio.png", stream: "http://178.159.3.22:18004/stream/1/" },
     ];
 
+    const allStations = [...costaRicaStations, ...otherStations];
+
     // Pre-cargar logos
-    stations.forEach(station => { const img = new Image(); img.src = station.logo; img.onerror = () => station.logo = defaultLogo; });
+    allStations.forEach(station => { const img = new Image(); img.src = station.logo; img.onerror = () => station.logo = defaultLogo; });
 
     const stationContainer = document.getElementById("station-container");
+    const crStationContainer = document.getElementById("cr-station-container");
+    const crFolderBar = document.getElementById("cr-folder-bar");
+    const btnBackToMain = document.getElementById("btn-back-to-main");
     const player = document.getElementById("radio-player");
     const nowPlaying = document.getElementById("now-playing");
 	let currentStream = null;
@@ -262,8 +319,7 @@
     let source;
     let animationFrameId = null;
 
-    // Crear botones
-    stations.forEach(station => {
+    function buildStationButton(station) {
         const btn = document.createElement("div");
         btn.className = "station-button";
         btn.innerHTML = `
@@ -348,7 +404,45 @@
                 });
             }
         });
-        stationContainer.appendChild(btn);
+
+        return btn;
+    }
+
+    function buildCostaRicaFolderButton() {
+        const folderBtn = document.createElement("div");
+        folderBtn.className = "station-button folder-button";
+        folderBtn.innerHTML = `
+            <span class="folder-badge">📁 Carpeta</span>
+            <div class="image-container">
+                <img src="${defaultLogo}" class="station-logo" alt="Emisoras de Costa Rica" onerror="this.onerror=null;this.src='${defaultLogo}';">
+            </div>
+            <div>🇨🇷 Costa Rica (Emisoras)</div>
+        `;
+
+        folderBtn.addEventListener("click", () => {
+            stationContainer.style.display = "none";
+            crStationContainer.style.display = "grid";
+            crFolderBar.style.display = "flex";
+        });
+
+        return folderBtn;
+    }
+
+    btnBackToMain.addEventListener("click", () => {
+        crStationContainer.style.display = "none";
+        crFolderBar.style.display = "none";
+        stationContainer.style.display = "grid";
+    });
+
+    // Renderizar carpeta de Costa Rica + emisoras en vista principal
+    stationContainer.appendChild(buildCostaRicaFolderButton());
+    otherStations.forEach(station => {
+        stationContainer.appendChild(buildStationButton(station));
+    });
+
+    // Renderizar emisoras dentro de la carpeta Costa Rica
+    costaRicaStations.forEach(station => {
+        crStationContainer.appendChild(buildStationButton(station));
     });
 
     function initVisualizer() {
