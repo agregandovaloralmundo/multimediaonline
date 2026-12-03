@@ -54,10 +54,39 @@
 	<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📻</text></svg>">
 
   <style>
-    /* --- Estilos Base y Grid --- */
-    html, body { height: 100%; margin: 0; }
-    .main-wrapper { display: flex; flex-direction: column; min-height: 100vh; }
-    main { flex: 1; }
+    /* --- Estilos Base, Header/Footer Fijos y Scroll Solo en Main --- */
+    html, body {
+      height: 100vh;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .main-wrapper {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    #navbar-placeholder,
+    #footer-placeholder,
+    #navbar-placeholder > *,
+    #footer-placeholder > * {
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    main {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-bottom: 1rem;
+    }
+
     .radio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1rem 0; }
     .station-button { padding: 1rem; background-color: #e7f5ff; color: #003366; border: 1px solid #cce5ff; border-radius: 10px; text-align: center; transition: background-color 0.3s, transform 0.15s; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 110px; position: relative; }
     .station-button.active:not(.blinking) { background-color: #b8daff; border-color: #80bdff; font-weight: bold; }
@@ -116,7 +145,7 @@
 
 	.visualizer-wrapper {
 	  width: 95vw;
-	  margin: 0 auto;
+	  margin: 0.5rem auto 0 auto;
 	  background-color: #e7f5ff;
 	  overflow: hidden;
 	  border-radius: 5px;
@@ -124,8 +153,8 @@
 
 	#visualizer {
 	  display: block;
-	  width: 150%;
-	  height: 100px;
+	  width: 100%;
+	  height: 90px;
 	}
 
     /* Estilos Contenedor Player Oculto */
@@ -135,7 +164,7 @@
 
     /* Ajustes responsivos */
     @media (max-width: 575px) {
-         #visualizer { margin: 1rem 0 0.5rem 0; height: 60px; }
+         #visualizer { margin: 0.5rem 0; height: 60px; }
          .radio-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem; }
          .status-gif { width: 25px; height: 25px; margin-right: 0.4em; }
          .station-button img.station-logo { max-width: 80%; }
@@ -158,9 +187,9 @@
   <div id="navbar-placeholder"></div>
   <script src="navbar.js"></script>
 
-  <!-- main -->
-  <main class="container-fluid text-center mt-3 mb-0 flex-grow-1"> 
-	<div class="d-flex justify-content-center align-items-center gap-4 flex-wrap mb-3">
+  <!-- main (única zona con scroll vertical) -->
+  <main class="container-fluid text-center mt-2 mb-0"> 
+	<div class="d-flex justify-content-center align-items-center gap-4 flex-wrap mb-2">
 	  <h2 class="mb-0 me-3">Radio en Vivo</h2>
 	  
 	  <!-- Botones + Volumen juntos -->
@@ -170,7 +199,7 @@
 		<span id="icon-loading" style="display: none;">⏳</span>
 
 		<!-- Control de Volumen Global -->
-		<div class="d-flex align-items: center gap-2">
+		<div class="d-flex align-items-center gap-2">
 		  <label for="volume-control" class="mb-0">🔊</label>
 		  <input type="range" id="volume-control" min="0" max="100" value="80" style="width: 120px;" />
 		  <span id="volume-value" style="min-width: 30px;">80</span>
@@ -178,7 +207,7 @@
 	  </div>
 	</div>
 		
-	<p class="text-muted"><strong>Haz clic sobre una emisora que quiere escuchar, clic en botón play para detener</strong></p>
+	<p class="text-muted mb-2"><strong>Haz clic sobre una emisora que quiere escuchar, clic en botón play para detener</strong></p>
 
     <!-- Barra para devolverse cuando se abre la carpeta de Costa Rica -->
     <div id="cr-folder-bar" class="folder-bar px-md-3">
@@ -198,7 +227,7 @@
       <!-- Las emisoras de Costa Rica serán insertadas por JavaScript -->
     </div>
 
-	<!-- Visualizador sin restricciones de padding -->
+	<!-- Visualizador -->
 	<div class="visualizer-wrapper">
 	  <canvas id="visualizer"></canvas>
 	</div>
@@ -423,6 +452,7 @@
             stationContainer.style.display = "none";
             crStationContainer.style.display = "grid";
             crFolderBar.style.display = "flex";
+            document.querySelector("main").scrollTop = 0;
         });
 
         return folderBtn;
@@ -432,6 +462,7 @@
         crStationContainer.style.display = "none";
         crFolderBar.style.display = "none";
         stationContainer.style.display = "grid";
+        document.querySelector("main").scrollTop = 0;
     });
 
     // Renderizar carpeta de Costa Rica + emisoras en vista principal
