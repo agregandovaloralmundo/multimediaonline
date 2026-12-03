@@ -142,10 +142,13 @@
                 </div>
 
                 <!-- Controles de reproducción -->
-                <div class="d-flex justify-content-center gap-2">
+                <div class="d-flex flex-wrap justify-content-center gap-2">
                     <button id="pauseButton" class="btn btn-warning btn-sm fw-bold px-3" disabled>⏸️ Pausar</button>
                     <button id="resumeButton" class="btn btn-info btn-sm text-white fw-bold px-3" disabled>▶️ Reanudar</button>
                     <button id="cancelButton" class="btn btn-danger btn-sm fw-bold px-3" disabled>⏹️ Cancelar</button>
+                    <button type="button" id="returnAutoVideoButton" class="btn btn-dark btn-sm fw-bold px-3 d-none" title="Regresar a Generador Automático de Videos manteniendo todo sin eliminar">
+                        ⬅ Regresar a Videos Automáticos
+                    </button>
                 </div>
 
                 <!-- Barra de progreso compacta -->
@@ -181,8 +184,27 @@
         const pauseButton = document.getElementById('pauseButton');
         const resumeButton = document.getElementById('resumeButton');
         const cancelButton = document.getElementById('cancelButton');
+        const returnAutoVideoButton = document.getElementById('returnAutoVideoButton');
         const progressWrapper = document.getElementById('progressWrapper');
         const progressBar = document.getElementById('progressBar');
+
+        // Bandera desde Generador Automático de Videos
+        (function configurarBanderaRegresoAutoVideo() {
+            const params = new URLSearchParams(window.location.search);
+            const flagUrl = params.get('fromAutoVideo') === '1';
+            const flagSession = sessionStorage.getItem('avm_flag_from_auto_video') === 'true';
+            const flagLocal = localStorage.getItem('avm_flag_from_auto_video') === 'true';
+            const banderaActiva = flagUrl || flagSession || flagLocal;
+
+            if (banderaActiva) {
+                returnAutoVideoButton.classList.remove('d-none');
+                returnAutoVideoButton.addEventListener('click', () => {
+                    window.location.href = 'generador-automatico.html';
+                });
+            } else {
+                returnAutoVideoButton.classList.add('d-none');
+            }
+        })();
 
         let voices = [];
         let activeStream = null;
