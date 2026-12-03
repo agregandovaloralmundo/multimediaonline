@@ -4,21 +4,22 @@
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-	<title>Radio en Vivo - Escucha Emisoras Internacionales | Multimedia Online</title>
+	<title>Radio en Vivo - Emisoras de Costa Rica e Internacionales | Multimedia Online</title>
 
 	<!-- Metadatos SEO -->
-	<meta name="description" content="Escucha emisoras de radio en línea de todo el mundo. Transmisión gratuita, sin registros. Calidad de sonido y variedad de géneros.">
+	<meta name="description" content="Escucha emisoras de radio en línea de Costa Rica y de todo el mundo. Transmisión gratuita, sin registros. Calidad de sonido y variedad de géneros.">
 	<meta name="keywords" content="
-	  radio en línea, emisoras en vivo, radio online gratis, emisoras internacionales, escuchar radio por internet,
+	  radio en línea, emisoras en vivo costa rica, radios de costa rica en vivo, radio monumental, radio columbia, radio dos,
+	  radio online gratis, emisoras internacionales, escuchar radio por internet,
 	  radio sin interrupciones, emisoras culturales, estaciones en español, radio mundial, transmisión de radio educativa,
-	  radio música clásica, radio noticias, radio rock, radio jazz, estaciones informativas, emisoras digitales, 
+	  radio música clásica, radio noticias, radio rock, radio jazz, estaciones informativas, emisoras digitales,
 	  escuchar radio online sin costo, streaming de radio en español, emisoras gratuitas para estudiantes
 	">
 	<meta name="author" content="Lic. Antonio Ramírez Bogantes">
 
 	<!-- Metadatos sociales (Open Graph) -->
 	<meta property="og:title" content="Escucha Radio en Vivo - Plataforma Multimedia Online">
-	<meta property="og:description" content="Explora emisoras de radio en vivo desde diferentes países. Sin registro, sin interrupciones.">
+	<meta property="og:description" content="Explora emisoras de radio en vivo de Costa Rica y diferentes países. Sin registro, sin interrupciones.">
 	<meta property="og:type" content="website">
 	<meta property="og:url" content="https://agregandovaloralmundo.github.io/multimediaonline/radio.html">
 	<meta property="og:image" content="https://agregandovaloralmundo.github.io/multimediaonline/img/preview.jpg">
@@ -26,7 +27,7 @@
 	<!-- Metadatos para Twitter -->
 	<meta name="twitter:card" content="summary_large_image">
 	<meta name="twitter:title" content="Escucha Radio en Vivo - Multimedia Online">
-	<meta name="twitter:description" content="Transmisión gratuita de emisoras internacionales. Solo haz clic y disfruta.">
+	<meta name="twitter:description" content="Transmisión gratuita de emisoras de Costa Rica e internacionales. Solo haz clic y disfruta.">
 	<meta name="twitter:image" content="https://agregandovaloralmundo.github.io/multimediaonline/img/preview.jpg">
 
 	<!-- JSON-LD -->
@@ -36,7 +37,7 @@
 	  "@type": "WebPage",
 	  "name": "Radio en Vivo - Multimedia Online",
 	  "url": "https://agregandovaloralmundo.github.io/multimediaonline/radio.html",
-	  "description": "Escucha emisoras de radio en línea de todo el mundo sin costo, sin interrupciones y con excelente calidad.",
+	  "description": "Escucha emisoras de radio en línea de Costa Rica y de todo el mundo sin costo, sin interrupciones y con excelente calidad.",
 	  "author": {
 		"@type": "Person",
 		"name": "Lic. Antonio Ramírez Bogantes"
@@ -52,8 +53,6 @@
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
 	<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📻</text></svg>">
 
-
-
   <style>
     /* --- Estilos Base y Grid --- */
     html, body { height: 100%; margin: 0; }
@@ -65,26 +64,25 @@
     .station-button:hover { background-color: #cfe2ff; }
 
     /* Contenedor para imagen y GIF */
-    .image-container { display: flex; align-items: center; justify-content: center; margin-bottom: 0.5rem; min-height: 60px; /* Altura fija para logo */ }
-    .station-button img.station-logo { max-width: 65%; /* Reducido para dejar espacio claro al GIF */ height: 60px; object-fit: contain; }
+    .image-container { display: flex; align-items: center; justify-content: center; margin-bottom: 0.5rem; min-height: 60px; }
+    .station-button img.station-logo { max-width: 65%; height: 60px; object-fit: contain; }
 
     /* Estilo para el GIF de estado */
     .status-gif {
-        /* MODIFICADO: Tamaño aumentado */
         width: 90px;
         height: 90px;
-        margin-right: 0.6em; /* Aumentado espacio */
-        display: none; /* Oculto por defecto */
+        margin-right: 0.6em;
+        display: none;
         vertical-align: middle;
-        flex-shrink: 0; /* Evita que se encoja */
+        flex-shrink: 0;
     }
     .station-button.blinking .status-gif {
-        display: inline-block; /* Mostrar solo cuando parpadea */
+        display: inline-block;
     }
 
 	.visualizer-wrapper {
-	  width: 95vw;                            /* Menor que el 100% total */
-	  margin: 0 auto;                         /* Centrado visual horizontal */
+	  width: 95vw;
+	  margin: 0 auto;
 	  background-color: #e7f5ff;
 	  overflow: hidden;
 	  border-radius: 5px;
@@ -92,13 +90,9 @@
 
 	#visualizer {
 	  display: block;
-	  width: 150%;                            /* Llenar el wrapper */
+	  width: 150%;
 	  height: 100px;
 	}
-
-
-
-	
 
     /* Estilos Contenedor Player Oculto */
     .audio-player-container { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
@@ -109,8 +103,8 @@
     @media (max-width: 575px) {
          #visualizer { margin: 1rem 0 0.5rem 0; height: 60px; }
          .radio-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem; }
-         .status-gif { width: 25px; height: 25px; margin-right: 0.4em;} /* GIF más pequeño en móvil */
-         .station-button img.station-logo { max-width: 80%; } /* Ajustar logo en móvil */
+         .status-gif { width: 25px; height: 25px; margin-right: 0.4em; }
+         .station-button img.station-logo { max-width: 80%; }
     }
 
     /* Animación de parpadeo */
@@ -121,8 +115,6 @@
 	  font-size: 2rem;
 	  margin-top: 0.5rem;
 	}
-
-
   </style>
 </head>
 <body>
@@ -152,8 +144,6 @@
 	  </div>
 	</div>
 		
-	
-	
 	<p class="text-muted"><strong>Haz clic sobre una emisora que quiere escuchar, clic en botón play para detener</strong></p>
 
     <div id="station-container" class="radio-grid px-md-3">
@@ -184,7 +174,16 @@
 <script>
     // --- Lógica de Estaciones y Botones ---
     const defaultLogo = "img/hombreradio.png";
-    const stations = [ /* ... Tu lista de estaciones ... */
+    let currentButton = null;
+
+    // Emisoras de Costa Rica e internacionales
+    const stations = [
+          { name: "🇨🇷 Radio Columbia 98.7 FM", logo: "img/hombreradio.png", stream: "https://s2.radio.co/s83b86382e/listen" },
+          { name: "🇨🇷 Radio Monumental 93.5 FM", logo: "img/hombreradio.png", stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/MONUMENTAL_CR.mp3" },
+          { name: "🇨🇷 Radio Dos 99.5 FM", logo: "img/hombreradio.png", stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_DOS_CR.mp3" },
+          { name: "🇨🇷 Teletica Radio 91.5 FM", logo: "img/hombreradio.png", stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/TELETICA_RADIO.mp3" },
+          { name: "🇨🇷 La Caliente 90.7 FM", logo: "img/hombreradio.png", stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/LA_CALIENTE_CR.mp3" },
+          { name: "🇨🇷 Radio María Costa Rica", logo: "img/hombreradio.png", stream: "https://dreamsiteradiocp2.com/proxy/rmcostarica?mp=/stream" },
           { name: "Radio 1 Test", logo: "img/hombreradio.png", stream: "http://icecast.omroep.nl/radio1-bb-mp3" },
           { name: "Blu Radio Colombia", logo: "img/hombreradio.png", stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/BLURADIO_SC" },
           { name: "Cadena SER España", logo: "img/hombreradio.png", stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER_SC" },
@@ -219,11 +218,9 @@
     stations.forEach(station => { const img = new Image(); img.src = station.logo; img.onerror = () => station.logo = defaultLogo; });
 
     const stationContainer = document.getElementById("station-container");
-    const player = document.getElementById("radio-player"); // Referencia al player oculto
-    const nowPlaying = document.getElementById("now-playing"); // Referencia al texto oculto
-	let currentStream = null; // 👉 Guarda la emisora actual para poder reanudarla
-
-	
+    const player = document.getElementById("radio-player");
+    const nowPlaying = document.getElementById("now-playing");
+	let currentStream = null;
 
 	const iconPlay = document.getElementById("icon-play");
 	const iconStop = document.getElementById("icon-stop");
@@ -263,13 +260,12 @@
     let audioCtx;
     let analyser;
     let source;
-    let animationFrameId = null; // Para controlar el bucle de animación
+    let animationFrameId = null;
 
     // Crear botones
     stations.forEach(station => {
         const btn = document.createElement("div");
         btn.className = "station-button";
-        // HTML con image-container y GIF
         btn.innerHTML = `
             <div class="image-container">
                 <img src="img/ruedadentada.gif" class="status-gif" alt="Reproduciendo">
@@ -277,17 +273,13 @@
             </div>
             <div>${station.name}</div>
         `;
-        const statusGif = btn.querySelector('.status-gif'); // Guardar referencia al GIF
+        const statusGif = btn.querySelector('.status-gif');
 
         btn.addEventListener("click", () => {
-            console.log(`Clic en: ${station.name}`); // Log para depurar
             if (player) {
-                // Detener animación anterior si la hubiera
                 if (animationFrameId) {
                     cancelAnimationFrame(animationFrameId);
                     animationFrameId = null;
-                    console.log("Animación visualizador anterior cancelada.");
-                     // Limpiar canvas al detener
                     if (visualizerCtx && visualizerCanvas){
                         visualizerCtx.fillStyle = '#e7f5ff';
                         visualizerCtx.fillRect(0, 0, visualizerCanvas.width, visualizerCanvas.height);
@@ -298,35 +290,15 @@
 				iconStop.style.display = "none";
 				iconLoading.style.display = "inline-block";
 
-
                 player.src = station.stream;
-				currentStream = station.stream; // 👉 Guarda la URL para el botón de reanuda
-                player.load(); // Buena práctica antes de play
+				currentStream = station.stream;
+                player.load();
                 player.play().then(() => {
-                    console.log(`Reproduciendo: ${station.name}`); // Log
-                    nowPlaying.textContent = `🎵 Reproduciendo: ${station.name}`; // Actualiza aunque oculto
-					currentButton = btn; // Guarda el botón activo actual para reusarlo después
-
-					
+                    nowPlaying.textContent = `🎵 Reproduciendo: ${station.name}`;
+					currentButton = btn;
 					setPlayerIcons({ play: true });
 					
-					// Restaurar efectos visuales del botón activo
 					document.querySelectorAll(".station-button").forEach(el => {
-					  el.classList.remove("active");
-					  el.classList.remove("blinking");
-					  const gif = el.querySelector('.status-gif');
-					  if (gif) gif.style.display = 'none';
-					});
-					if (currentButton) {
-					  currentButton.classList.add("blinking");
-					  const gif = currentButton.querySelector(".status-gif");
-					  if (gif) gif.style.display = "inline-block";
-					}
-
-					
-
-                    // Control visual de botones y GIF
-                    document.querySelectorAll(".station-button").forEach(el => {
                         el.classList.remove("active");
                         el.classList.remove("blinking");
                         const gif = el.querySelector('.status-gif');
@@ -335,33 +307,24 @@
                     btn.classList.add("blinking");
                     if (statusGif) statusGif.style.display = 'inline-block';
 
-                    // Iniciar/Reanudar Visualizador
-                    console.log("Intentando iniciar/reanudar visualizador..."); // Log
                     try {
                         if (!audioCtx || audioCtx.state === 'closed') {
-                            console.log("AudioContext no existe o cerrado, llamando a initVisualizer..."); // Log
                             initVisualizer();
                         } else if (audioCtx.state === "suspended") {
-                            console.log("AudioContext suspendido, reanudando..."); // Log
                             audioCtx.resume().then(() => {
-                                console.log("AudioContext reanudado."); // Log
-                                // Asegurar que la animación reinicie si estaba detenida
                                 if (!animationFrameId && analyser) {
                                      const bufferLength = analyser.frequencyBinCount;
                                      const dataArray = new Uint8Array(bufferLength);
                                      drawVisualizer(dataArray, bufferLength);
                                 }
-                            }).catch(e=>console.error("Resume error", e));
+                            }).catch(e => console.error("Resume error", e));
                         } else {
-                             console.log("AudioContext ya corriendo."); // Log
-                             // Si ya estaba corriendo, asegurar que la animación esté activa
                              if (!animationFrameId && analyser) {
                                  const bufferLength = analyser.frequencyBinCount;
                                  const dataArray = new Uint8Array(bufferLength);
                                  drawVisualizer(dataArray, bufferLength);
                              }
                         }
-                        // Redimensionar canvas por si acaso
                         if (visualizerCtx && visualizerCanvas.isConnected) {
                              visualizerCanvas.width = visualizerCanvas.clientWidth;
                              visualizerCanvas.height = visualizerCanvas.clientHeight;
@@ -371,55 +334,42 @@
                 }).catch(error => {
                      console.error(`Error al reproducir ${station.name}:`, error);
                      nowPlaying.textContent = `❌ Error: ${station.name}`;
-					 
 					 iconLoading.style.display = "none";
 					 iconStop.style.display = "inline-block";
 
-					 
                      document.querySelectorAll(".station-button").forEach(el => {
                          el.classList.remove("active");
                          el.classList.remove("blinking");
                          const gif = el.querySelector('.status-gif');
                          if (gif) gif.style.display = 'none';
                      });
-                     // Detener animación y limpiar si hay error
                      if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null; }
                      if (visualizerCtx && visualizerCanvas){ visualizerCtx.fillStyle = '#e7f5ff'; visualizerCtx.fillRect(0, 0, visualizerCanvas.width, visualizerCanvas.height); }
                 });
-            } else { console.error("Elemento <audio> #radio-player no encontrado."); }
+            }
         });
         stationContainer.appendChild(btn);
     });
 
-    // --- Funciones del Visualizer (Revisadas con Log y control de animación) ---
     function initVisualizer() {
-        console.log("Entrando a initVisualizer"); // Log
-        if (!visualizerCanvas || !visualizerCtx) { console.error("Canvas o Ctx no disponible"); return; }
-        if (!player) { console.error("Visualizer no puede iniciar: <audio> no encontrado."); return; }
+        if (!visualizerCanvas || !visualizerCtx || !player) return;
 
         if (!audioCtx || audioCtx.state === 'closed') {
             try {
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                console.log("Nuevo AudioContext creado."); // Log
-            }
-            catch (e) { console.error("Error creando AudioContext:", e); return; }
+            } catch (e) { console.error("Error creando AudioContext:", e); return; }
         }
 
-        // Crear Analyser siempre
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 256;
-        console.log("Analyser creado."); // Log
 
-        // (Re)Conectar la fuente
-        if (source && source.context === audioCtx) { try { source.disconnect(); console.log("Source anterior desconectado.");} catch(e) {} }
+        if (source && source.context === audioCtx) { try { source.disconnect(); } catch(e) {} }
         try {
             source = audioCtx.createMediaElementSource(player);
             source.connect(analyser);
             analyser.connect(audioCtx.destination);
-            console.log("Source conectado a analyser y destination."); // Log
         } catch (e) { console.error("Error conectando source:", e); return; }
 
-        // Ajustar tamaño canvas
         try {
             visualizerCanvas.width = visualizerCanvas.clientWidth;
             visualizerCanvas.height = visualizerCanvas.clientHeight;
@@ -427,39 +377,30 @@
 
         const bufferLength = analyser.frequencyBinCount;
         const dataArray = new Uint8Array(bufferLength);
-        console.log("Iniciando bucle drawVisualizer..."); // Log
 
-        // Iniciar el bucle de dibujo
-        if (animationFrameId) cancelAnimationFrame(animationFrameId); // Cancela anterior si existe
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
         drawVisualizer(dataArray, bufferLength);
     }
 
     function drawVisualizer(dataArray, bufferLength) {
-        // Solicitar siguiente cuadro ANTES de verificar, para mantener el bucle
         animationFrameId = requestAnimationFrame(() => drawVisualizer(dataArray, bufferLength));
 
-        // Verificar estado ANTES de dibujar
-        if (!visualizerCtx || !analyser || !audioCtx || audioCtx.state !== 'running') { // Asegurarse que esté 'running'
-             // No dibujar si el contexto no está listo o está suspendido/cerrado
-             // Podríamos limpiar el canvas aquí si lo deseamos al detenerse
-            // console.log("Visualizer draw detenido (estado no running o Ctx/Analyser inválido)");
-            // Limpiar canvas si se detiene
+        if (!visualizerCtx || !analyser || !audioCtx || audioCtx.state !== 'running') {
             if (visualizerCtx && visualizerCanvas){ visualizerCtx.fillStyle = '#e7f5ff'; visualizerCtx.fillRect(0, 0, visualizerCanvas.width, visualizerCanvas.height); }
-            cancelAnimationFrame(animationFrameId); // Detener el bucle explícitamente
+            cancelAnimationFrame(animationFrameId);
             animationFrameId = null;
             return;
         }
 
-        // Obtener datos y dibujar
         try {
             analyser.getByteFrequencyData(dataArray);
-            visualizerCtx.fillStyle = '#e7f5ff'; // Limpiar
+            visualizerCtx.fillStyle = '#e7f5ff';
             visualizerCtx.fillRect(0, 0, visualizerCanvas.width, visualizerCanvas.height);
 
             const barGap = 1;
             const segmentWidth = visualizerCanvas.width / bufferLength;
             let barWidth = Math.max(1, segmentWidth - barGap);
-            visualizerCtx.fillStyle = "#007bff"; // Color barras
+            visualizerCtx.fillStyle = "#007bff";
 
             for (let i = 0; i < bufferLength; i++) {
                 const x = i * segmentWidth;
@@ -470,13 +411,17 @@
             }
         } catch(e) {
             console.error("Error dibujando visualizer:", e);
-            cancelAnimationFrame(animationFrameId); // Detener si hay error
+            cancelAnimationFrame(animationFrameId);
             animationFrameId = null;
         }
     }
 
-    // Listener de resize (sin cambios)
-    window.addEventListener('resize', () => { /* ... (sin cambios) ... */ });
+    window.addEventListener('resize', () => {
+        if (visualizerCtx && visualizerCanvas && visualizerCanvas.isConnected) {
+            visualizerCanvas.width = visualizerCanvas.clientWidth;
+            visualizerCanvas.height = visualizerCanvas.clientHeight;
+        }
+    });
 	
     iconStop.addEventListener("click", () => {
 	  if (!currentStream) return;
@@ -497,7 +442,6 @@
 		  drawVisualizer(dataArray, bufferLength);
 		}
 
-		// 🔁 Restaurar efectos visuales del botón actual
 		document.querySelectorAll(".station-button").forEach(el => {
 		  el.classList.remove("active");
 		  el.classList.remove("blinking");
@@ -520,7 +464,6 @@
 	const volumeControl = document.getElementById("volume-control");
 	const volumeValue = document.getElementById("volume-value");
 
-	// Establecer volumen inicial desde el input (entre 0 y 1)
 	player.volume = volumeControl.value / 100;
 	volumeValue.textContent = volumeControl.value;
 
@@ -533,4 +476,3 @@
 </script>
 </body>
 </html>
-
