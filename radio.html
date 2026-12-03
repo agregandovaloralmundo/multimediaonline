@@ -54,44 +54,16 @@
 	<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📻</text></svg>">
 
   <style>
-    /* --- Estilos Base: Header y Footer fijos, scroll solo en main --- */
-    html, body {
-      height: 100%;
-      margin: 0;
-      padding: 0;
-      background-color: #0d6efd;
-    }
+    /* --- Estilos Base alineados con el resto de la plataforma --- */
+    html, body { min-height: 100%; margin: 0; padding: 0; }
+    .main-wrapper { display: flex; flex-direction: column; min-height: 100vh; width: 100%; }
+    main { flex: 1 0 auto; padding-bottom: 1rem; }
 
-    .main-wrapper {
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-      height: 100dvh;
-      width: 100%;
-      overflow: hidden;
-      background-color: #ffffff;
-    }
-
-    #navbar-placeholder,
     #footer-placeholder,
-    #navbar-placeholder > *,
     #footer-placeholder > *,
     footer {
-      flex-shrink: 0;
-    }
-
-    #footer-placeholder > *,
-    footer {
-      margin-bottom: 0 !important;
-      padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
-    }
-
-    main {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
-      background-color: #ffffff;
+      margin-top: auto;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     .radio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1rem 0; }
@@ -177,11 +149,6 @@
          .image-container { min-height: 46px; margin-bottom: 0.35rem; }
          .station-button img.station-logo { height: 46px; max-width: 75%; }
          .status-gif { width: 24px; height: 24px; margin-right: 0.35em; }
-         #footer-placeholder > *,
-         footer {
-           font-size: 0.8rem;
-           padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-         }
     }
 
     /* Animación de parpadeo */
@@ -201,9 +168,9 @@
   <div id="navbar-placeholder"></div>
   <script src="navbar.js"></script>
 
-  <!-- main (única zona con scroll vertical) -->
-  <main class="container-fluid text-center mt-2 mb-0"> 
-	<div class="d-flex justify-content-center align-items-center gap-4 flex-wrap mb-2">
+  <!-- main -->
+  <main class="container-fluid text-center mt-3 mb-0 flex-grow-1"> 
+	<div class="d-flex justify-content-center align-items-center gap-4 flex-wrap mb-3">
 	  <h2 class="mb-0 me-3">Radio en Vivo</h2>
 	  
 	  <!-- Botones + Volumen juntos -->
@@ -221,7 +188,7 @@
 	  </div>
 	</div>
 		
-	<p class="text-muted mb-2"><strong>Haz clic sobre una emisora que quiere escuchar, clic en botón play para detener</strong></p>
+	<p class="text-muted"><strong>Haz clic sobre una emisora que quiere escuchar, clic en botón play para detener</strong></p>
 
     <!-- Barra para devolverse cuando se abre la carpeta de Costa Rica -->
     <div id="cr-folder-bar" class="folder-bar px-md-3">
@@ -466,7 +433,7 @@
             stationContainer.style.display = "none";
             crStationContainer.style.display = "grid";
             crFolderBar.style.display = "flex";
-            document.querySelector("main").scrollTop = 0;
+            window.scrollTo({ top: 0, behavior: "instant" });
         });
 
         return folderBtn;
@@ -476,7 +443,7 @@
         crStationContainer.style.display = "none";
         crFolderBar.style.display = "none";
         stationContainer.style.display = "grid";
-        document.querySelector("main").scrollTop = 0;
+        window.scrollTo({ top: 0, behavior: "instant" });
     });
 
     // Renderizar carpeta de Costa Rica + emisoras en vista principal
