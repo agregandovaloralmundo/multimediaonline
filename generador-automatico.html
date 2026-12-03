@@ -153,18 +153,11 @@
       border-radius: 8px;
       padding: 7px 10px;
     }
-    .timeline-track {
-      height: 7px;
-      background: #1e293b;
-      border-radius: 999px;
-      overflow: hidden;
+    .timeline-scrub-range {
+      width: 100%;
       margin-top: 5px;
-    }
-    .timeline-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #6610f2, #0ea5e9);
-      transition: width 0.12s linear;
+      accent-color: #0ea5e9;
+      cursor: pointer;
     }
     .scenes-list {
       max-height: 215px;
@@ -433,14 +426,22 @@
                 <canvas id="previewCanvas" width="1280" height="720"></canvas>
               </div>
 
+              <!-- BARRA AZUL DESLIZABLE SINCRONIZADA CON ESCENA Y AUDIO -->
               <div class="timeline-strip">
                 <div class="d-flex justify-content-between align-items-center small">
                   <span id="timelineSceneLabel" class="fw-semibold text-info">Escena 0 de 0</span>
                   <span id="timelinePercentLabel" class="text-secondary">0%</span>
                 </div>
-                <div class="timeline-track">
-                  <div class="timeline-fill" id="timelineProgressFill"></div>
-                </div>
+                <input
+                  type="range"
+                  id="timelineScrubInput"
+                  class="timeline-scrub-range"
+                  min="0"
+                  max="1000"
+                  value="0"
+                  disabled
+                  title="Arrastra para saltar adelante o atrás sincronizando escena, subtítulo y audio"
+                />
               </div>
 
               <div class="d-flex flex-wrap align-items-center gap-2">
@@ -612,6 +613,7 @@
     let escenaPausadaIdx = 0;
     let vozPausadaTiempoSeg = 0;
     let hayPausaActiva = false;
+    let arrastrandoLineaTiempo = false;
 
     let activeVoiceAudio = null;
     let activeBgAudio = null;
@@ -640,7 +642,7 @@
 
     const timelineSceneLabel = document.getElementById('timelineSceneLabel');
     const timelinePercentLabel = document.getElementById('timelinePercentLabel');
-    const timelineProgressFill = document.getElementById('timelineProgressFill');
+    const timelineScrubInput = document.getElementById('timelineScrubInput');
 
     const exportFileBar = document.getElementById('exportFileBar');
     const exportFileNameInput = document.getElementById('exportFileNameInput');
@@ -669,6 +671,89 @@
     const btnGuardarTextoEscena = document.getElementById('btnGuardarTextoEscena');
     const modalGuionExternoInput = document.getElementById('modalGuionExternoInput');
     const btnAplicarGuionExterno = document.getElementById('btnAplicarGuionExterno');
+
+    function obtenerDuracionTotalEscenasSeg() {
+      return Math.max(1, escenas.reduce((acc, e) => acc + (Number(e.duracion) || 8), 0));
+    }
+
+    function calcularSegundoDesdePorcentajeGlobal(pctGlobal) {
+      const durTotal = (vozExternaDuracionSeg && vozExternaDuracionSeg > 0)
+        ? vozExternaDuracionSeg
+        : obtenerDuracionTotalEscenasSeg();
+      return (Math.max(0, Math.min(100, pctGlobal)) / 100) * durTotal;
+    }
+
+    function ubicarEscenaYProgresoDesdePct(pctGlobal) {
+      if (!escenas.length) {
+        return { escenaIdx: 0, progEscena: 0, segundoAudio: 0 };
+      }
+      const clamped = Math.max(0, Math.min(99.99, pctGlobal));
+      const totalEsc = escenas.length;
+      const exactIdx = (clamped / 100) * totalEsc;
+      const escenaIdx = Math.min(totalEsc - 1, Math.max(0, Math.floor(exactIdx)));
+      const progEscena = Math.max(0, Math.min(1, exactIdx - escenaIdx));
+      const segundoAudio = calcularSegundoDesdePorcentajeGlobal(clamped);
+      return { escenaIdx, progEscena, segundoAudio };
+    }
+
+    async function saltarAProcentajeGlobal(pctGlobal) {
+      if (!escenas.length || exportando) return;
+      const { escenaIdx, progEscena, segundoAudio } = ubicarEscenaYProgresoDesdePct(pctGlobal);
+      escenaActualIdx = escenaIdx;
+      escenaPausadaIdx = escenaIdx;
+      vozPausadaTiempoSeg = segundoAudio;
+
+      resaltarEscenaActivaEnLista(escenaIdx);
+      actualizarBarraLineaTiempo(escenaIdx, escenas.length, pctGlobal);
+
+      const esc = escenas[escenaIdx];
+      renderizarCuadroEscena(esc, activeSceneVideo, false, progEscena);
+      if (esc && esc.videoUrl) {
+        const tempVid = document.createElement('video');
+        tempVid.crossOrigin = 'anonymous';
+        tempVid.muted = true;
+        tempVid.playsInline = true;
+        const listo = await prepararVideoEscenaConTimeout(tempVid, esc.videoUrl);
+        if (listo && cuadroVideoValido(tempVid)) {
+          try {
+            if (tempVid.duration && Number.isFinite(tempVid.duration)) {
+              tempVid.currentTime = Math.min(tempVid.duration - 0.1, progEscena * tempVid.duration);
+            }
+          } catch {}
+          renderizarCuadroEscena(esc, tempVid, true, progEscena);
+        }
+        try { tempVid.pause(); } catch {}
+      }
+
+      if (reproduciendo) {
+        if (activeVoiceAudio && Number.isFinite(segundoAudio)) {
+          try { activeVoiceAudio.currentTime = segundoAudio; } catch {}
+        }
+        await ejecutarLineaDeTiempo(false, escenaIdx, segundoAudio);
+      } else {
+        hayPausaActiva = true;
+        actualizarEtiquetaBotonReproducir();
+        setStatus(`⏩ Ubicado en Escena ${escenaIdx + 1} de ${escenas.length} (${Math.round(segundoAudio)}s). Pulsa "▶ Continuar" para seguir.`);
+      }
+    }
+
+    timelineScrubInput.addEventListener('input', () => {
+      if (!escenas.length || exportando) return;
+      arrastrandoLineaTiempo = true;
+      const val = Number(timelineScrubInput.value) || 0;
+      const pct = val / 10;
+      const { escenaIdx } = ubicarEscenaYProgresoDesdePct(pct);
+      timelineSceneLabel.textContent = `Escena ${escenaIdx + 1} de ${escenas.length}`;
+      timelinePercentLabel.textContent = `${Math.round(pct)}%`;
+    });
+
+    timelineScrubInput.addEventListener('change', async () => {
+      if (!escenas.length || exportando) return;
+      const val = Number(timelineScrubInput.value) || 0;
+      const pct = val / 10;
+      arrastrandoLineaTiempo = false;
+      await saltarAProcentajeGlobal(pct);
+    });
 
     function actualizarEtiquetaBotonReproducir() {
       if (hayPausaActiva && escenas.length > 0 && escenaPausadaIdx < escenas.length) {
@@ -843,7 +928,9 @@
 
     function actualizarBarraLineaTiempo(escenaIdx, totalEscenas, pctGlobal) {
       const pctClamped = Math.max(0, Math.min(100, Math.round(pctGlobal)));
-      timelineProgressFill.style.width = `${pctClamped}%`;
+      if (!arrastrandoLineaTiempo) {
+        timelineScrubInput.value = String(Math.round(Math.max(0, Math.min(100, pctGlobal)) * 10));
+      }
       timelinePercentLabel.textContent = `${pctClamped}%`;
       timelineSceneLabel.textContent = totalEscenas > 0
         ? `Escena ${Math.min(totalEscenas, escenaIdx + 1)} de ${totalEscenas}`
@@ -970,6 +1057,7 @@
 
       const habilitarSalida = hayEscenas && !exportando;
       btnPreview.disabled = !habilitarSalida;
+      timelineScrubInput.disabled = !habilitarSalida;
       if (!exportando) {
         btnExport.disabled = !habilitarSalida;
       }
@@ -985,6 +1073,11 @@
         vozExternaUrl = null;
       }
       vozExternaDuracionSeg = 0;
+      escenas.forEach(e => {
+        if (e && e.esPropio && e.videoUrl && e.videoUrl.startsWith('blob:')) {
+          try { URL.revokeObjectURL(e.videoUrl); } catch {}
+        }
+      });
       escenas = [];
       varianteGuionCounter = 0;
       temaOriginalReferencia = "";
@@ -1342,7 +1435,8 @@
           duracion: durEsc,
           videoUrl: clip ? clip.url : null,
           thumb: clip ? clip.thumb : '',
-          fuente: clip ? clip.fuente : 'Fondo Dinámico'
+          fuente: clip ? clip.fuente : 'Fondo Dinámico',
+          esPropio: false
         });
       }
       return lista;
@@ -1417,6 +1511,46 @@
       setStatus(`✅ Nuevo guion propuesto (${escenas.length} escenas). Listo para copiar, cargar voz o exportar.`);
     }
 
+    function seleccionarClipPropioEnEscena(idx) {
+      const esc = escenas[idx];
+      if (!esc) return;
+      const inputFile = document.createElement('input');
+      inputFile.type = 'file';
+      inputFile.accept = 'video/*';
+      inputFile.onchange = async () => {
+        const archivo = inputFile.files && inputFile.files[0];
+        if (!archivo) return;
+        if (esc.esPropio && esc.videoUrl && esc.videoUrl.startsWith('blob:')) {
+          try { URL.revokeObjectURL(esc.videoUrl); } catch {}
+        }
+        const blobUrl = URL.createObjectURL(archivo);
+        esc.videoUrl = blobUrl;
+        esc.keyword = archivo.name.replace(/\.[^.]+$/, '').slice(0, 24) || 'Clip propio';
+        esc.fuente = 'Clip propio';
+        esc.esPropio = true;
+
+        const probeVid = document.createElement('video');
+        probeVid.preload = 'metadata';
+        probeVid.muted = true;
+        await new Promise((resolve) => {
+          probeVid.onloadedmetadata = () => {
+            if (Number.isFinite(probeVid.duration) && probeVid.duration > 0) {
+              esc.clipDur = Math.round(probeVid.duration);
+            }
+            resolve();
+          };
+          probeVid.onerror = () => resolve();
+          probeVid.src = blobUrl;
+          setTimeout(resolve, 1500);
+        });
+
+        renderizarListaEscenas();
+        resaltarEscenaActivaEnLista(escenaPausadaIdx);
+        setStatus(`📁 Clip propio "${archivo.name}" montado en la Escena ${idx + 1}.`);
+      };
+      inputFile.click();
+    }
+
     function abrirModalCambiarClip(idx) {
       const esc = escenas[idx];
       if (!esc) return;
@@ -1475,11 +1609,15 @@
     btnAplicarClipElegido.addEventListener('click', () => {
       if (escenaActivaIdx === null || !clipElegidoTemp) return;
       const esc = escenas[escenaActivaIdx];
+      if (esc.esPropio && esc.videoUrl && esc.videoUrl.startsWith('blob:')) {
+        try { URL.revokeObjectURL(esc.videoUrl); } catch {}
+      }
       esc.keyword = (modalClipKeywordInput.value || '').trim() || esc.keyword;
       esc.videoUrl = clipElegidoTemp.url;
       esc.thumb = clipElegidoTemp.thumb;
       esc.clipDur = clipElegidoTemp.clipDur || 10;
       esc.fuente = clipElegidoTemp.fuente;
+      esc.esPropio = false;
       const num = escenaActivaIdx + 1;
       seleccionarClipModal.hide();
       renderizarListaEscenas();
@@ -1533,14 +1671,18 @@
       escenas.forEach((esc, idx) => {
         const div = document.createElement('div');
         div.className = 'scene-card';
+        const thumbHtml = esc.thumb
+          ? `<img src="${esc.thumb}" alt="Escena ${idx + 1}" />`
+          : `<div class="d-flex align-items-center justify-content-center bg-dark text-info fw-bold rounded" style="width:128px;height:72px;font-size:0.78rem;border:1px dashed #334155;">📁 Clip propio</div>`;
         div.innerHTML = `
-          <img src="${esc.thumb}" alt="Escena ${idx + 1}" />
+          ${thumbHtml}
           <div>
             <div class="d-flex flex-wrap align-items-center gap-2 small text-secondary">
               <span class="badge bg-primary">Escena ${idx + 1} (${esc.duracion}s)</span>
               <span class="badge bg-info text-dark">${esc.fuente}</span>
               <span>Clip: <b>${esc.keyword}</b></span>
               <button type="button" class="btn btn-outline-light btn-sm py-0 px-2" onclick="abrirModalCambiarClip(${idx})" title="Buscar y cambiar el video de la Escena ${idx + 1}">🔄 Cambiar clip</button>
+              <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" onclick="seleccionarClipPropioEnEscena(${idx})" title="Subir un video propio desde tu computadora para la Escena ${idx + 1}">📁 Clip propio</button>
               <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" onclick="abrirModalEditarTextoEscena(${idx})" title="Editar o sustituir el texto de la Escena ${idx + 1}">✏️ Cambiar texto</button>
             </div>
             <textarea class="form-control form-control-sm mt-2" rows="2"
