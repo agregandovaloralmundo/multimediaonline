@@ -447,7 +447,7 @@
                 <button type="button" class="btn btn-primary btn-sm px-3 py-2" id="btnPreview" onclick="reproducirVistaPrevia()" disabled title="Reproducir las escenas y la voz en vivo">
                   ▶ Previsualizar Todo
                 </button>
-                <button type="button" class="btn btn-secondary btn-sm px-3 py-2" id="btnStop" onclick="detenerTodo()" title="Detener la reproducción actual en pantalla">
+                <button type="button" class="btn btn-secondary btn-sm px-3 py-2" id="btnStop" onclick="detenerTodo()" title="Detener la reproducción actual y el audio de inmediato">
                   ⏹ Detener
                 </button>
 
@@ -608,6 +608,11 @@
     let vozExternaUrl = null;
     let vozExternaDuracionSeg = 0;
 
+    let activeVoiceAudio = null;
+    let activeBgAudio = null;
+    let activeBgBlobUrl = null;
+    let activeSceneVideo = null;
+
     let escenaActivaIdx = null;
     let resultadosClipActuales = [];
     let clipElegidoTemp = null;
@@ -659,6 +664,38 @@
     const btnGuardarTextoEscena = document.getElementById('btnGuardarTextoEscena');
     const modalGuionExternoInput = document.getElementById('modalGuionExternoInput');
     const btnAplicarGuionExterno = document.getElementById('btnAplicarGuionExterno');
+
+    function detenerReproduccionAudiosActivos() {
+      if (activeVoiceAudio) {
+        try {
+          activeVoiceAudio.pause();
+          activeVoiceAudio.currentTime = 0;
+          activeVoiceAudio.removeAttribute('src');
+          activeVoiceAudio.load();
+        } catch {}
+        activeVoiceAudio = null;
+      }
+      if (activeBgAudio) {
+        try {
+          activeBgAudio.pause();
+          activeBgAudio.currentTime = 0;
+          activeBgAudio.removeAttribute('src');
+          activeBgAudio.load();
+        } catch {}
+        activeBgAudio = null;
+      }
+      if (activeBgBlobUrl) {
+        try { URL.revokeObjectURL(activeBgBlobUrl); } catch {}
+        activeBgBlobUrl = null;
+      }
+      if (activeSceneVideo) {
+        try {
+          activeSceneVideo.pause();
+          activeSceneVideo.currentTime = 0;
+        } catch {}
+        activeSceneVideo = null;
+      }
+    }
 
     function guardarGuionEnSesion() {
       try {
@@ -1641,25 +1678,25 @@
 
     async function ejecutarLineaDeTiempo(grabando = false) {
       if (!escenas.length) return;
+      detenerReproduccionAudiosActivos();
       reproduciendo = true;
       exportando = grabando;
       sincronizarEstadoBotonesFlujo();
       const idioma = langSelect.value;
 
       const tieneVozExterna = Boolean(vozExternaUrl);
-      let voicePreviewAudio = null;
       if (!grabando && tieneVozExterna) {
-        voicePreviewAudio = new Audio(vozExternaUrl);
-        voicePreviewAudio.volume = 0.95;
-        await voicePreviewAudio.play().catch(() => {});
+        activeVoiceAudio = new Audio(vozExternaUrl);
+        activeVoiceAudio.volume = 0.95;
+        await activeVoiceAudio.play().catch(() => {});
       }
 
-      let bgAudio = null;
       if (bgMusicInput.files && bgMusicInput.files[0]) {
-        bgAudio = new Audio(URL.createObjectURL(bgMusicInput.files[0]));
-        bgAudio.volume = obtenerGananciaMusicaFondo();
-        bgAudio.loop = true;
-        await bgAudio.play().catch(() => {});
+        activeBgBlobUrl = URL.createObjectURL(bgMusicInput.files[0]);
+        activeBgAudio = new Audio(activeBgBlobUrl);
+        activeBgAudio.volume = obtenerGananciaMusicaFondo();
+        activeBgAudio.loop = true;
+        await activeBgAudio.play().catch(() => {});
       }
 
       const vidEl = document.createElement('video');
@@ -1667,6 +1704,7 @@
       vidEl.muted = true;
       vidEl.loop = false;
       vidEl.playsInline = true;
+      activeSceneVideo = vidEl;
 
       for (let i = 0; i < escenas.length; i++) {
         if (!reproduciendo || (grabando && exportCancelado)) break;
@@ -1674,8 +1712,8 @@
         const basePct = (i / escenas.length) * 100;
         resaltarEscenaActivaEnLista(i);
         actualizarBarraLineaTiempo(i, escenas.length, basePct);
-        if (bgAudio) {
-          bgAudio.volume = obtenerGananciaMusicaFondo();
+        if (activeBgAudio) {
+          activeBgAudio.volume = obtenerGananciaMusicaFondo();
         }
         if (grabando) {
           actualizarProgresoExportacion(basePct, true);
@@ -1699,8 +1737,8 @@
                 resolve();
                 return;
               }
-              if (bgAudio) {
-                bgAudio.volume = obtenerGananciaMusicaFondo();
+              if (activeBgAudio) {
+                activeBgAudio.volume = obtenerGananciaMusicaFondo();
               }
               const transcurrido = now - inicio;
               const progreso = Math.min(1, transcurrido / durMinMs);
@@ -1731,13 +1769,7 @@
         cancelAnimationFrame(animFrameId);
         animFrameId = null;
       }
-      try { vidEl.pause(); } catch {}
-      if (voicePreviewAudio) {
-        try { voicePreviewAudio.pause(); } catch {}
-      }
-      if (bgAudio) {
-        try { bgAudio.pause(); } catch {}
-      }
+      detenerReproduccionAudiosActivos();
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch {}
       }
@@ -1784,6 +1816,7 @@
 
       let audioCtx = null;
       const elementosAudioExport = [];
+      let exportMusicBlobUrl = null;
       const tieneVozExterna = Boolean(vozExternaUrl);
       const tieneMusicaExterna = Boolean(bgMusicInput.files && bgMusicInput.files[0]);
 
@@ -1804,8 +1837,8 @@
           }
 
           if (tieneMusicaExterna) {
-            const mUrl = URL.createObjectURL(bgMusicInput.files[0]);
-            const mEl = new Audio(mUrl);
+            exportMusicBlobUrl = URL.createObjectURL(bgMusicInput.files[0]);
+            const mEl = new Audio(exportMusicBlobUrl);
             mEl.crossOrigin = 'anonymous';
             mEl.loop = true;
             mEl.volume = obtenerGananciaMusicaFondo();
@@ -1833,7 +1866,16 @@
         exportCancelado = false;
         exportando = false;
         for (const el of elementosAudioExport) {
-          try { el.pause(); } catch {}
+          try {
+            el.pause();
+            el.currentTime = 0;
+            el.removeAttribute('src');
+            el.load();
+          } catch {}
+        }
+        if (exportMusicBlobUrl) {
+          try { URL.revokeObjectURL(exportMusicBlobUrl); } catch {}
+          exportMusicBlobUrl = null;
         }
         if (audioCtx) {
           try { audioCtx.close(); } catch {}
@@ -1874,6 +1916,7 @@
         cancelAnimationFrame(animFrameId);
         animFrameId = null;
       }
+      detenerReproduccionAudiosActivos();
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch {}
       }
@@ -1890,6 +1933,7 @@
         cancelAnimationFrame(animFrameId);
         animFrameId = null;
       }
+      detenerReproduccionAudiosActivos();
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch {}
       }
