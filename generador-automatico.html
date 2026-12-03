@@ -444,10 +444,10 @@
               </div>
 
               <div class="d-flex flex-wrap align-items-center gap-2">
-                <button type="button" class="btn btn-primary btn-sm px-3 py-2" id="btnPreview" onclick="reproducirVistaPrevia()" disabled title="Reproducir las escenas y la voz en vivo">
+                <button type="button" class="btn btn-primary btn-sm px-3 py-2" id="btnPreview" onclick="reproducirVistaPrevia()" disabled title="Reproducir o continuar desde la escena donde se detuvo">
                   ▶ Previsualizar Todo
                 </button>
-                <button type="button" class="btn btn-secondary btn-sm px-3 py-2" id="btnStop" onclick="detenerTodo()" title="Detener la reproducción actual y el audio de inmediato">
+                <button type="button" class="btn btn-secondary btn-sm px-3 py-2" id="btnStop" onclick="detenerTodo(true)" title="Detener la reproducción actual y el audio guardando el punto para continuar">
                   ⏹ Detener
                 </button>
 
@@ -608,6 +608,11 @@
     let vozExternaUrl = null;
     let vozExternaDuracionSeg = 0;
 
+    let escenaActualIdx = 0;
+    let escenaPausadaIdx = 0;
+    let vozPausadaTiempoSeg = 0;
+    let hayPausaActiva = false;
+
     let activeVoiceAudio = null;
     let activeBgAudio = null;
     let activeBgBlobUrl = null;
@@ -665,7 +670,37 @@
     const modalGuionExternoInput = document.getElementById('modalGuionExternoInput');
     const btnAplicarGuionExterno = document.getElementById('btnAplicarGuionExterno');
 
-    function detenerReproduccionAudiosActivos() {
+    function actualizarEtiquetaBotonReproducir() {
+      if (hayPausaActiva && escenas.length > 0 && escenaPausadaIdx < escenas.length) {
+        btnPreview.textContent = `▶ Continuar (Esc. ${escenaPausadaIdx + 1})`;
+      } else {
+        btnPreview.textContent = '▶ Previsualizar Todo';
+      }
+    }
+
+    function reiniciarMarcadorPausa() {
+      escenaActualIdx = 0;
+      escenaPausadaIdx = 0;
+      vozPausadaTiempoSeg = 0;
+      hayPausaActiva = false;
+      actualizarEtiquetaBotonReproducir();
+    }
+
+    function detenerReproduccionAudiosActivos(guardarPunto = false) {
+      if (guardarPunto && reproduciendo && !exportando) {
+        escenaPausadaIdx = Math.min(Math.max(0, escenaActualIdx), Math.max(0, escenas.length - 1));
+        if (activeVoiceAudio && Number.isFinite(activeVoiceAudio.currentTime)) {
+          vozPausadaTiempoSeg = activeVoiceAudio.currentTime;
+        } else {
+          let acum = 0;
+          for (let k = 0; k < escenaPausadaIdx; k++) {
+            acum += Number(escenas[k]?.duracion) || 8;
+          }
+          vozPausadaTiempoSeg = acum;
+        }
+        hayPausaActiva = escenas.length > 0 && escenaPausadaIdx < escenas.length;
+      }
+
       if (activeVoiceAudio) {
         try {
           activeVoiceAudio.pause();
@@ -695,6 +730,7 @@
         } catch {}
         activeSceneVideo = null;
       }
+      actualizarEtiquetaBotonReproducir();
     }
 
     function guardarGuionEnSesion() {
@@ -764,6 +800,7 @@
         vozExternaUrl = null;
       }
       vozExternaDuracionSeg = 0;
+      vozPausadaTiempoSeg = 0;
 
       const archivo = voiceLocutionInput.files && voiceLocutionInput.files[0];
       if (!archivo) {
@@ -838,7 +875,8 @@
       if (!textoPegado) return;
       pegarGuionExternoModal.hide();
 
-      detenerTodo();
+      detenerTodo(false);
+      reiniciarMarcadorPausa();
       aplicarFormatoCanvas();
 
       const parrafos = extraerParrafosManuales(textoPegado);
@@ -936,10 +974,12 @@
         btnExport.disabled = !habilitarSalida;
       }
       exportFileBar.classList.toggle('d-none', !hayEscenas);
+      actualizarEtiquetaBotonReproducir();
     }
 
     function limpiarTodoPantalla() {
-      detenerTodo();
+      detenerTodo(false);
+      reiniciarMarcadorPausa();
       if (vozExternaUrl) {
         try { URL.revokeObjectURL(vozExternaUrl); } catch {}
         vozExternaUrl = null;
@@ -1312,7 +1352,8 @@
       const entrada = topicInput.value.trim();
       if (!entrada) return;
 
-      detenerTodo();
+      detenerTodo(false);
+      reiniciarMarcadorPausa();
       sincronizarDuracionPorFormato(durationSelect.value);
       aplicarFormatoCanvas();
 
@@ -1348,7 +1389,8 @@
       const base = (temaOriginalReferencia || topicInput.value || '').trim();
       if (!base) return;
 
-      detenerTodo();
+      detenerTodo(false);
+      reiniciarMarcadorPausa();
       varianteGuionCounter++;
 
       const esShort = formatSelect.value === "9:16";
@@ -1441,6 +1483,7 @@
       const num = escenaActivaIdx + 1;
       seleccionarClipModal.hide();
       renderizarListaEscenas();
+      resaltarEscenaActivaEnLista(escenaPausadaIdx);
       setStatus(`✅ Clip actualizado en la Escena ${num}.`);
     });
 
@@ -1467,6 +1510,7 @@
         guardarGuionEnSesion();
         const num = escenaActivaIdx + 1;
         renderizarListaEscenas();
+        resaltarEscenaActivaEnLista(escenaPausadaIdx);
         setStatus(`✅ Texto actualizado en la Escena ${num}.`);
       }
       editarTextoEscenaModal.hide();
@@ -1479,6 +1523,7 @@
       topicInput.value = escenas.map(e => e.texto).join('\n\n');
       guardarGuionEnSesion();
       renderizarListaEscenas();
+      resaltarEscenaActivaEnLista(escenaPausadaIdx);
       setStatus('ℹ️ Texto modificado.');
     }
 
@@ -1676,11 +1721,14 @@
       });
     }
 
-    async function ejecutarLineaDeTiempo(grabando = false) {
+    async function ejecutarLineaDeTiempo(grabando = false, startIdx = 0, vozOffsetSeg = 0) {
       if (!escenas.length) return;
-      detenerReproduccionAudiosActivos();
+      detenerReproduccionAudiosActivos(false);
       reproduciendo = true;
       exportando = grabando;
+      if (!grabando) {
+        hayPausaActiva = false;
+      }
       sincronizarEstadoBotonesFlujo();
       const idioma = langSelect.value;
 
@@ -1688,6 +1736,9 @@
       if (!grabando && tieneVozExterna) {
         activeVoiceAudio = new Audio(vozExternaUrl);
         activeVoiceAudio.volume = 0.95;
+        if (vozOffsetSeg > 0 && Number.isFinite(vozOffsetSeg)) {
+          activeVoiceAudio.currentTime = vozOffsetSeg;
+        }
         await activeVoiceAudio.play().catch(() => {});
       }
 
@@ -1706,8 +1757,11 @@
       vidEl.playsInline = true;
       activeSceneVideo = vidEl;
 
-      for (let i = 0; i < escenas.length; i++) {
+      const inicioEscena = Math.min(Math.max(0, startIdx), escenas.length - 1);
+
+      for (let i = inicioEscena; i < escenas.length; i++) {
         if (!reproduciendo || (grabando && exportCancelado)) break;
+        escenaActualIdx = i;
         const esc = escenas[i];
         const basePct = (i / escenas.length) * 100;
         resaltarEscenaActivaEnLista(i);
@@ -1769,13 +1823,14 @@
         cancelAnimationFrame(animFrameId);
         animFrameId = null;
       }
-      detenerReproduccionAudiosActivos();
+      const completoSinCancelar = reproduciendo && !exportCancelado;
+      detenerReproduccionAudiosActivos(false);
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch {}
       }
-      const completoSinCancelar = reproduciendo && !exportCancelado;
       reproduciendo = false;
       if (completoSinCancelar) {
+        reiniciarMarcadorPausa();
         actualizarBarraLineaTiempo(escenas.length - 1, escenas.length, 100);
       }
       if (grabando && !exportCancelado) {
@@ -1787,13 +1842,16 @@
 
     async function reproducirVistaPrevia() {
       if (!escenas.length) return;
-      detenerTodo();
-      await ejecutarLineaDeTiempo(false);
+      const desdeIdx = hayPausaActiva ? escenaPausadaIdx : 0;
+      const desdeVozSeg = hayPausaActiva ? vozPausadaTiempoSeg : 0;
+      detenerTodo(false);
+      await ejecutarLineaDeTiempo(false, desdeIdx, desdeVozSeg);
     }
 
     async function exportarVideoFinal() {
       if (!escenas.length) return;
-      detenerTodo();
+      detenerTodo(false);
+      reiniciarMarcadorPausa();
       exportCancelado = false;
       chunks = [];
       exportando = true;
@@ -1902,7 +1960,7 @@
       };
 
       mediaRecorder.start(400);
-      await ejecutarLineaDeTiempo(true);
+      await ejecutarLineaDeTiempo(true, 0, 0);
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         try { mediaRecorder.stop(); } catch {}
       }
@@ -1916,7 +1974,7 @@
         cancelAnimationFrame(animFrameId);
         animFrameId = null;
       }
-      detenerReproduccionAudiosActivos();
+      detenerReproduccionAudiosActivos(false);
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch {}
       }
@@ -1926,14 +1984,15 @@
       actualizarProgresoExportacion(0, false);
     }
 
-    function detenerTodo() {
-      reproduciendo = false;
-      exportando = false;
+    function detenerTodo(guardarPunto = false) {
+      const debiaGuardar = guardarPunto && reproduciendo && !exportando;
       if (animFrameId) {
         cancelAnimationFrame(animFrameId);
         animFrameId = null;
       }
-      detenerReproduccionAudiosActivos();
+      detenerReproduccionAudiosActivos(debiaGuardar);
+      reproduciendo = false;
+      exportando = false;
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch {}
       }
@@ -1941,6 +2000,9 @@
         try { mediaRecorder.stop(); } catch {}
       }
       sincronizarEstadoBotonesFlujo();
+      if (debiaGuardar && escenas.length) {
+        setStatus(`⏸ Detenido en Escena ${escenaPausadaIdx + 1} de ${escenas.length}. Pulsa "▶ Continuar" para seguir desde aquí.`);
+      }
     }
   </script>
 </body>
