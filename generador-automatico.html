@@ -118,6 +118,12 @@
       border-radius: 8px;
       padding: 7px 10px;
     }
+    .switch-tts-box {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
     .form-range {
       accent-color: #38bdf8;
       cursor: pointer;
@@ -400,6 +406,15 @@
                     🧽 Limpiar todo
                   </button>
                 </div>
+
+                <!-- SWITCH / BANDERA IR A TEXTO A VOZ Y DICTADO (INICIA APAGADO / FALSE) -->
+                <div class="switch-tts-box d-flex align-items-center justify-content-between gap-2">
+                  <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" id="switchIrTextoVoz" onchange="toggleIrTextoVoz()" title="Activa la bandera (true) para abrir Texto a Voz y Dictado con botón de regreso a Videos Automáticos">
+                    <label class="form-check-label m-0" for="switchIrTextoVoz">Ir a Texto a Voz y Dictado</label>
+                  </div>
+                  <span id="banderaTextoVozBadge" class="badge bg-secondary" style="font-size:0.72rem;">false</span>
+                </div>
               </div>
 
               <div class="d-flex flex-column gap-2 pt-1">
@@ -577,6 +592,7 @@
     const GUION_PROXY_URL = `${WORKER_BASE_URL}/guion`;
     const MAX_SHORT_SECONDS = 180;
     const STORAGE_GUION_KEY = "avm_generador_guion_actual";
+    const STORAGE_FLAG_TTS_KEY = "avm_flag_from_auto_video";
 
     const OPCIONES_LARGAS = [
       { value: "90|6", label: "Corto (~1.5 min / 6 esc.)" },
@@ -636,6 +652,8 @@
     const musicVolumeValue = document.getElementById('musicVolumeValue');
     const toneSelect = document.getElementById('toneSelect');
     const chkSubtitles = document.getElementById('chkSubtitles');
+    const switchIrTextoVoz = document.getElementById('switchIrTextoVoz');
+    const banderaTextoVozBadge = document.getElementById('banderaTextoVozBadge');
     const stageBox = document.getElementById('stageBox');
     const canvas = document.getElementById('previewCanvas');
     const ctx = canvas.getContext('2d');
@@ -671,6 +689,29 @@
     const btnGuardarTextoEscena = document.getElementById('btnGuardarTextoEscena');
     const modalGuionExternoInput = document.getElementById('modalGuionExternoInput');
     const btnAplicarGuionExterno = document.getElementById('btnAplicarGuionExterno');
+
+    function actualizarBadgeBanderaTts(activo) {
+      banderaTextoVozBadge.textContent = activo ? 'true' : 'false';
+      banderaTextoVozBadge.className = activo ? 'badge bg-success' : 'badge bg-secondary';
+    }
+
+    function toggleIrTextoVoz() {
+      const encendido = Boolean(switchIrTextoVoz.checked);
+      actualizarBadgeBanderaTts(encendido);
+      if (!encendido) {
+        try { sessionStorage.setItem(STORAGE_FLAG_TTS_KEY, 'false'); } catch {}
+        return;
+      }
+
+      guardarGuionEnSesion();
+      try {
+        sessionStorage.setItem(STORAGE_FLAG_TTS_KEY, 'true');
+        localStorage.setItem(STORAGE_FLAG_TTS_KEY, 'true');
+      } catch {}
+
+      window.open('textoavoz.html?fromAutoVideo=1', '_blank', 'noopener,noreferrer');
+      setStatus('🗣️ Bandera en TRUE: se abrió Texto a Voz y Dictado en otra pestaña con botón para regresar aquí.');
+    }
 
     function obtenerDuracionTotalEscenasSeg() {
       return Math.max(1, escenas.reduce((acc, e) => acc + (Number(e.duracion) || 8), 0));
@@ -1068,6 +1109,8 @@
     function limpiarTodoPantalla() {
       detenerTodo(false);
       reiniciarMarcadorPausa();
+      switchIrTextoVoz.checked = false;
+      actualizarBadgeBanderaTts(false);
       if (vozExternaUrl) {
         try { URL.revokeObjectURL(vozExternaUrl); } catch {}
         vozExternaUrl = null;
@@ -1083,7 +1126,11 @@
       temaOriginalReferencia = "";
       ultimoFrameDibujado = null;
       topicInput.value = '';
-      try { sessionStorage.removeItem(STORAGE_GUION_KEY); } catch {}
+      try {
+        sessionStorage.removeItem(STORAGE_GUION_KEY);
+        sessionStorage.setItem(STORAGE_FLAG_TTS_KEY, 'false');
+        localStorage.setItem(STORAGE_FLAG_TTS_KEY, 'false');
+      } catch {}
       voiceLocutionInput.value = '';
       bgMusicInput.value = '';
       musicVolumeSlider.value = '16';
@@ -1193,12 +1240,8 @@
       sincronizarDuracionPorFormato("240|10");
       aplicarFormatoCanvas();
       cargarVoces();
-      try {
-        const guardado = sessionStorage.getItem(STORAGE_GUION_KEY);
-        if (guardado && !topicInput.value) {
-          topicInput.value = guardado;
-        }
-      } catch {}
+      switchIrTextoVoz.checked = false;
+      actualizarBadgeBanderaTts(false);
       sincronizarEstadoBotonesFlujo();
     });
 
