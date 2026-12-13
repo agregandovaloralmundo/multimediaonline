@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
 <title>Música MP3 desde tu dispositivo - Plataforma Multimedia Online</title>
 
 <!-- Metadatos SEO -->
@@ -114,12 +115,12 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
       margin-top: 1rem; /* Ajustado levemente por nuevo layout */
       max-height: 410px; /* Mantenido */
       overflow-y: auto;
-	  background-color:  #e7f5ff;
+      background-color: #e7f5ff;
     }
     #playlist li {
       padding: 0.5rem;
       cursor: pointer;
-	  background-color: transparent;.
+      background-color: transparent;
     }
     #playlist li:hover {
       background-color: #f0f0f0;
@@ -133,7 +134,7 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
     #visualizer {
       display: block;
       margin: 2rem auto;
-	  margin-bottom: 0rem; 
+      margin-bottom: 0rem; 
       width: 100%;
       max-width: 800px;
       height: 80px;
@@ -193,7 +194,8 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-  // --- TODO EL CÓDIGO JAVASCRIPT SE MANTIENE EXACTAMENTE IGUAL ---
+  const STORAGE_KEY = "multimedia_online_mp3_state_v1";
+
   const fileInput = document.getElementById("file-input");
   const audioPlayer = document.getElementById("audio-player");
   const playlist = document.getElementById("playlist");
@@ -201,7 +203,10 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
   const canvasCtx = canvas.getContext("2d");
   let audioCtx, analyser, source;
   let currentIndex = 0;
-  let songs = [];
+  let songs = []; // Array de objetos: { name, size, lastModified, file }
+  let pendingSeekTime = 0;
+  let shouldAutoPlayAfterSeek = false;
+  let lastSavedTime = 0;
 
   // Initial canvas dimensions setup safely
   try {
@@ -209,16 +214,129 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
       canvas.height = canvas.offsetHeight;
   } catch(e) { console.warn("Error setting initial canvas dimensions"); }
 
+  function guardarEstadoEnLocalStorage(forceTime = false) {
+    try {
+      const currentTime = (!isNaN(audioPlayer.currentTime) && audioPlayer.currentTime > 0)
+        ? audioPlayer.currentTime
+        : (pendingSeekTime || 0);
+
+      if (!forceTime && Math.abs(currentTime - lastSavedTime) < 1 && songs.length > 0) {
+        return;
+      }
+      lastSavedTime = currentTime;
+
+      const payload = {
+        tracks: songs.map((item) => ({
+          name: item.name,
+          size: item.size || 0,
+          lastModified: item.lastModified || 0
+        })),
+        currentIndex: currentIndex,
+        currentTime: currentTime
+      };
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {
+      console.warn("No se pudo guardar el estado en localStorage:", e);
+    }
+  }
+
+  function cargarEstadoDesdeLocalStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+
+      const data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.tracks) || data.tracks.length === 0) return;
+
+      songs = data.tracks.map((t) => ({
+        name: t.name,
+        size: t.size || 0,
+        lastModified: t.lastModified || 0,
+        file: null
+      }));
+
+      currentIndex = (typeof data.currentIndex === "number" && data.currentIndex >= 0 && data.currentIndex < songs.length)
+        ? data.currentIndex
+        : 0;
+
+      pendingSeekTime = (typeof data.currentTime === "number" && data.currentTime > 0)
+        ? data.currentTime
+        : 0;
+      lastSavedTime = pendingSeekTime;
+
+      mostrarCanciones(songs);
+    } catch (e) {
+      console.warn("No se pudo leer el estado desde localStorage:", e);
+    }
+  }
 
   fileInput.addEventListener("change", function () {
-    songs = Array.from(this.files);
-    mostrarCanciones(songs);
-    if (songs.length > 0) {
-      currentIndex = 0;
-      reproducir(songs[currentIndex]);
+    const pickedFiles = Array.from(this.files || []);
+    if (pickedFiles.length === 0) return;
+
+    const existingTracks = songs.map((s) => ({
+      name: s.name,
+      size: s.size || 0,
+      lastModified: s.lastModified || 0
+    }));
+
+    const hadSavedList = existingTracks.length > 0 && songs.every((s) => !s.file);
+
+    const newEntries = pickedFiles.map((file) => ({
+      name: file.name,
+      size: file.size,
+      lastModified: file.lastModified,
+      file: file
+    }));
+
+    if (hadSavedList) {
+      // Intenta conservar el orden y posición de la lista recordada si los archivos coinciden
+      const matched = existingTracks.map((track) => {
+        const found = newEntries.find(
+          (f) => f.name === track.name && (!track.size || f.size === track.size)
+        );
+        return found || {
+          name: track.name,
+          size: track.size,
+          lastModified: track.lastModified,
+          file: null
+        };
+      });
+
+      const unmatchedNew = newEntries.filter(
+        (f) => !matched.some((m) => m.file === f.file)
+      );
+
+      songs = matched.concat(unmatchedNew);
+      mostrarCanciones(songs);
+
+      const targetSong = songs[currentIndex];
+      if (targetSong && targetSong.file) {
+        shouldAutoPlayAfterSeek = true;
+        reproducir(targetSong);
+      } else {
+        const firstPlayableIndex = songs.findIndex((s) => !!s.file);
+        if (firstPlayableIndex !== -1) {
+          currentIndex = firstPlayableIndex;
+          pendingSeekTime = 0;
+          shouldAutoPlayAfterSeek = true;
+          reproducir(songs[currentIndex]);
+          marcarActivo();
+        }
+      }
+      guardarEstadoEnLocalStorage(true);
     } else {
-      limpiarLista();
+      songs = newEntries;
+      currentIndex = 0;
+      pendingSeekTime = 0;
+      shouldAutoPlayAfterSeek = true;
+      mostrarCanciones(songs);
+      reproducir(songs[currentIndex]);
+      guardarEstadoEnLocalStorage(true);
     }
+
+    this.value = "";
   });
 
   function mostrarCanciones(canciones) {
@@ -230,7 +348,14 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
       li.style.cursor = "pointer";
       li.addEventListener("click", () => {
         currentIndex = index;
-        reproducir(song);
+        if (song.file) {
+          pendingSeekTime = 0;
+          shouldAutoPlayAfterSeek = true;
+          reproducir(song);
+        } else {
+          marcarActivo();
+          alert("La lista se conservó, pero debes volver a seleccionar el archivo '" + song.name + "' con 'Cargar canciones MP3' para reproducirlo.");
+        }
       });
       playlist.appendChild(li);
     });
@@ -238,33 +363,47 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
   }
 
   function reproducir(song) {
-    if (!song) return;
-    const songUrl = URL.createObjectURL(song);
+    if (!song || !song.file) return;
+    const songUrl = URL.createObjectURL(song.file);
     audioPlayer.src = songUrl;
-    audioPlayer.play()
-      .then(() => {
-          if (audioCtx && audioCtx.state === 'suspended') {
-            audioCtx.resume().catch(e=>console.error("Resume error",e));
-          }
-          if (!analyser) {
-              iniciarVisualizador();
-          } else {
-              // Update canvas size on play
-              try {
-                  canvas.width = canvas.clientWidth;
-                  canvas.height = canvas.clientHeight;
-              } catch(e){console.warn("Resize error on play", e)}
-          }
-      })
-      .catch(error => console.error("Error playing audio:", error));
-    marcarActivo();
 
     audioPlayer.onloadedmetadata = () => {
         if (audioPlayer.previousObjectURL) {
             URL.revokeObjectURL(audioPlayer.previousObjectURL);
         }
         audioPlayer.previousObjectURL = songUrl;
-    }
+
+        if (pendingSeekTime > 0 && pendingSeekTime < audioPlayer.duration) {
+            try {
+                audioPlayer.currentTime = pendingSeekTime;
+            } catch (e) {
+                console.warn("No se pudo restaurar el segundo exacto:", e);
+            }
+        }
+        pendingSeekTime = 0;
+
+        if (shouldAutoPlayAfterSeek) {
+            shouldAutoPlayAfterSeek = false;
+            audioPlayer.play()
+              .then(() => {
+                  if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(e => console.error("Resume error", e));
+                  }
+                  if (!analyser) {
+                      iniciarVisualizador();
+                  } else {
+                      try {
+                          canvas.width = canvas.clientWidth;
+                          canvas.height = canvas.clientHeight;
+                      } catch (e) { console.warn("Resize error on play", e); }
+                  }
+              })
+              .catch(error => console.error("Error playing audio:", error));
+        }
+    };
+
+    marcarActivo();
+    guardarEstadoEnLocalStorage(true);
   }
 
   function marcarActivo() {
@@ -284,17 +423,47 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
     audioPlayer.removeAttribute('src');
     songs = [];
     currentIndex = 0;
+    pendingSeekTime = 0;
+    lastSavedTime = 0;
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {
+      console.warn("No se pudo limpiar localStorage:", e);
+    }
     if (canvasCtx) {
         canvasCtx.fillStyle = '#e0f2e9';
         canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
     }
   }
 
+  audioPlayer.addEventListener("timeupdate", () => {
+    guardarEstadoEnLocalStorage(false);
+  });
+
+  audioPlayer.addEventListener("pause", () => {
+    guardarEstadoEnLocalStorage(true);
+  });
+
+  window.addEventListener("pagehide", () => {
+    guardarEstadoEnLocalStorage(true);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      guardarEstadoEnLocalStorage(true);
+    }
+  });
+
   audioPlayer.addEventListener("ended", () => {
     if (songs.length > 0) {
         currentIndex = (currentIndex + 1) % songs.length;
-        if(songs[currentIndex]){ // Check if song exists
+        pendingSeekTime = 0;
+        shouldAutoPlayAfterSeek = true;
+        if (songs[currentIndex] && songs[currentIndex].file) {
              reproducir(songs[currentIndex]);
+        } else {
+             marcarActivo();
+             guardarEstadoEnLocalStorage(true);
         }
     }
   });
@@ -397,6 +566,8 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
     }
   });
 
+  // Restaurar lista, canción y segundo guardados al abrir la página
+  cargarEstadoDesdeLocalStorage();
 </script>
 </body>
 </html>
