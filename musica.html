@@ -194,7 +194,10 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-  const STORAGE_KEY = "multimedia_online_mp3_state_v1";
+  const STORAGE_KEY = "multimedia_online_mp3_state_v2";
+  const DB_NAME = "MultimediaOnlineMP3DB";
+  const DB_VERSION = 1;
+  const STORE_NAME = "tracks";
 
   const fileInput = document.getElementById("file-input");
   const audioPlayer = document.getElementById("audio-player");
@@ -213,6 +216,92 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
       canvas.width = canvas.offsetWidth;
       canvas.height = canvas.offsetHeight;
   } catch(e) { console.warn("Error setting initial canvas dimensions"); }
+
+  function abrirBaseDeDatos() {
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) {
+        reject(new Error("IndexedDB no disponible"));
+        return;
+      }
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = (event) => {
+        const db = event.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: "id" });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function guardarCancionesEnIndexedDB(listaCanciones) {
+    try {
+      const db = await abrirBaseDeDatos();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        store.clear();
+        listaCanciones.forEach((item, index) => {
+          if (item.file) {
+            store.put({
+              id: index,
+              name: item.name,
+              size: item.size || item.file.size || 0,
+              lastModified: item.lastModified || item.file.lastModified || 0,
+              blob: item.file
+            });
+          }
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error("Transacción abortada"));
+      });
+      db.close();
+    } catch (e) {
+      console.warn("No se pudieron guardar los archivos MP3 en IndexedDB (posible límite de espacio):", e);
+    }
+  }
+
+  async function leerCancionesDeIndexedDB() {
+    try {
+      const db = await abrirBaseDeDatos();
+      const registros = await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+      db.close();
+      registros.sort((a, b) => a.id - b.id);
+      return registros.map((r) => ({
+        name: r.name,
+        size: r.size || 0,
+        lastModified: r.lastModified || 0,
+        file: r.blob || null
+      }));
+    } catch (e) {
+      console.warn("No se pudieron leer los archivos MP3 de IndexedDB:", e);
+      return [];
+    }
+  }
+
+  async function limpiarIndexedDB() {
+    try {
+      const db = await abrirBaseDeDatos();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        store.clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    } catch (e) {
+      console.warn("No se pudo limpiar IndexedDB:", e);
+    }
+  }
 
   function guardarEstadoEnLocalStorage(forceTime = false) {
     try {
@@ -241,100 +330,68 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
     }
   }
 
-  function cargarEstadoDesdeLocalStorage() {
+  async function restaurarSesionGuardada() {
+    let savedMeta = null;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
+      if (raw) savedMeta = JSON.parse(raw);
+    } catch (e) {
+      console.warn("No se pudo leer localStorage:", e);
+    }
 
-      const data = JSON.parse(raw);
-      if (!data || !Array.isArray(data.tracks) || data.tracks.length === 0) return;
+    const storedSongs = await leerCancionesDeIndexedDB();
 
-      songs = data.tracks.map((t) => ({
+    if (storedSongs.length > 0) {
+      songs = storedSongs;
+    } else if (savedMeta && Array.isArray(savedMeta.tracks) && savedMeta.tracks.length > 0) {
+      songs = savedMeta.tracks.map((t) => ({
         name: t.name,
         size: t.size || 0,
         lastModified: t.lastModified || 0,
         file: null
       }));
+    } else {
+      return;
+    }
 
-      currentIndex = (typeof data.currentIndex === "number" && data.currentIndex >= 0 && data.currentIndex < songs.length)
-        ? data.currentIndex
-        : 0;
+    currentIndex = (savedMeta && typeof savedMeta.currentIndex === "number" && savedMeta.currentIndex >= 0 && savedMeta.currentIndex < songs.length)
+      ? savedMeta.currentIndex
+      : 0;
 
-      pendingSeekTime = (typeof data.currentTime === "number" && data.currentTime > 0)
-        ? data.currentTime
-        : 0;
-      lastSavedTime = pendingSeekTime;
+    pendingSeekTime = (savedMeta && typeof savedMeta.currentTime === "number" && savedMeta.currentTime > 0)
+      ? savedMeta.currentTime
+      : 0;
+    lastSavedTime = pendingSeekTime;
 
-      mostrarCanciones(songs);
-    } catch (e) {
-      console.warn("No se pudo leer el estado desde localStorage:", e);
+    mostrarCanciones(songs);
+
+    if (songs[currentIndex] && songs[currentIndex].file) {
+      // Prepara el reproductor en la canción y segundo exacto guardado;
+      // intenta reproducir automáticamente y, si el navegador móvil pide un toque, queda listo para darle Play.
+      shouldAutoPlayAfterSeek = true;
+      reproducir(songs[currentIndex]);
     }
   }
 
-  fileInput.addEventListener("change", function () {
+  fileInput.addEventListener("change", async function () {
     const pickedFiles = Array.from(this.files || []);
     if (pickedFiles.length === 0) return;
 
-    const existingTracks = songs.map((s) => ({
-      name: s.name,
-      size: s.size || 0,
-      lastModified: s.lastModified || 0
-    }));
-
-    const hadSavedList = existingTracks.length > 0 && songs.every((s) => !s.file);
-
-    const newEntries = pickedFiles.map((file) => ({
+    songs = pickedFiles.map((file) => ({
       name: file.name,
       size: file.size,
       lastModified: file.lastModified,
       file: file
     }));
 
-    if (hadSavedList) {
-      // Intenta conservar el orden y posición de la lista recordada si los archivos coinciden
-      const matched = existingTracks.map((track) => {
-        const found = newEntries.find(
-          (f) => f.name === track.name && (!track.size || f.size === track.size)
-        );
-        return found || {
-          name: track.name,
-          size: track.size,
-          lastModified: track.lastModified,
-          file: null
-        };
-      });
+    currentIndex = 0;
+    pendingSeekTime = 0;
+    shouldAutoPlayAfterSeek = true;
 
-      const unmatchedNew = newEntries.filter(
-        (f) => !matched.some((m) => m.file === f.file)
-      );
-
-      songs = matched.concat(unmatchedNew);
-      mostrarCanciones(songs);
-
-      const targetSong = songs[currentIndex];
-      if (targetSong && targetSong.file) {
-        shouldAutoPlayAfterSeek = true;
-        reproducir(targetSong);
-      } else {
-        const firstPlayableIndex = songs.findIndex((s) => !!s.file);
-        if (firstPlayableIndex !== -1) {
-          currentIndex = firstPlayableIndex;
-          pendingSeekTime = 0;
-          shouldAutoPlayAfterSeek = true;
-          reproducir(songs[currentIndex]);
-          marcarActivo();
-        }
-      }
-      guardarEstadoEnLocalStorage(true);
-    } else {
-      songs = newEntries;
-      currentIndex = 0;
-      pendingSeekTime = 0;
-      shouldAutoPlayAfterSeek = true;
-      mostrarCanciones(songs);
-      reproducir(songs[currentIndex]);
-      guardarEstadoEnLocalStorage(true);
-    }
+    mostrarCanciones(songs);
+    reproducir(songs[currentIndex]);
+    guardarEstadoEnLocalStorage(true);
+    await guardarCancionesEnIndexedDB(songs);
 
     this.value = "";
   });
@@ -354,12 +411,16 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
           reproducir(song);
         } else {
           marcarActivo();
-          alert("La lista se conservó, pero debes volver a seleccionar el archivo '" + song.name + "' con 'Cargar canciones MP3' para reproducirlo.");
+          fileInput.click();
         }
       });
       playlist.appendChild(li);
     });
     marcarActivo();
+    const activeItem = playlist.querySelector("li.active");
+    if (activeItem) {
+      activeItem.scrollIntoView({ block: "nearest" });
+    }
   }
 
   function reproducir(song) {
@@ -398,7 +459,10 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
                       } catch (e) { console.warn("Resize error on play", e); }
                   }
               })
-              .catch(error => console.error("Error playing audio:", error));
+              .catch(() => {
+                  // En móviles, si la página se abrió sin toque previo, el reproductor ya queda cargado
+                  // en la canción y segundo exacto para arrancar apenas presiones Play.
+              });
         }
     };
 
@@ -413,7 +477,7 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
     });
   }
 
-  function limpiarLista() {
+  async function limpiarLista() {
     playlist.innerHTML = "";
     audioPlayer.pause();
     if (audioPlayer.previousObjectURL) {
@@ -430,6 +494,7 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
     } catch (e) {
       console.warn("No se pudo limpiar localStorage:", e);
     }
+    await limpiarIndexedDB();
     if (canvasCtx) {
         canvasCtx.fillStyle = '#e0f2e9';
         canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
@@ -566,8 +631,8 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
     }
   });
 
-  // Restaurar lista, canción y segundo guardados al abrir la página
-  cargarEstadoDesdeLocalStorage();
+  // Restaurar canciones y posición desde IndexedDB + localStorage al abrir la página
+  restaurarSesionGuardada();
 </script>
 </body>
 </html>
