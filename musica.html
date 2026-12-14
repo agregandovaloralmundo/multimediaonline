@@ -107,14 +107,15 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
     }
     /* --- FIN: CSS Modificado/Añadido --- */
 
-    /* --- Opción de ciclado --- */
+    /* --- Opción de ciclado a la derecha de los botones --- */
     .loop-option {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      margin-top: 0.6rem;
+      gap: 0.35rem;
+      margin-left: 0.25rem;
       font-size: 0.95rem;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     /* --- Estilos Playlist (SIN CAMBIOS) --- */
@@ -179,15 +180,15 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
         <div class="music-header-content">
             <h3>Música desde tu dispositivo</h3>
             <p>Selecciona canciones MP3 desde tu computadora o memoria USB</p>
-            <div class="d-flex gap-2"> <!-- Botones (sin justify-content-center aquí) -->
+            <div class="d-flex align-items-center flex-wrap gap-2"> <!-- Botones + Reproducir lista a la derecha -->
                 <input type="file" id="file-input" accept=".mp3" multiple hidden />
                 <button class="btn btn-primary" onclick="document.getElementById('file-input').click()">🎵 Cargar canciones MP3</button>
                 <button class="btn btn-danger" onclick="limpiarLista()">🗑️ Limpiar lista</button>
+                <label class="loop-option" for="loop-checkbox">
+                    <input type="checkbox" id="loop-checkbox" checked />
+                    <span>Reproducir lista</span>
+                </label>
             </div>
-            <label class="loop-option" for="loop-checkbox">
-                <input type="checkbox" id="loop-checkbox" checked />
-                <span>🔁 Repetir lista en ciclo</span>
-            </label>
         </div>
     </div>
     <!-- FIN: Nueva estructura HTML -->
