@@ -209,8 +209,17 @@
             border-right: 1px solid #334155;
             user-select: none;
         }
-        #timelineRuler {
+        #rulerScrollWrap {
             flex: 1;
+            overflow-x: auto;
+            overflow-y: hidden;
+            position: relative;
+        }
+        #rulerScrollWrap::-webkit-scrollbar { height: 4px; }
+        #rulerScrollWrap::-webkit-scrollbar-thumb { background: #64748b; border-radius: 4px; }
+        #timelineRuler {
+            width: 100%;
+            min-width: 100%;
             position: relative;
             height: 100%;
             cursor: pointer;
@@ -253,15 +262,20 @@
         #tracksScrollArea {
             max-height: 112px;
             overflow-y: auto;
-            overflow-x: hidden;
+            overflow-x: auto;
             position: relative;
             background: #0f172a;
             border: 1px solid #334155;
             border-radius: 0 0 6px 6px;
             padding: 3px;
         }
-        #tracksScrollArea::-webkit-scrollbar { width: 6px; }
+        #tracksScrollArea::-webkit-scrollbar { width: 6px; height: 6px; }
         #tracksScrollArea::-webkit-scrollbar-thumb { background: #64748b; border-radius: 4px; }
+        #tracksInnerContent {
+            position: relative;
+            width: 100%;
+            min-width: 100%;
+        }
         .new-track-dropzone {
             height: 16px;
             border: 1px dashed #64748b;
@@ -311,8 +325,20 @@
             width: 2px;
             background: #ef4444;
             box-shadow: 0 0 6px #ef4444;
-            pointer-events: none;
+            pointer-events: auto;
+            cursor: ew-resize;
+            touch-action: none;
             z-index: 25;
+        }
+        #timelinePlayhead::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: -7px;
+            width: 16px;
+            background: transparent;
+            cursor: ew-resize;
         }
         #timelinePlayhead::before {
             content: '';
@@ -322,6 +348,7 @@
             border-left: 6px solid transparent;
             border-right: 6px solid transparent;
             border-top: 8px solid #ef4444;
+            pointer-events: none;
         }
         .tl-block {
             position: absolute;
@@ -670,14 +697,19 @@
                         </div>
 
                         <!-- LÍNEA DE TIEMPO CON RELOJ EN VIVO + REGLA GRADUADA + SCROLL EN PISTAS -->
-                        <div id="timelineContainer" title="Línea de tiempo multipista: arrastra clips para moverlos · arrastra orillas amarillas (↔) para recortar · clic derecho sobre un clip para dividir o separar audio · doble clic en texto para editar">
+                        <div id="timelineContainer" title="Línea de tiempo multipista: rueda del mouse para zoom · arrastra la línea roja ← → · arrastra clips para moverlos · orillas amarillas ↔ para recortar · clic derecho para dividir o separar audio">
                             <div class="ruler-bar-row">
                                 <div id="liveTimeDisplay" title="Tiempo transcurrido actual / Duración total del proyecto">00:00 / 00:00</div>
-                                <div id="timelineRuler" title="Regla de tiempo: haz clic o arrastra sobre los números para saltar a un minuto/segundo exacto"></div>
+                                <div id="rulerScrollWrap">
+                                    <div id="timelineRuler" title="Regla de tiempo: haz clic o arrastra sobre los números para saltar a un minuto/segundo exacto"></div>
+                                </div>
                             </div>
                             <div id="tracksAreaContainer">
-                                <div id="tracksScrollArea" title="Pistas de edición: las pistas superiores cubren a las inferiores"></div>
-                                <div id="timelinePlayhead" style="left: 0%;"></div>
+                                <div id="tracksScrollArea" title="Pistas de edición: las pistas superiores cubren a las inferiores">
+                                    <div id="tracksInnerContent">
+                                        <div id="timelinePlayhead" style="left: 0%;" title="Línea roja: arrastra hacia la izquierda o la derecha para mover el cabezal con precisión"></div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -830,8 +862,11 @@
         const statusBadge = document.getElementById('statusBadge');
         const renderProgress = document.getElementById('renderProgress');
         const liveTimeDisplay = document.getElementById('liveTimeDisplay');
+        const timelineContainer = document.getElementById('timelineContainer');
+        const rulerScrollWrap = document.getElementById('rulerScrollWrap');
         const timelineRuler = document.getElementById('timelineRuler');
         const tracksScrollArea = document.getElementById('tracksScrollArea');
+        const tracksInnerContent = document.getElementById('tracksInnerContent');
         const timelinePlayhead = document.getElementById('timelinePlayhead');
 
         const tlContextMenu = document.getElementById('tlContextMenu');
@@ -878,6 +913,11 @@
         let selectedClipId = null;
         let nextClipId = 1;
 
+        // Zoom horizontal en línea de tiempo (1x a 8x)
+        let timelineZoom = 1;
+        const MIN_TIMELINE_ZOOM = 1;
+        const MAX_TIMELINE_ZOOM = 8;
+
         // Pilas de historial para Deshacer (Undo) y Rehacer (Redo)
         let undoStack = [];
         let redoStack = [];
@@ -904,6 +944,7 @@
         let draggedLibraryPayload = null;
         let tlDragState = null;
         let scrubbingRuler = false;
+        let draggingPlayhead = false;
 
         const Toast = Swal.mixin({
             toast: true, position: 'top-end', showConfirmButton: false, timer: 2300, timerProgressBar: true
@@ -1088,20 +1129,65 @@
         }
 
         /* ============================================================
-0. REGLA GRADUADA CON NÚMEROS INTERCALADOS SIEMPRE VISIBLES
+0. REGLA GRADUADA CON ZOOM DE RUEDA + LÍNEA ROJA ARRASTRABLE
            ============================================================ */
+        function aplicarZoomLineaTiempo(nuevoZoom, clientXReferencia) {
+            const clamped = Math.max(MIN_TIMELINE_ZOOM, Math.min(MAX_TIMELINE_ZOOM, Number(nuevoZoom.toFixed(2))));
+            if (clamped === timelineZoom) return;
+
+            const prevZoom = timelineZoom;
+            const total = obtenerDuracionTotal();
+            const ratioPlayhead = total > 0 ? Math.max(0, Math.min(1, currentTimelineSec / total)) : 0;
+
+            timelineZoom = clamped;
+            const widthPct = `${(timelineZoom * 100).toFixed(2)}%`;
+            timelineRuler.style.width = widthPct;
+            tracksInnerContent.style.width = widthPct;
+
+            renderizarReglaTiempo();
+            renderizarPistas();
+
+            const baseWidth = Math.max(100, tracksScrollArea.clientWidth - 6);
+            const scaledWidth = baseWidth * timelineZoom;
+            const playheadPx = ratioPlayhead * scaledWidth;
+            const targetScrollLeft = Math.max(0, playheadPx - baseWidth * 0.35);
+
+            tracksScrollArea.scrollLeft = targetScrollLeft;
+            rulerScrollWrap.scrollLeft = targetScrollLeft;
+        }
+
+        timelineContainer.addEventListener('wheel', (e) => {
+            if (e.target.closest('#tracksScrollArea') && e.shiftKey) return;
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.25 : 0.8;
+            aplicarZoomLineaTiempo(timelineZoom * factor, e.clientX);
+        }, { passive: false });
+
+        tracksScrollArea.addEventListener('scroll', () => {
+            if (rulerScrollWrap.scrollLeft !== tracksScrollArea.scrollLeft) {
+                rulerScrollWrap.scrollLeft = tracksScrollArea.scrollLeft;
+            }
+        });
+
+        rulerScrollWrap.addEventListener('scroll', () => {
+            if (tracksScrollArea.scrollLeft !== rulerScrollWrap.scrollLeft) {
+                tracksScrollArea.scrollLeft = rulerScrollWrap.scrollLeft;
+            }
+        });
+
         function renderizarReglaTiempo() {
             const total = obtenerDuracionTotal();
             timelineRuler.innerHTML = '';
             const spanSec = total > 0 ? total : 60;
+            const effectiveSpan = spanSec / timelineZoom;
 
             let majorStep = 1;
-            if (spanSec > 600) majorStep = 60;
-            else if (spanSec > 300) majorStep = 30;
-            else if (spanSec > 120) majorStep = 15;
-            else if (spanSec > 60) majorStep = 10;
-            else if (spanSec > 25) majorStep = 5;
-            else if (spanSec > 10) majorStep = 2;
+            if (effectiveSpan > 600) majorStep = 60;
+            else if (effectiveSpan > 300) majorStep = 30;
+            else if (effectiveSpan > 120) majorStep = 15;
+            else if (effectiveSpan > 60) majorStep = 10;
+            else if (effectiveSpan > 25) majorStep = 5;
+            else if (effectiveSpan > 10) majorStep = 2;
             else majorStep = 1;
 
             const minorStep = majorStep >= 5 ? majorStep / 5 : majorStep / 2;
@@ -1115,7 +1201,7 @@
                 tick.style.left = `${pct}%`;
                 timelineRuler.appendChild(tick);
 
-                if (isMajor && pct < 93) {
+                if (isMajor && pct < 98.5) {
                     const lbl = document.createElement('span');
                     lbl.className = 'ruler-label';
                     lbl.style.left = `${pct}%`;
@@ -1131,6 +1217,14 @@
             timelineRuler.appendChild(endLbl);
         }
 
+        function obtenerTiempoDesdeClienteXEnTracks(clientX) {
+            const total = obtenerDuracionTotal();
+            if (total <= 0) return 0;
+            const rect = tracksInnerContent.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+            return ratio * total;
+        }
+
         timelineRuler.addEventListener('pointerdown', (e) => {
             const total = obtenerDuracionTotal();
             if (total <= 0 || isRendering) return;
@@ -1138,7 +1232,7 @@
             scrubbingRuler = true;
             timelineRuler.setPointerCapture(e.pointerId);
             const rect = timelineRuler.getBoundingClientRect();
-            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
             saltarATiempo(ratio * total);
         });
 
@@ -1147,7 +1241,7 @@
             const total = obtenerDuracionTotal();
             if (total <= 0) return;
             const rect = timelineRuler.getBoundingClientRect();
-            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
             saltarATiempo(ratio * total);
         });
 
@@ -1155,6 +1249,33 @@
             if (scrubbingRuler) {
                 scrubbingRuler = false;
                 try { timelineRuler.releasePointerCapture(e.pointerId); } catch {}
+            }
+        });
+
+        // Arrastre directo de la línea roja (#timelinePlayhead) hacia izquierda o derecha
+        timelinePlayhead.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            const total = obtenerDuracionTotal();
+            if (total <= 0 || isRendering) return;
+            e.stopPropagation();
+            e.preventDefault();
+            tlContextMenu.style.display = 'none';
+            mediaContextMenu.style.display = 'none';
+            if (isPlayingPreview) detenerTodoProceso(false);
+            draggingPlayhead = true;
+            timelinePlayhead.setPointerCapture(e.pointerId);
+            saltarATiempo(obtenerTiempoDesdeClienteXEnTracks(e.clientX));
+        });
+
+        timelinePlayhead.addEventListener('pointermove', (e) => {
+            if (!draggingPlayhead) return;
+            saltarATiempo(obtenerTiempoDesdeClienteXEnTracks(e.clientX));
+        });
+
+        timelinePlayhead.addEventListener('pointerup', (e) => {
+            if (draggingPlayhead) {
+                draggingPlayhead = false;
+                try { timelinePlayhead.releasePointerCapture(e.pointerId); } catch {}
             }
         });
 
@@ -2009,7 +2130,7 @@
                 actualizarInspector();
                 dibujarEscena(currentTimelineSec);
 
-                const rect = tracksScrollArea.getBoundingClientRect();
+                const rect = tracksInnerContent.getBoundingClientRect();
                 const total = Math.max(1, timelineClips.reduce((mx, c) => Math.max(mx, finClip(c)), 0));
 
                 tlDragState = {
@@ -2043,10 +2164,10 @@
                 if (isPlayingPreview) detenerTodoProceso(false);
 
                 selectedClipId = clipObj.id;
-                const rect = tracksScrollArea.getBoundingClientRect();
+                const rect = tracksInnerContent.getBoundingClientRect();
                 const total = obtenerDuracionTotal();
                 if (total > 0) {
-                    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
                     saltarATiempo(ratio * total);
                 }
                 actualizarTodoUI();
@@ -2137,7 +2258,9 @@
 
         function renderizarPistas() {
             const total = obtenerDuracionTotal();
-            tracksScrollArea.innerHTML = '';
+            Array.from(tracksInnerContent.children).forEach(child => {
+                if (child.id !== 'timelinePlayhead') child.remove();
+            });
 
             const dropNewZone = document.createElement('div');
             dropNewZone.className = 'new-track-dropzone';
@@ -2158,7 +2281,7 @@
                 trackCount++;
                 const nuevaPistaIdx = trackCount - 1;
                 const rect = dropNewZone.getBoundingClientRect();
-                const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
                 const curTotal = obtenerDuracionTotal();
                 const dropTime = curTotal > 0 ? ratio * curTotal : currentTimelineSec;
 
@@ -2170,7 +2293,7 @@
                 }
                 draggedLibraryPayload = null;
             });
-            tracksScrollArea.appendChild(dropNewZone);
+            tracksInnerContent.insertBefore(dropNewZone, timelinePlayhead);
 
             for (let tIdx = trackCount - 1; tIdx >= 0; tIdx--) {
                 const row = document.createElement('div');
@@ -2196,7 +2319,7 @@
                     if (!payload) return;
 
                     const rect = row.getBoundingClientRect();
-                    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
                     const curTotal = obtenerDuracionTotal();
                     const dropTime = curTotal > 0 ? ratio * curTotal : 0;
 
@@ -2224,7 +2347,7 @@
                     clipsPista.forEach(c => {
                         const dur = durClip(c);
                         const leftPct = Math.min(98.5, (c.start / total) * 100);
-                        const widthPct = Math.max(2, Math.min(100 - leftPct, (dur / total) * 100));
+                        const widthPct = Math.max(0.4, Math.min(100 - leftPct, (dur / total) * 100));
                         const el = document.createElement('div');
                         const isSel = c.id === selectedClipId;
                         const typeClass = `tl-clip-${c.type}`;
@@ -2245,7 +2368,7 @@
                     });
                 }
 
-                tracksScrollArea.appendChild(row);
+                tracksInnerContent.insertBefore(row, timelinePlayhead);
             }
 
             if (total <= 0) {
@@ -2415,13 +2538,11 @@
         }
 
         tracksScrollArea.addEventListener('pointerdown', (e) => {
-            if (e.button !== 0 || e.target.closest('.tl-block') || e.target.closest('.new-track-dropzone')) return;
+            if (e.button !== 0 || e.target.closest('.tl-block') || e.target.closest('.new-track-dropzone') || e.target.closest('#timelinePlayhead')) return;
             const total = obtenerDuracionTotal();
             if (total <= 0 || isRendering) return;
             if (isPlayingPreview) detenerTodoProceso(false);
-            const rect = tracksScrollArea.getBoundingClientRect();
-            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-            saltarATiempo(ratio * total);
+            saltarATiempo(obtenerTiempoDesdeClienteXEnTracks(e.clientX));
         });
 
         function saltarATiempo(targetSec) {
@@ -3119,6 +3240,9 @@
             selectedClipId = null;
             selectedMediaId = null;
             hoveredMediaId = null;
+            timelineZoom = 1;
+            timelineRuler.style.width = '100%';
+            tracksInnerContent.style.width = '100%';
             trackCount = 3;
             currentTimelineSec = 0;
 
