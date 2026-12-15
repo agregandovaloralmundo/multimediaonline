@@ -452,7 +452,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body text-start small">
-                    <p class="mb-2 text-muted">Escribe el tema o situación en español o inglés (por ejemplo: <i>chofer de Uber conversando con pasajeros extranjeros, medicina, carpintería o compras navideñas</i>). Ambos hablarán por turnos y quedará guardado en tu cuaderno:</p>
+                    <p class="mb-2 text-muted">Escribe el tema o situación en español o inglés (por ejemplo: <i>chofer de Uber conversando con pasajeros extranjeros, medicina, carpintería o compras navideñas</i>). Ambos hablarán por turnos, cambiará el muñeco y quedará guardado en tu cuaderno:</p>
                     <label class="form-label fw-bold mb-1">Tema o situación de la conversación:</label>
                     <input type="text" id="convTopicInput" class="form-control form-control-sm mb-2" placeholder="Ej: Pasajeros extranjeros subiéndose a un Uber, destino y tráfico...">
                     <label class="form-label fw-bold mb-1">Cantidad de turnos de diálogo:</label>
@@ -554,6 +554,7 @@ Sing along and practice every single word..."></textarea>
         const btnAnalyzeSong = document.getElementById('btnAnalyzeSong');
 
         let currentGender = 'male';
+        let activeAvatarGender = 'male';
         let isSpeaking = false;
         let mouthOpenness = 0;
         let mouthWidthFactor = 1;
@@ -574,6 +575,13 @@ Sing along and practice every single word..."></textarea>
         let songAudioEl = null;
         let songAudioUrl = null;
         let songSyncTimer = null;
+
+        function aplicarAparienciaMuneco(genero) {
+            activeAvatarGender = genero === 'female' ? 'female' : 'male';
+            avatarNameTag.textContent = activeAvatarGender === 'female'
+                ? '👩 Prof. Sophia · EN-US'
+                : '👨 Prof. Alex · EN-US';
+        }
 
         /* ============================================================
            PERSISTENCIA EN LOCALSTORAGE + INDEXEDDB PARA MÚSICA Y LECCIONES
@@ -619,18 +627,6 @@ Sing along and practice every single word..."></textarea>
             }
         }
 
-        async function borrarAudioEnDB() {
-            try {
-                const db = await abrirTutorDB();
-                await new Promise((resolve, reject) => {
-                    const tx = db.transaction(TUTOR_IDB_STORE, 'readwrite');
-                    tx.objectStore(TUTOR_IDB_STORE).delete('uploaded_song_blob');
-                    tx.oncomplete = () => resolve();
-                    tx.onerror = () => reject(tx.error);
-                });
-            } catch {}
-        }
-
         function guardarEstadoTutor() {
             try {
                 const payload = {
@@ -657,9 +653,7 @@ Sing along and practice every single word..."></textarea>
                         currentGender = data.gender;
                         optFemale.checked = currentGender === 'female';
                         optMale.checked = currentGender === 'male';
-                        avatarNameTag.textContent = currentGender === 'female'
-                            ? '👩 Prof. Sophia · EN-US'
-                            : '👨 Prof. Alex · EN-US';
+                        aplicarAparienciaMuneco(currentGender);
                     }
                     if (data.level) levelSelect.value = data.level;
                     if (data.rate) rateSelect.value = data.rate;
@@ -696,12 +690,14 @@ Sing along and practice every single word..."></textarea>
         }
 
         /* ============================================================
-1. AVATAR ANIMADO EN CANVAS (HOMBRE / MUJER CON SINCRONIZACIÓN LABIAL)
+1. AVATAR ANIMADO EN CANVAS (ALEX Y SOPHIA CON CABELLO LARGO Y SINCRONIZACIÓN LABIAL)
            ============================================================ */
         function dibujarAvatar(ts) {
             const w = avatarCanvas.width;
             const h = avatarCanvas.height;
             ctx.clearRect(0, 0, w, h);
+
+            const isFemale = activeAvatarGender === 'female';
 
             mouthOpenness += (targetOpenness - mouthOpenness) * 0.34;
             mouthWidthFactor += (targetWidth - mouthWidthFactor) * 0.30;
@@ -718,26 +714,34 @@ Sing along and practice every single word..."></textarea>
             if (isSpeaking) {
                 ctx.beginPath();
                 ctx.arc(cx, cy - 10, 124 + mouthOpenness * 7, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+                ctx.fillStyle = isFemale ? 'rgba(244, 114, 182, 0.16)' : 'rgba(56, 189, 248, 0.16)';
                 ctx.fill();
             }
 
-            if (currentGender === 'female') {
-                ctx.fillStyle = '#3b1d14';
+            // Cabello largo trasero y lateral de Prof. Sophia
+            if (isFemale) {
+                ctx.fillStyle = '#4a2518';
                 ctx.beginPath();
-                ctx.ellipse(cx, cy + 14, 88, 110, 0, 0, Math.PI * 2);
+                ctx.moveTo(cx - 64, cy - 28);
+                ctx.quadraticCurveTo(cx - 86, cy + 45, cx - 76, cy + 125);
+                ctx.quadraticCurveTo(cx - 46, cy + 132, cx - 36, cy + 112);
+                ctx.lineTo(cx + 36, cy + 112);
+                ctx.quadraticCurveTo(cx + 46, cy + 132, cx + 76, cy + 125);
+                ctx.quadraticCurveTo(cx + 86, cy + 45, cx + 64, cy - 28);
+                ctx.closePath();
                 ctx.fill();
             }
 
-            ctx.fillStyle = currentGender === 'male' ? '#d99b72' : '#e5ad89';
+            // Cuello y vestimenta
+            ctx.fillStyle = isFemale ? '#e5ad89' : '#d99b72';
             ctx.fillRect(cx - 24, cy + 58, 48, 42);
 
-            ctx.fillStyle = currentGender === 'male' ? '#1e3a8a' : '#0f766e';
+            ctx.fillStyle = isFemale ? '#0f766e' : '#1e3a8a';
             ctx.beginPath();
             ctx.ellipse(cx, cy + 132, 110, 56, 0, Math.PI, Math.PI * 2);
             ctx.fill();
 
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = isFemale ? '#fef3c7' : '#ffffff';
             ctx.beginPath();
             ctx.moveTo(cx - 26, cy + 84);
             ctx.lineTo(cx, cy + 114);
@@ -745,31 +749,44 @@ Sing along and practice every single word..."></textarea>
             ctx.closePath();
             ctx.fill();
 
-            ctx.fillStyle = currentGender === 'male' ? '#e6ab82' : '#f1be9c';
+            // Rostro
+            ctx.fillStyle = isFemale ? '#f1be9c' : '#e6ab82';
             ctx.beginPath();
             ctx.ellipse(cx, cy - 6, 66, 82, 0, 0, Math.PI * 2);
             ctx.fill();
 
+            // Orejas y aretes sutiles en Sophia
             ctx.beginPath();
             ctx.ellipse(cx - 67, cy - 4, 9, 16, 0, 0, Math.PI * 2);
             ctx.ellipse(cx + 67, cy - 4, 9, 16, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.fillStyle = currentGender === 'male' ? '#1e293b' : '#4a2518';
+            if (isFemale) {
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(cx - 68, cy + 14, 4, 0, Math.PI * 2);
+                ctx.arc(cx + 68, cy + 14, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Cabello frontal / flequillo
+            ctx.fillStyle = isFemale ? '#4a2518' : '#1e293b';
             ctx.beginPath();
-            if (currentGender === 'male') {
+            if (!isFemale) {
                 ctx.arc(cx, cy - 28, 68, Math.PI * 1.02, Math.PI * 1.98);
                 ctx.quadraticCurveTo(cx + 55, cy - 64, cx, cy - 58);
                 ctx.quadraticCurveTo(cx - 55, cy - 64, cx - 68, cy - 26);
             } else {
-                ctx.arc(cx, cy - 24, 70, Math.PI * 0.95, Math.PI * 2.05);
-                ctx.quadraticCurveTo(cx + 20, cy - 42, cx - 68, cy - 12);
+                ctx.arc(cx, cy - 24, 70, Math.PI * 0.94, Math.PI * 2.06);
+                ctx.quadraticCurveTo(cx + 32, cy - 44, cx, cy - 42);
+                ctx.quadraticCurveTo(cx - 34, cy - 44, cx - 69, cy - 12);
             }
             ctx.fill();
 
+            // Cejas
             const browLift = isSpeaking ? mouthOpenness * 3.5 : 0;
-            ctx.strokeStyle = currentGender === 'male' ? '#1e293b' : '#3b1d14';
-            ctx.lineWidth = currentGender === 'male' ? 4.5 : 3.2;
+            ctx.strokeStyle = isFemale ? '#3b1d14' : '#1e293b';
+            ctx.lineWidth = isFemale ? 3.2 : 4.5;
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(cx - 42, cy - 30 - browLift);
@@ -778,6 +795,7 @@ Sing along and practice every single word..."></textarea>
             ctx.quadraticCurveTo(cx + 27, cy - 35 - browLift, cx + 42, cy - 30 - browLift);
             ctx.stroke();
 
+            // Ojos
             [-27, 27].forEach(offsetX => {
                 const ex = cx + offsetX;
                 const ey = cy - 14;
@@ -789,7 +807,7 @@ Sing along and practice every single word..."></textarea>
                 ctx.fill();
 
                 if (blinkAmount < 0.75) {
-                    ctx.fillStyle = currentGender === 'male' ? '#1e3a8a' : '#065f46';
+                    ctx.fillStyle = isFemale ? '#065f46' : '#1e3a8a';
                     ctx.beginPath();
                     ctx.arc(ex, ey, 5.5, 0, Math.PI * 2);
                     ctx.fill();
@@ -806,6 +824,7 @@ Sing along and practice every single word..."></textarea>
                 }
             });
 
+            // Nariz
             ctx.strokeStyle = 'rgba(120, 68, 42, 0.45)';
             ctx.lineWidth = 2.2;
             ctx.beginPath();
@@ -814,12 +833,13 @@ Sing along and practice every single word..."></textarea>
             ctx.lineTo(cx + 4, cy + 14);
             ctx.stroke();
 
+            // Boca sincronizada
             const my = cy + 34;
             const mw = 21 * mouthWidthFactor;
             const mh = Math.max(2.5, mouthOpenness * 17);
 
             if (mouthOpenness < 0.08) {
-                ctx.strokeStyle = currentGender === 'male' ? '#9a3412' : '#be123c';
+                ctx.strokeStyle = isFemale ? '#be123c' : '#9a3412';
                 ctx.lineWidth = 3.2;
                 ctx.beginPath();
                 ctx.moveTo(cx - 19, my - 1);
@@ -843,7 +863,7 @@ Sing along and practice every single word..."></textarea>
                 ctx.ellipse(cx, my + mh * 0.48, mw * 0.55, mh * 0.32, 0, Math.PI, Math.PI * 2);
                 ctx.fill();
 
-                ctx.strokeStyle = currentGender === 'male' ? '#9a3412' : '#be123c';
+                ctx.strokeStyle = isFemale ? '#be123c' : '#9a3412';
                 ctx.lineWidth = 2.5;
                 ctx.beginPath();
                 ctx.ellipse(cx, my + 2, mw, mh, 0, 0, Math.PI * 2);
@@ -935,6 +955,7 @@ Sing along and practice every single word..."></textarea>
             window.speechSynthesis.cancel();
 
             const speakerGender = generoForzado || currentGender;
+            aplicarAparienciaMuneco(speakerGender);
             lastEnglishReply = textoIngles;
             lastSpanishReply = textoEspanol || '';
             prepararCajaKaraoke(textoIngles, textoEspanol);
@@ -944,7 +965,7 @@ Sing along and practice every single word..."></textarea>
             utter.lang = 'en-US';
             utter.volume = 1.0;
             utter.rate = velocidadForzada || parseFloat(rateSelect.value) || 0.92;
-            utter.pitch = speakerGender === 'female' ? 1.12 : 0.92;
+            utter.pitch = speakerGender === 'female' ? 1.14 : 0.92;
 
             const voz = seleccionarVozIngles(speakerGender);
             if (voz) utter.voice = voz;
@@ -999,9 +1020,7 @@ Sing along and practice every single word..."></textarea>
            ============================================================ */
         function actualizarGeneroAvatar(saludar = true) {
             currentGender = optFemale.checked ? 'female' : 'male';
-            avatarNameTag.textContent = currentGender === 'female'
-                ? '👩 Prof. Sophia · EN-US'
-                : '👨 Prof. Alex · EN-US';
+            aplicarAparienciaMuneco(currentGender);
             guardarEstadoTutor();
             if (saludar) {
                 const en = currentGender === 'female'
@@ -1024,11 +1043,11 @@ Sing along and practice every single word..."></textarea>
         });
 
         btnRepeatSlow.addEventListener('click', () => {
-            hablarConAvatar(lastEnglishReply, lastSpanishReply, 0.65);
+            hablarConAvatar(lastEnglishReply, lastSpanishReply, 0.65, activeAvatarGender);
         });
 
         btnReplayNormal.addEventListener('click', () => {
-            hablarConAvatar(lastEnglishReply, lastSpanishReply);
+            hablarConAvatar(lastEnglishReply, lastSpanishReply, null, activeAvatarGender);
         });
 
         function detenerMusicaSincronizada() {
@@ -1056,7 +1075,7 @@ Sing along and practice every single word..."></textarea>
 
         btnHearCorrection.addEventListener('click', () => {
             if (lastCorrectedSentence) {
-                hablarConAvatar(lastCorrectedSentence, 'Forma correcta de escribirlo y pronunciarlo.', 0.85);
+                hablarConAvatar(lastCorrectedSentence, 'Forma correcta de escribirlo y pronunciarlo.', 0.85, currentGender);
             }
         });
 
@@ -1354,7 +1373,7 @@ Sing along and practice every single word..."></textarea>
                             !data.correction_es
                         );
                         agregarAlCuaderno('tutor', data.reply_en, data.reply_es || '', currentGender);
-                        hablarConAvatar(data.reply_en, data.reply_es || '');
+                        hablarConAvatar(data.reply_en, data.reply_es || '', null, currentGender);
                         return;
                     }
                 }
@@ -1365,7 +1384,7 @@ Sing along and practice every single word..."></textarea>
                 conversationHistory.push({ role: 'assistant', content: fix.replyEn });
                 mostrarComparacionEscrita(limpio, fix.corrected, fix.explain, false);
                 agregarAlCuaderno('tutor', fix.replyEn, fix.replyEs, currentGender);
-                hablarConAvatar(fix.replyEn, fix.replyEs);
+                hablarConAvatar(fix.replyEn, fix.replyEs, null, currentGender);
                 return;
             }
 
@@ -1389,7 +1408,7 @@ Sing along and practice every single word..."></textarea>
             const nextTurn = continuaciones[conversationHistory.length % continuaciones.length];
             conversationHistory.push({ role: 'assistant', content: nextTurn.en });
             agregarAlCuaderno('tutor', nextTurn.en, nextTurn.es, currentGender);
-            hablarConAvatar(nextTurn.en, nextTurn.es);
+            hablarConAvatar(nextTurn.en, nextTurn.es, null, currentGender);
         }
 
         btnSendText.addEventListener('click', () => procesarEntradaAlumno(userTextInput.value, false, 100));
@@ -1414,6 +1433,30 @@ Sing along and practice every single word..."></textarea>
                 return full.slice(0, turns);
             }
 
+            if (/medicina|doctor|hospital|salud|clinic|medicine/.test(tLow)) {
+                const full = [
+                    { speaker: 'male', en: "Good morning! How are you feeling today, and where does it hurt?", es: "¡Buenos días! ¿Cómo te sentís hoy y dónde te duele?" },
+                    { speaker: 'female', en: "Good morning, doctor. I have had a mild headache since this morning.", es: "Buenos días, doctor. He tenido un dolor de cabeza leve desde esta mañana." },
+                    { speaker: 'male', en: "Have you had any fever or just tiredness?", es: "¿Has tenido fiebre o solo cansancio?" },
+                    { speaker: 'female', en: "Just a little tiredness, especially after working on the computer.", es: "Solo un poco de cansancio, sobre todo después de trabajar en la computadora." },
+                    { speaker: 'male', en: "Drink plenty of water, rest your eyes, and take this every eight hours.", es: "Tomá bastante agua, descansá la vista y tomá esto cada ocho horas." },
+                    { speaker: 'female', en: "Thank you so much, doctor. I will follow your instructions carefully.", es: "¡Muchas gracias, doctor! Voy a seguir sus indicaciones con cuidado." }
+                ];
+                return full.slice(0, turns);
+            }
+
+            if (/carpinter|madera|wood|furniture|mueble|hammer/.test(tLow)) {
+                const full = [
+                    { speaker: 'male', en: "Hey Sophia, let's measure this wooden board before cutting it.", es: "Hola Sophia, midamos esta tabla de madera antes de cortarla." },
+                    { speaker: 'female', en: "Good idea, Alex. Measure twice and cut once so the shelf fits straight.", es: "Buena idea, Alex. Medí dos veces y cortá una para que el estante quede recto." },
+                    { speaker: 'male', en: "Do you prefer oak or pine for this project?", es: "¿Preferís roble o pino para este proyecto?" },
+                    { speaker: 'female', en: "Oak is very strong, and pine is lighter and easy to sand.", es: "El roble es muy resistente, y el pino es más liviano y fácil de lijar." },
+                    { speaker: 'male', en: "Let's sand the edges smoothly before applying the varnish.", es: "Lijemos bien los bordes antes de aplicar el barniz." },
+                    { speaker: 'female', en: "That will look clean and professional when we finish!", es: "¡Eso va a quedar limpio y profesional cuando terminemos!" }
+                ];
+                return full.slice(0, turns);
+            }
+
             return [
                 { speaker: 'male', en: `Hey Sophia, let's practice a real conversation about ${tema}. How would you start?`, es: `Hola Sophia, practiquemos una conversación sobre ${tema}. ¿Cómo empezarías?` },
                 { speaker: 'female', en: `Hi Alex! About ${tema}, the most important thing is to listen carefully and answer politely.`, es: `¡Hola Alex! Sobre ${tema}, lo más importante es escuchar con atención y responder con educación.` },
@@ -1427,6 +1470,7 @@ Sing along and practice every single word..."></textarea>
         function reproducirSiguienteTurnoDialogo() {
             if (!isDialoguePlaying || !dialogueQueue.length) {
                 isDialoguePlaying = false;
+                aplicarAparienciaMuneco(currentGender);
                 tutorStatusBadge.className = 'badge bg-success-subtle text-success border border-success-subtle';
                 tutorStatusBadge.textContent = 'Conversación finalizada · Cuaderno listo';
                 return;
@@ -1548,7 +1592,7 @@ Sing along and practice every single word..."></textarea>
                 const qEn = `Let's practice talking about ${topic}. Tell me one sentence about your experience.`;
                 const qEs = `Practiquemos hablando sobre ${topic}. Dime una oración sobre tu experiencia.`;
                 agregarAlCuaderno('tutor', qEn, qEs, currentGender);
-                hablarConAvatar(qEn, qEs);
+                hablarConAvatar(qEn, qEs, null, currentGender);
             });
         });
 
@@ -1635,7 +1679,7 @@ Sing along and practice every single word..."></textarea>
                     tutorStatusBadge.textContent = 'Tu turno · Pulsa 🎙️ Hablar';
                 };
             } else {
-                hablarConAvatar(primeraLinea, 'Escuchá cómo se pronuncia esta línea y luego presioná Hablar en Inglés para repetirla.', 0.78);
+                hablarConAvatar(primeraLinea, 'Escuchá cómo se pronuncia esta línea y luego presioná Hablar en Inglés para repetirla.', 0.78, currentGender);
             }
         });
 
