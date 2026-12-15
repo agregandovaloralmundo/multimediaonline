@@ -101,6 +101,11 @@
             background: #f0f7ff;
             box-shadow: 0 2px 6px rgba(13, 110, 253, 0.18);
         }
+        .media-row-card.media-row-selected {
+            border-color: #0d6efd;
+            background: #eff6ff;
+            box-shadow: 0 0 0 1px #0d6efd;
+        }
         .media-row-card:active { cursor: grabbing; }
         .media-row-thumb {
             width: 64px;
@@ -359,8 +364,8 @@
         .tl-clip-audio { background: #0891b2; color: #fff; border: 1px solid #67e8f9; }
         .tl-main-selected { outline: 2px solid #facc15; z-index: 9; }
 
-        /* MENÚ CONTEXTUAL CLIC DERECHO EN LÍNEA DE TIEMPO */
-        #tlContextMenu {
+        /* MENÚ CONTEXTUAL CLIC DERECHO EN LÍNEA DE TIEMPO Y MEDIOS */
+        #tlContextMenu, #mediaContextMenu {
             position: fixed;
             z-index: 9999;
             background: #ffffff;
@@ -370,6 +375,9 @@
             padding: 4px;
             min-width: 195px;
             display: none;
+        }
+        #mediaContextMenu {
+            min-width: 165px;
         }
         .ctx-menu-item {
             display: block;
@@ -692,6 +700,11 @@
         <button type="button" class="ctx-menu-item danger" id="ctxDeleteClip" title="Quitar este clip de la línea de tiempo">🗑️ Eliminar clip</button>
     </div>
 
+    <!-- Menú Contextual al hacer Clic Derecho en Medios Importados -->
+    <div id="mediaContextMenu">
+        <button type="button" class="ctx-menu-item danger" id="ctxDeleteMedia" title="Quitar este archivo de la lista de medios importados">🗑️ Eliminar medio</button>
+    </div>
+
     <!-- Modal para editar Texto, Color, Fuente y Tamaño -->
     <div class="modal fade" id="textEditorModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -829,6 +842,9 @@
         const ctxMoveTrackDown = document.getElementById('ctxMoveTrackDown');
         const ctxDeleteClip = document.getElementById('ctxDeleteClip');
 
+        const mediaContextMenu = document.getElementById('mediaContextMenu');
+        const ctxDeleteMedia = document.getElementById('ctxDeleteMedia');
+
         const renderCanvas = document.getElementById('renderCanvas');
         const ctx = renderCanvas.getContext('2d');
         const camVideo = document.getElementById('camVideo');
@@ -845,6 +861,9 @@
 
         let mediaLibrary = [];
         let nextMediaId = 1;
+        let selectedMediaId = null;
+        let hoveredMediaId = null;
+        let contextMediaId = null;
 
         let textLibrary = [
             { id: 't1', text: 'Título Principal', color: '#ffffff' },
@@ -1001,13 +1020,26 @@
         btnRedo.addEventListener('click', ejecutarRehacer);
 
         window.addEventListener('keydown', (e) => {
-            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
                 e.preventDefault();
                 ejecutarDeshacer();
             } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
                 e.preventDefault();
                 ejecutarRehacer();
+            } else if (e.key === 'Delete' || e.key === 'Supr') {
+                if (isRendering) return;
+                const tabMediaActivo = !document.getElementById('binTabMedia').classList.contains('d-none');
+                const mediaObjetivoId = hoveredMediaId || selectedMediaId;
+                if (tabMediaActivo && mediaObjetivoId && mediaLibrary.some(m => m.id === mediaObjetivoId)) {
+                    e.preventDefault();
+                    eliminarMedioImportado(mediaObjetivoId);
+                    return;
+                }
+                if (selectedClipId && timelineClips.some(c => c.id === selectedClipId)) {
+                    e.preventDefault();
+                    btnDeleteSelected.click();
+                }
             }
         });
 
@@ -1053,12 +1085,6 @@
         function dibujarFondoBase() {
             ctx.fillStyle = '#111827';
             ctx.fillRect(0, 0, renderCanvas.width, renderCanvas.height);
-            ctx.fillStyle = '#9ca3af';
-            ctx.font = 'bold 20px Calibri, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('🎬 Arrastra videos, GIFs, imágenes o sonidos a las Pistas', renderCanvas.width / 2, renderCanvas.height / 2 - 10);
-            ctx.font = '14px Calibri, sans-serif';
-            ctx.fillText('Usa la regla superior de minutos para ubicarte en el segundo exacto', renderCanvas.width / 2, renderCanvas.height / 2 + 18);
         }
 
         /* ============================================================
@@ -1132,7 +1158,14 @@
             }
         });
 
-        window.addEventListener('click', () => { tlContextMenu.style.display = 'none'; });
+        window.addEventListener('click', (e) => {
+            tlContextMenu.style.display = 'none';
+            mediaContextMenu.style.display = 'none';
+            if (!e.target.closest('.media-row-card') && selectedMediaId !== null) {
+                selectedMediaId = null;
+                renderizarMediaBin();
+            }
+        });
 
         ctxSeparateAudio.addEventListener('click', () => {
             tlContextMenu.style.display = 'none';
@@ -1157,6 +1190,14 @@
         ctxDeleteClip.addEventListener('click', () => {
             tlContextMenu.style.display = 'none';
             btnDeleteSelected.click();
+        });
+
+        ctxDeleteMedia.addEventListener('click', () => {
+            mediaContextMenu.style.display = 'none';
+            if (contextMediaId !== null) {
+                eliminarMedioImportado(contextMediaId);
+                contextMediaId = null;
+            }
         });
 
         /* ============================================================
@@ -1250,6 +1291,21 @@
             Toast.fire({ icon: 'success', title: `${files.length} archivo(s) listos en tu Explorador` });
         });
 
+        function eliminarMedioImportado(mediaId) {
+            const idx = mediaLibrary.findIndex(m => m.id === mediaId);
+            if (idx < 0) return;
+            const [eliminado] = mediaLibrary.splice(idx, 1);
+            const enUsoEnPista = timelineClips.some(c => c.url === eliminado.url || (eliminado.imgEl && c.imgEl === eliminado.imgEl));
+            if (eliminado.url && !enUsoEnPista) {
+                try { URL.revokeObjectURL(eliminado.url); } catch {}
+            }
+            if (selectedMediaId === mediaId) selectedMediaId = null;
+            if (hoveredMediaId === mediaId) hoveredMediaId = null;
+            renderizarMediaBin();
+            actualizarBotones();
+            Toast.fire({ icon: 'info', title: `🗑️ Medio "${eliminado.name}" eliminado` });
+        }
+
         function renderizarMediaBin() {
             if (!mediaLibrary.length) {
                 mediaBinList.innerHTML = `<div class="text-muted small text-center p-3">
@@ -1261,9 +1317,10 @@
             mediaBinList.innerHTML = '';
             mediaLibrary.forEach(item => {
                 const card = document.createElement('div');
-                card.className = 'media-row-card';
+                card.className = `media-row-card${selectedMediaId === item.id ? ' media-row-selected' : ''}`;
                 card.draggable = true;
-                card.title = `${item.name} — Arrastra a cualquier Pista o haz doble clic para insertar en el cabezal`;
+                card.tabIndex = 0;
+                card.title = `${item.name} — Arrastra a cualquier Pista, haz doble clic para insertar, o clic derecho / Supr para eliminar`;
 
                 if (item.kind === 'image' || item.kind === 'gif') {
                     const tag = item.kind === 'gif' ? '🎞️ GIF Animado' : '🖼️ Imagen';
@@ -1286,6 +1343,28 @@
                                       </div>`;
                 }
 
+                card.addEventListener('mouseenter', () => {
+                    hoveredMediaId = item.id;
+                });
+                card.addEventListener('mouseleave', () => {
+                    if (hoveredMediaId === item.id) hoveredMediaId = null;
+                });
+                card.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedMediaId = item.id;
+                    renderizarMediaBin();
+                });
+                card.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    tlContextMenu.style.display = 'none';
+                    selectedMediaId = item.id;
+                    contextMediaId = item.id;
+                    renderizarMediaBin();
+                    mediaContextMenu.style.left = `${Math.min(window.innerWidth - 180, e.clientX)}px`;
+                    mediaContextMenu.style.top = `${Math.min(window.innerHeight - 48, e.clientY)}px`;
+                    mediaContextMenu.style.display = 'block';
+                });
                 card.addEventListener('dragstart', (e) => {
                     draggedLibraryPayload = { dragKind: 'media', mediaId: item.id };
                     e.dataTransfer.setData('text/plain', JSON.stringify(draggedLibraryPayload));
@@ -1921,6 +2000,7 @@
                 e.stopPropagation();
                 e.preventDefault();
                 tlContextMenu.style.display = 'none';
+                mediaContextMenu.style.display = 'none';
                 if (isRendering) return;
                 if (isPlayingPreview) detenerTodoProceso(false);
 
@@ -1958,6 +2038,7 @@
             el.addEventListener('contextmenu', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                mediaContextMenu.style.display = 'none';
                 if (isRendering) return;
                 if (isPlayingPreview) detenerTodoProceso(false);
 
@@ -3036,6 +3117,8 @@
             detenerTodoProceso(true);
             timelineClips = [];
             selectedClipId = null;
+            selectedMediaId = null;
+            hoveredMediaId = null;
             trackCount = 3;
             currentTimelineSec = 0;
 
