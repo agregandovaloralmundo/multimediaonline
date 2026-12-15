@@ -305,7 +305,7 @@
             line-height: 1.35;
         }
         .song-playlist-scroll {
-            max-height: 230px;
+            max-height: 240px;
             overflow-y: auto;
             border: 1px solid #cbd5e1;
             border-radius: 10px;
@@ -382,7 +382,7 @@
                             💬 Conversación
                         </button>
 
-                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Sube una canción para procesar sincronía bilingüe (inglés y español) en ventana adaptable">
+                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Sube una canción para buscar su letra original en internet y sincronizar inglés y español">
                             🎶 Practicar Canción
                         </button>
                     </div>
@@ -524,22 +524,22 @@
         </div>
     </div>
 
-    <!-- Modal para Subir Música y Procesar Sincronía -->
+    <!-- Modal para Subir Música y Buscar Letra Original en Internet -->
     <div class="modal fade" id="songPracticeModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-warning border-2">
                 <div class="modal-header bg-warning text-dark py-2">
-                    <h6 class="modal-title fw-bold">🎶 Practicar Música Bilingüe (Inglés y Español)</h6>
+                    <h6 class="modal-title fw-bold">🎶 Practicar Música Bilingüe (Letra Original en Inglés y Español)</h6>
                     <button type="button" class="btn-close" id="btnCloseSongModalX" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body text-start small">
-                    <p class="mb-2 text-muted">Selecciona la canción en tu dispositivo. Al pulsar <b>Procesar Sincronía y Reproducir</b>, el sistema recorrerá la pista de <b>0% a 100%</b> y abrirá la ventana bilingüe adaptable:</p>
+                    <p class="mb-2 text-muted">Selecciona la canción. El sistema buscará automáticamente la <b>letra original en internet</b> (y sus tiempos reales si existen) y abrirá la ventana bilingüe:</p>
                     <div class="mb-2">
                         <label class="form-label fw-bold mb-1">Archivo de música (.mp3, .wav, .m4a):</label>
                         <input type="file" id="songAudioFileInput" class="form-control form-control-sm" accept="audio/*">
                     </div>
                     <div class="mb-2">
-                        <label class="form-label fw-bold mb-1">Título o artista (opcional, ayuda a identificar mejor la letra):</label>
+                        <label class="form-label fw-bold mb-1">Nombre de la canción y artista (se rellena del archivo si no lo cambias):</label>
                         <input type="text" id="songTitleHintInput" class="form-control form-control-sm" placeholder="Ej: Oh Pretty Woman - Roy Orbison">
                     </div>
 
@@ -547,7 +547,7 @@
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span id="songProgressLabel" class="fw-bold text-primary" style="font-size:12px;">
                                 <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                                Analizando pista y sincronizando letra bilingüe...
+                                Buscando letra original en internet...
                             </span>
                             <span id="songProgressPercent" class="badge bg-primary">0%</span>
                         </div>
@@ -645,10 +645,20 @@
 
         let dialogueQueue = [];
         let isDialoguePlaying = false;
-        let songAudioEl = null;
         let songAudioUrl = null;
         let songAudioName = "";
         let songSyncTimer = null;
+
+        songAudioFileInput.addEventListener('change', () => {
+            const f = songAudioFileInput.files && songAudioFileInput.files[0];
+            if (f && !songTitleHintInput.value.trim()) {
+                songTitleHintInput.value = f.name
+                    .replace(/\.[^/.]+$/, '')
+                    .replace(/[_-]+/g, ' ')
+                    .replace(/^\d+\s*/, '')
+                    .trim();
+            }
+        });
 
         function sincronizarNumeroLeccionUI(num) {
             const val = Math.max(1, Math.min(999, parseInt(num, 10) || 1));
@@ -838,7 +848,7 @@
                 if (saved && saved.blob) {
                     if (songAudioUrl) URL.revokeObjectURL(songAudioUrl);
                     songAudioUrl = URL.createObjectURL(saved.blob);
-                    songAudioName = saved.name || 'Cancion_guardada.mp3';
+                    songAudioName = saved.name || '';
                 }
             } catch {}
         }
@@ -1216,9 +1226,6 @@
             if (songSyncTimer) {
                 clearInterval(songSyncTimer);
                 songSyncTimer = null;
-            }
-            if (songAudioEl) {
-                try { songAudioEl.pause(); } catch {}
             }
         }
 
@@ -1865,24 +1872,78 @@
         });
 
         /* ============================================================
-7. MÚSICA BILINGÜE (PROGRESO 0% -> 100% + VENTANA SWEETALERT2 ADAPTABLE)
+7. MÚSICA BILINGÜE REAL (BÚSQUEDA EN LRCLIB + TRADUCCIÓN + VENTANA ADAPTATIVA)
            ============================================================ */
-        function generarParesBilinguesRespaldo(tituloLimpio) {
-            const t = tituloLimpio.toLowerCase();
-            if (/pretty woman/.test(t)) {
-                return [
-                    { en: "Pretty woman, walking down the street", es: "Mujer bonita, caminando por la calle" },
-                    { en: "Pretty woman, the kind I like to meet", es: "Mujer bonita, del tipo que me gusta conocer" },
-                    { en: "Pretty woman, I don't believe you, you're not the truth", es: "Mujer bonita, no te creo, no parecés real" },
-                    { en: "No one could look as good as you", es: "Nadie podría verse tan bien como vos" }
-                ];
+        function parsearLrcSincronizado(lrcTexto) {
+            const lineas = String(lrcTexto || '').split(/\r?\n/);
+            const items = [];
+            const regex = /^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)$/;
+
+            lineas.forEach(raw => {
+                const m = raw.trim().match(regex);
+                if (!m) return;
+                const min = parseInt(m[1], 10) || 0;
+                const sec = parseInt(m[2], 10) || 0;
+                const fracStr = (m[3] || '0').padEnd(3, '0').slice(0, 3);
+                const ms = parseInt(fracStr, 10) || 0;
+                const timeSec = min * 60 + sec + ms / 1000;
+                const text = m[4].trim();
+                if (text) items.push({ time: timeSec, en: text, es: '' });
+            });
+            return items;
+        }
+
+        async function buscarLetraOriginalEnInternet(consultaCancion) {
+            const q = encodeURIComponent(consultaCancion);
+            const resp = await fetch(`https://lrclib.net/api/search?q=${q}`, {
+                headers: { 'Accept': 'application/json' }
+            });
+            if (!resp.ok) return null;
+            const lista = await resp.json();
+            if (!Array.isArray(lista) || !lista.length) return null;
+
+            const conSync = lista.find(item => item.syncedLyrics && item.syncedLyrics.trim().length > 20);
+            const elegida = conSync || lista.find(item => item.plainLyrics && item.plainLyrics.trim().length > 20);
+            if (!elegida) return null;
+
+            const tituloReal = elegida.artistName && elegida.trackName
+                ? `${elegida.trackName} - ${elegida.artistName}`
+                : (elegida.trackName || consultaCancion);
+
+            if (elegida.syncedLyrics) {
+                const parsed = parsearLrcSincronizado(elegida.syncedLyrics);
+                if (parsed.length) {
+                    return { title: tituloReal, timed: true, lines: parsed };
+                }
             }
-            return [
-                { en: `Now playing: ${tituloLimpio}`, es: `Reproduciendo ahora: ${tituloLimpio}` },
-                { en: "Listen carefully to the rhythm and pronunciation of each phrase", es: "Escuchá con atención el ritmo y la pronunciación de cada frase" },
-                { en: "Follow the English words above and their Spanish meaning below", es: "Seguí las palabras en inglés arriba y su significado en español abajo" },
-                { en: "Repeat the phrases out loud to train your ear and fluency", es: "Repetí las frases en voz alta para entrenar tu oído y fluidez" }
-            ];
+
+            const plain = String(elegida.plainLyrics || '')
+                .split(/\r?\n/)
+                .map(l => l.trim())
+                .filter(Boolean)
+                .map(en => ({ time: null, en, es: '' }));
+
+            return plain.length ? { title: tituloReal, timed: false, lines: plain } : null;
+        }
+
+        async function traducirLineasAlEspanol(lineasEn) {
+            try {
+                const resp = await fetch(`${WORKER_BASE_URL}/tutor`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        mode: 'translate_lines',
+                        lines: lineasEn
+                    })
+                });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (Array.isArray(data.translations) && data.translations.length === lineasEn.length) {
+                        return data.translations;
+                    }
+                }
+            } catch {}
+            return lineasEn.map(() => '');
         }
 
         function setProgresoCancionUI(pct, texto) {
@@ -1897,7 +1958,7 @@
             }
         }
 
-        function abrirVentanaReproductorBilingue(tituloCancion, paresBilingues) {
+        function abrirVentanaReproductorBilingue(tituloCancion, paresBilingues, tieneTiemposExactos) {
             if (!songAudioUrl) {
                 Swal.fire('Archivo requerido', 'Selecciona un archivo de audio primero.', 'warning');
                 return;
@@ -1906,7 +1967,7 @@
             const listaHtml = paresBilingues.map((item, idx) => `
                 <div class="song-bi-row ${idx === 0 ? 'active-bi-row' : ''}" data-bi-idx="${idx}">
                     <div class="song-bi-en">🇺🇸 ${escaparHtmlDoc(item.en)}</div>
-                    <div class="song-bi-es">🇪🇸 ${escaparHtmlDoc(item.es)}</div>
+                    ${item.es ? `<div class="song-bi-es">🇪🇸 ${escaparHtmlDoc(item.es)}</div>` : ''}
                 </div>
             `).join('');
 
@@ -1918,13 +1979,13 @@
                     <div class="text-start">
                         <div class="song-stage-box mb-2">
                             <div id="swalStageEn" class="song-stage-en">🇺🇸 ${escaparHtmlDoc(paresBilingues[0].en)}</div>
-                            <div id="swalStageEs" class="song-stage-es">🇪🇸 ${escaparHtmlDoc(paresBilingues[0].es)}</div>
+                            <div id="swalStageEs" class="song-stage-es">${paresBilingues[0].es ? '🇪🇸 ' + escaparHtmlDoc(paresBilingues[0].es) : 'Pulsa ▶️ en el reproductor para iniciar'}</div>
                         </div>
 
-                        <audio id="swalSongAudioPlayer" controls autoplay class="w-100 mb-2" style="height:38px;" src="${songAudioUrl}"></audio>
+                        <audio id="swalSongAudioPlayer" controls class="w-100 mb-2" style="height:40px;" src="${songAudioUrl}"></audio>
 
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="small fw-bold text-secondary">Letra sincronizada (Inglés + Español):</span>
+                            <span class="small fw-bold text-secondary">${tieneTiemposExactos ? '⏱️ Letra original sincronizada con tiempos reales' : '📜 Letra original encontrada en internet'}</span>
                             <span id="swalSongLineCounter" class="badge bg-primary-subtle text-primary border">Línea 1 de ${paresBilingues.length}</span>
                         </div>
 
@@ -1948,7 +2009,7 @@
                         const safeIdx = Math.max(0, Math.min(paresBilingues.length - 1, idx));
                         const par = paresBilingues[safeIdx];
                         stageEn.textContent = `🇺🇸 ${par.en}`;
-                        stageEs.textContent = `🇪🇸 ${par.es}`;
+                        stageEs.textContent = par.es ? `🇪🇸 ${par.es}` : '';
                         counter.textContent = `Línea ${safeIdx + 1} de ${paresBilingues.length}`;
                         rows.forEach((r, i) => {
                             r.classList.toggle('active-bi-row', i === safeIdx);
@@ -1959,20 +2020,39 @@
                     rows.forEach((row, idx) => {
                         row.addEventListener('click', () => {
                             activarFila(idx);
-                            if (player && player.duration && isFinite(player.duration)) {
-                                player.currentTime = (idx / paresBilingues.length) * player.duration;
+                            if (player) {
+                                const par = paresBilingues[idx];
+                                if (typeof par.time === 'number') {
+                                    player.currentTime = par.time;
+                                } else if (player.duration && isFinite(player.duration)) {
+                                    player.currentTime = (idx / paresBilingues.length) * player.duration;
+                                }
                                 player.play().catch(() => {});
                             }
                         });
                     });
 
                     if (player) {
+                        player.play().catch(() => {});
                         songSyncTimer = setInterval(() => {
                             if (player.paused || !player.duration || !isFinite(player.duration)) return;
-                            const ratio = Math.max(0, Math.min(0.999, player.currentTime / player.duration));
-                            const idx = Math.floor(ratio * paresBilingues.length);
+                            const t = player.currentTime;
+                            let idx = 0;
+
+                            if (tieneTiemposExactos) {
+                                for (let i = 0; i < paresBilingues.length; i++) {
+                                    if (typeof paresBilingues[i].time === 'number' && t >= paresBilingues[i].time) {
+                                        idx = i;
+                                    } else {
+                                        break;
+                                    }
+                                }
+                            } else {
+                                const ratio = Math.max(0, Math.min(0.999, t / player.duration));
+                                idx = Math.floor(ratio * paresBilingues.length);
+                            }
                             activarFila(idx);
-                        }, 180);
+                        }, 160);
                     }
                 },
                 willClose: () => {
@@ -1988,9 +2068,9 @@
             }).then((result) => {
                 if (result.isConfirmed) {
                     const resumenEn = paresBilingues.map(p => p.en).join(' / ');
-                    const resumenEs = paresBilingues.map(p => p.es).join(' / ');
+                    const resumenEs = paresBilingues.map(p => p.es).filter(Boolean).join(' / ');
                     agregarAlCuaderno('tutor', `🎶 ${tituloCancion}: ${resumenEn}`, resumenEs, currentGender);
-                    Toast.fire({ icon: 'success', title: 'Canción bilingüe guardada en el cuaderno' });
+                    Toast.fire({ icon: 'success', title: 'Letra original guardada en el cuaderno' });
                 }
             });
         }
@@ -2015,7 +2095,7 @@
             btnCancelSongModal.disabled = true;
             btnCloseSongModalX.disabled = true;
             songProgressWrapper.classList.remove('d-none');
-            setProgresoCancionUI(5, 'Cargando archivo de audio...');
+            setProgresoCancionUI(10, 'Cargando audio en memoria...');
 
             if (file) {
                 if (songAudioUrl) URL.revokeObjectURL(songAudioUrl);
@@ -2024,59 +2104,46 @@
                 await guardarAudioEnDB(file, file.name);
             }
 
-            const tituloBase = (songTitleHintInput.value.trim() || songAudioName.replace(/\.[^/.]+$/, '') || 'Canción en inglés').trim();
+            const consultaCancion = (
+                songTitleHintInput.value.trim() ||
+                songAudioName.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').replace(/^\d+\s*/, '')
+            ).trim();
 
-            let pct = 10;
-            const progInterval = setInterval(() => {
-                if (pct < 88) {
-                    pct += 6;
-                    const msg = pct < 45
-                        ? 'Recorriendo pista y detectando estructura...'
-                        : pct < 75
-                            ? 'Extrayendo letra en inglés...'
-                            : 'Generando traducción sincronizada al español...';
-                    setProgresoCancionUI(pct, msg);
-                }
-            }, 140);
-
-            let paresBilingues = null;
+            setProgresoCancionUI(38, `Buscando letra original de "${consultaCancion}" en internet...`);
+            let encontrada = null;
             try {
-                const resp = await fetch(`${WORKER_BASE_URL}/tutor`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        mode: 'song',
-                        title: tituloBase,
-                        filename: songAudioName,
-                        level: levelSelect.value
-                    })
-                });
-                if (resp.ok) {
-                    const data = await resp.json();
-                    if (Array.isArray(data.lines) && data.lines.length) {
-                        paresBilingues = data.lines.map(l => ({
-                            en: l.en || '',
-                            es: l.es || ''
-                        })).filter(l => l.en);
-                    }
-                }
+                encontrada = await buscarLetraOriginalEnInternet(consultaCancion);
             } catch {}
 
-            await new Promise(resolve => setTimeout(resolve, 950));
-            clearInterval(progInterval);
-            setProgresoCancionUI(100, '¡Sincronía bilingüe completada!');
-            await new Promise(resolve => setTimeout(resolve, 350));
+            if (!encontrada || !encontrada.lines.length) {
+                btnAnalyzeSong.disabled = false;
+                btnCancelSongModal.disabled = false;
+                btnCloseSongModalX.disabled = false;
+                songProgressWrapper.classList.add('d-none');
+
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'No se encontró la letra original',
+                    html: `No apareció una letra verificada en internet para <b>"${escaparHtmlDoc(consultaCancion)}"</b>.<br><br>Prueba escribir arriba el <b>título y artista exactos</b> (por ejemplo: <i>Roy Orbison - Oh Pretty Woman</i>) y vuelve a pulsar Procesar.`
+                });
+                return;
+            }
+
+            setProgresoCancionUI(74, 'Traduciendo versos originales al español...');
+            const traducciones = await traducirLineasAlEspanol(encontrada.lines.map(l => l.en));
+            encontrada.lines.forEach((item, idx) => {
+                item.es = traducciones[idx] || '';
+            });
+
+            setProgresoCancionUI(100, '¡Letra original sincronizada!');
+            await new Promise(resolve => setTimeout(resolve, 300));
 
             btnAnalyzeSong.disabled = false;
             btnCancelSongModal.disabled = false;
             btnCloseSongModalX.disabled = false;
             songPracticeModal.hide();
 
-            const finalPares = paresBilingues && paresBilingues.length
-                ? paresBilingues
-                : generarParesBilinguesRespaldo(tituloBase);
-
-            abrirVentanaReproductorBilingue(tituloBase, finalPares);
+            abrirVentanaReproductorBilingue(encontrada.title, encontrada.lines, encontrada.timed);
         });
 
         restaurarEstadoTutor();
