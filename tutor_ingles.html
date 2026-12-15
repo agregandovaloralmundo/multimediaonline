@@ -416,11 +416,20 @@
 
                         <!-- CAJA 4: CUADERNO DE LA LECCIÓN + ENTRADA DE TEXTO MANUAL -->
                         <div class="live-board-card notebook-card">
-                            <div class="board-label text-primary">
-                                <span>📓 Cuaderno de la Clase · <span id="lessonBadgeText">Lección 1</span></span>
+                            <div class="board-label text-primary flex-wrap gap-1">
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <span>📓 Cuaderno de la Clase</span>
+                                    <div class="input-group input-group-sm" style="width: auto;" title="Cambia o elegí el número de lección actual (ej. Lección 2)">
+                                        <span class="input-group-text py-0 px-2 fw-bold" style="font-size:10px;">Lección #</span>
+                                        <input type="number" id="lessonNumberInput" class="form-control py-0 px-1 fw-bold text-primary" style="width: 52px; font-size:10.5px;" min="1" max="999" value="1">
+                                    </div>
+                                    <button type="button" id="btnResetLessonNumber" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:10px;" title="Reiniciar la numeración de lección de vuelta a Lección 1">🔄 Reiniciar #</button>
+                                    <span id="authorBadgeText" class="text-dark">Lic. Antonio Ramírez Bogantes</span>
+                                </div>
                                 <div class="d-flex gap-1">
-                                    <button type="button" id="btnExportLesson" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:10px;" title="Descargar esta lección en un archivo de texto">💾 Exportar</button>
-                                    <button type="button" id="btnClearNotebook" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:10px;" title="Exportar si deseas y limpiar el cuaderno para una nueva lección">🧹 Limpiar cuaderno</button>
+                                    <button type="button" id="btnEditAuthorName" class="btn btn-outline-dark btn-sm py-0 px-2" style="font-size:10px;" title="Indicar o cambiar el nombre que aparecerá en el documento Word">👤 Nombre</button>
+                                    <button type="button" id="btnExportLesson" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:10px;" title="Exportar esta lección a documento Word (.doc) con encabezado, colores y número de página">📄 Exportar Word</button>
+                                    <button type="button" id="btnClearNotebook" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:10px;" title="Exportar a Word si deseas y limpiar el cuaderno para una nueva lección">🧹 Limpiar cuaderno</button>
                                 </div>
                             </div>
 
@@ -535,7 +544,10 @@ Sing along and practice every single word..."></textarea>
         const btnHearCorrection = document.getElementById('btnHearCorrection');
 
         const chatFeed = document.getElementById('chatFeed');
-        const lessonBadgeText = document.getElementById('lessonBadgeText');
+        const lessonNumberInput = document.getElementById('lessonNumberInput');
+        const btnResetLessonNumber = document.getElementById('btnResetLessonNumber');
+        const authorBadgeText = document.getElementById('authorBadgeText');
+        const btnEditAuthorName = document.getElementById('btnEditAuthorName');
         const btnExportLesson = document.getElementById('btnExportLesson');
         const btnClearNotebook = document.getElementById('btnClearNotebook');
         const userTextInput = document.getElementById('userTextInput');
@@ -562,6 +574,7 @@ Sing along and practice every single word..."></textarea>
         let targetWidth = 1;
         let blinkAmount = 0;
 
+        let studentAuthorName = "Lic. Antonio Ramírez Bogantes";
         let lessonNumber = 1;
         let notebookEntries = [];
         let lastEnglishReply = "Hello! Welcome to your English class. Tell me, what is your name and what do you do?";
@@ -576,11 +589,83 @@ Sing along and practice every single word..."></textarea>
         let songAudioUrl = null;
         let songSyncTimer = null;
 
+        function sincronizarNumeroLeccionUI(num) {
+            const val = Math.max(1, Math.min(999, parseInt(num, 10) || 1));
+            lessonNumber = val;
+            lessonNumberInput.value = String(lessonNumber);
+        }
+
+        lessonNumberInput.addEventListener('change', () => {
+            sincronizarNumeroLeccionUI(lessonNumberInput.value);
+            guardarEstadoTutor();
+        });
+
+        lessonNumberInput.addEventListener('input', () => {
+            if (!lessonNumberInput.value) return;
+            sincronizarNumeroLeccionUI(lessonNumberInput.value);
+            guardarEstadoTutor();
+        });
+
+        btnResetLessonNumber.addEventListener('click', async () => {
+            if (lessonNumber === 1) {
+                Toast.fire({ icon: 'info', title: 'Ya está en Lección 1' });
+                return;
+            }
+            const res = await Swal.fire({
+                title: '¿Reiniciar numeración de lección?',
+                text: `Volverá la numeración de Lección ${lessonNumber} a Lección 1.`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: '🔄 Reiniciar a 1',
+                cancelButtonText: 'Cancelar'
+            });
+            if (res.isConfirmed) {
+                sincronizarNumeroLeccionUI(1);
+                guardarEstadoTutor();
+                Toast.fire({ icon: 'success', title: 'Numeración reiniciada a Lección 1' });
+            }
+        });
+
+        function obtenerSelloTiempoZonaHoraria() {
+            const ahora = new Date();
+            const partes = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'America/Costa_Rica',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            }).formatToParts(ahora);
+
+            const map = {};
+            partes.forEach(p => {
+                if (p.type !== 'literal') map[p.type] = p.value;
+            });
+
+            const dd = map.day || '01';
+            const mm = map.month || '01';
+            const yyyy = map.year || '2026';
+            const hh = map.hour || '00';
+            const min = map.minute || '00';
+            const ss = map.second || '00';
+
+            return {
+                fileStamp: `${dd}-${mm}-${yyyy}_${hh}-${min}-${ss}`,
+                readableDate: `${dd}/${mm}/${yyyy} ${hh}:${min}:${ss}`
+            };
+        }
+
         function aplicarAparienciaMuneco(genero) {
             activeAvatarGender = genero === 'female' ? 'female' : 'male';
             avatarNameTag.textContent = activeAvatarGender === 'female'
                 ? '👩 Prof. Sophia · EN-US'
                 : '👨 Prof. Alex · EN-US';
+        }
+
+        function actualizarEtiquetaAutor() {
+            authorBadgeText.textContent = studentAuthorName || 'Estudiante';
         }
 
         /* ============================================================
@@ -633,6 +718,7 @@ Sing along and practice every single word..."></textarea>
                     gender: currentGender,
                     level: levelSelect.value,
                     rate: rateSelect.value,
+                    studentAuthorName,
                     lessonNumber,
                     lastEnglishReply,
                     lastSpanishReply,
@@ -655,11 +741,14 @@ Sing along and practice every single word..."></textarea>
                         optMale.checked = currentGender === 'male';
                         aplicarAparienciaMuneco(currentGender);
                     }
+                    if (data.studentAuthorName) {
+                        studentAuthorName = data.studentAuthorName;
+                    }
+                    actualizarEtiquetaAutor();
                     if (data.level) levelSelect.value = data.level;
                     if (data.rate) rateSelect.value = data.rate;
                     if (data.lessonNumber) {
-                        lessonNumber = data.lessonNumber;
-                        lessonBadgeText.textContent = `Lección ${lessonNumber}`;
+                        sincronizarNumeroLeccionUI(data.lessonNumber);
                     }
                     if (data.lastEnglishReply) {
                         lastEnglishReply = data.lastEnglishReply;
@@ -718,7 +807,6 @@ Sing along and practice every single word..."></textarea>
                 ctx.fill();
             }
 
-            // Cabello largo trasero y lateral de Prof. Sophia
             if (isFemale) {
                 ctx.fillStyle = '#4a2518';
                 ctx.beginPath();
@@ -732,7 +820,6 @@ Sing along and practice every single word..."></textarea>
                 ctx.fill();
             }
 
-            // Cuello y vestimenta
             ctx.fillStyle = isFemale ? '#e5ad89' : '#d99b72';
             ctx.fillRect(cx - 24, cy + 58, 48, 42);
 
@@ -749,13 +836,11 @@ Sing along and practice every single word..."></textarea>
             ctx.closePath();
             ctx.fill();
 
-            // Rostro
             ctx.fillStyle = isFemale ? '#f1be9c' : '#e6ab82';
             ctx.beginPath();
             ctx.ellipse(cx, cy - 6, 66, 82, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Orejas y aretes sutiles en Sophia
             ctx.beginPath();
             ctx.ellipse(cx - 67, cy - 4, 9, 16, 0, 0, Math.PI * 2);
             ctx.ellipse(cx + 67, cy - 4, 9, 16, 0, 0, Math.PI * 2);
@@ -769,7 +854,6 @@ Sing along and practice every single word..."></textarea>
                 ctx.fill();
             }
 
-            // Cabello frontal / flequillo
             ctx.fillStyle = isFemale ? '#4a2518' : '#1e293b';
             ctx.beginPath();
             if (!isFemale) {
@@ -783,7 +867,6 @@ Sing along and practice every single word..."></textarea>
             }
             ctx.fill();
 
-            // Cejas
             const browLift = isSpeaking ? mouthOpenness * 3.5 : 0;
             ctx.strokeStyle = isFemale ? '#3b1d14' : '#1e293b';
             ctx.lineWidth = isFemale ? 3.2 : 4.5;
@@ -795,7 +878,6 @@ Sing along and practice every single word..."></textarea>
             ctx.quadraticCurveTo(cx + 27, cy - 35 - browLift, cx + 42, cy - 30 - browLift);
             ctx.stroke();
 
-            // Ojos
             [-27, 27].forEach(offsetX => {
                 const ex = cx + offsetX;
                 const ey = cy - 14;
@@ -824,7 +906,6 @@ Sing along and practice every single word..."></textarea>
                 }
             });
 
-            // Nariz
             ctx.strokeStyle = 'rgba(120, 68, 42, 0.45)';
             ctx.lineWidth = 2.2;
             ctx.beginPath();
@@ -833,7 +914,6 @@ Sing along and practice every single word..."></textarea>
             ctx.lineTo(cx + 4, cy + 14);
             ctx.stroke();
 
-            // Boca sincronizada
             const my = cy + 34;
             const mw = 21 * mouthWidthFactor;
             const mh = Math.max(2.5, mouthOpenness * 17);
@@ -1038,6 +1118,23 @@ Sing along and practice every single word..."></textarea>
         levelSelect.addEventListener('change', guardarEstadoTutor);
         rateSelect.addEventListener('change', guardarEstadoTutor);
 
+        btnEditAuthorName.addEventListener('click', async () => {
+            const res = await Swal.fire({
+                title: 'Nombre para la exportación en Word',
+                input: 'text',
+                inputValue: studentAuthorName,
+                inputPlaceholder: 'Ej: Lic. Antonio Ramírez Bogantes',
+                showCancelButton: true,
+                confirmButtonText: 'Guardar nombre',
+                cancelButtonText: 'Cancelar'
+            });
+            if (res.isConfirmed && res.value && res.value.trim()) {
+                studentAuthorName = res.value.trim();
+                actualizarEtiquetaAutor();
+                guardarEstadoTutor();
+            }
+        });
+
         btnStartClass.addEventListener('click', () => {
             actualizarGeneroAvatar(true);
         });
@@ -1187,7 +1284,7 @@ Sing along and practice every single word..."></textarea>
             const div = document.createElement('div');
             div.className = `msg-row ${item.rol === 'user' ? 'msg-user' : 'msg-tutor'}`;
             if (item.rol === 'user') {
-                div.innerHTML = `<b>🧑 Tú:</b> ${item.textoEn}`;
+                div.innerHTML = `<b>🧑 ${studentAuthorName}:</b> ${item.textoEn}`;
             } else {
                 const speaker = item.speaker || currentGender;
                 const prof = speaker === 'female' ? '👩 Prof. Sophia' : '👨 Prof. Alex';
@@ -1417,7 +1514,7 @@ Sing along and practice every single word..."></textarea>
         });
 
         /* ============================================================
-6. CONVERSACIÓN ENTRE ALEX Y SOPHIA + EXPORTAR LECCIÓN + LIMPIAR
+6. CONVERSACIÓN ENTRE ALEX Y SOPHIA + EXPORTAR WORD + LIMPIAR
            ============================================================ */
         function generarDialogoLocalPorTema(tema, turns) {
             const tLow = tema.toLowerCase();
@@ -1526,64 +1623,171 @@ Sing along and practice every single word..."></textarea>
             reproducirSiguienteTurnoDialogo();
         });
 
-        function exportarLeccionActual() {
-            const lineas = [
-                `MULTIMEDIA ONLINE - ${lessonBadgeText.textContent.toUpperCase()}`,
-                `Fecha: ${new Date().toLocaleString('es-CR')}`,
-                `Nivel: ${levelSelect.value}`,
-                '----------------------------------------',
-                ''
-            ];
-            notebookEntries.forEach(item => {
+        function escaparHtmlDoc(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function exportarLeccionWord() {
+            const sello = obtenerSelloTiempoZonaHoraria();
+            const tituloLeccion = `Lección ${lessonNumber} · Estudio de Inglés IA`;
+
+            const bloquesHtml = notebookEntries.map(item => {
                 if (item.rol === 'user') {
-                    lineas.push(`Tú: ${item.textoEn}`);
-                } else {
-                    const prof = item.speaker === 'female' ? 'Prof. Sophia' : 'Prof. Alex';
-                    lineas.push(`${prof} (EN): ${item.textoEn}`);
-                    if (item.textoEs) lineas.push(`Traducción (ES): ${item.textoEs}`);
+                    return `
+                        <div style="margin:8px 0;padding:8px 12px;border-left:4px solid #0d6efd;background:#eff6ff;border-radius:4px;">
+                            <div style="font-weight:bold;color:#1d4ed8;font-size:10.5pt;">🧑 ${escaparHtmlDoc(studentAuthorName)}</div>
+                            <div style="color:#0f172a;font-size:11pt;margin-top:2px;">${escaparHtmlDoc(item.textoEn)}</div>
+                        </div>`;
                 }
-                lineas.push('');
-            });
-            const blob = new Blob([lineas.join('\n')], { type: 'text/plain;charset=utf-8' });
+                const speaker = item.speaker || currentGender;
+                const esSophia = speaker === 'female';
+                const nombreProf = esSophia ? '👩 Prof. Sophia' : '👨 Prof. Alex';
+                const colorBorde = esSophia ? '#0f766e' : '#1e3a8a';
+                const colorFondo = esSophia ? '#f0fdfa' : '#f8fafc';
+                const colorTitulo = esSophia ? '#0f766e' : '#1e3a8a';
+
+                return `
+                    <div style="margin:8px 0;padding:8px 12px;border-left:4px solid ${colorBorde};background:${colorFondo};border-radius:4px;">
+                        <div style="font-weight:bold;color:${colorTitulo};font-size:10.5pt;">${nombreProf}</div>
+                        <div style="color:#111827;font-size:11pt;font-weight:bold;margin-top:2px;">${escaparHtmlDoc(item.textoEn)}</div>
+                        ${item.textoEs ? `<div style="color:#475569;font-size:10pt;font-style:italic;margin-top:2px;">🇪🇸 ${escaparHtmlDoc(item.textoEs)}</div>` : ''}
+                    </div>`;
+            }).join('');
+
+            const docWordHtml = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="UTF-8">
+<title>${escaparHtmlDoc(tituloLeccion)}</title>
+<style>
+  @page {
+    size: letter;
+    margin: 0.9in 0.85in 0.9in 0.85in;
+    mso-header-margin: 0.45in;
+    mso-footer-margin: 0.45in;
+    mso-header: h1;
+    mso-footer: f1;
+  }
+  body {
+    font-family: Calibri, Arial, sans-serif;
+    color: #1e293b;
+    line-height: 1.45;
+  }
+  .doc-banner {
+    background: #0d6efd;
+    color: #ffffff;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+  }
+  .doc-banner h1 {
+    margin: 0;
+    font-size: 16pt;
+  }
+  .doc-subtitle {
+    margin: 4px 0 0 0;
+    font-size: 10.5pt;
+    color: #dbeafe;
+  }
+  .meta-box {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+    font-size: 10pt;
+  }
+  .section-title {
+    font-size: 12pt;
+    font-weight: bold;
+    color: #0f172a;
+    border-bottom: 2px solid #0d6efd;
+    padding-bottom: 4px;
+    margin-bottom: 10px;
+  }
+  p.MsoHeader, p.MsoFooter {
+    margin: 0;
+    font-size: 9pt;
+    color: #475569;
+  }
+</style>
+</head>
+<body>
+  <div style="mso-element:header" id="h1">
+    <p class="MsoHeader" style="border-bottom:1px solid #cbd5e1;padding-bottom:3px;">
+      <b>${escaparHtmlDoc(tituloLeccion)}</b> &nbsp;|&nbsp; ${escaparHtmlDoc(studentAuthorName)}
+    </p>
+  </div>
+
+  <div class="doc-banner">
+    <h1>🎓 ${escaparHtmlDoc(tituloLeccion)}</h1>
+    <p class="doc-subtitle">Registro de práctica de conversación, traducción y escritura en inglés</p>
+  </div>
+
+  <div class="meta-box">
+    <b>Estudiante / Autor:</b> ${escaparHtmlDoc(studentAuthorName)}<br>
+    <b>Fecha de creación:</b> ${escaparHtmlDoc(sello.readableDate)}<br>
+    <b>Nivel de práctica:</b> ${escaparHtmlDoc(levelSelect.options[levelSelect.selectedIndex]?.text || levelSelect.value)}
+  </div>
+
+  <div class="section-title">Contenido de la Lección</div>
+  ${bloquesHtml || '<p style="color:#64748b;">No hay entradas registradas aún en esta lección.</p>'}
+
+  <div style="mso-element:footer" id="f1">
+    <p class="MsoFooter" style="border-top:1px solid #cbd5e1;padding-top:4px;width:100%;">
+      <span style="float:left;">Realizado por Plataforma Multimedia · Tutor de Inglés IA</span>
+      <span style="float:right;">Página <span style="mso-field-code:'PAGE'">1</span> de <span style="mso-field-code:'NUMPAGES'">1</span></span>
+    </p>
+  </div>
+</body>
+</html>`;
+
+            const blob = new Blob(['\ufeff', docWordHtml], { type: 'application/msword;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Leccion_${lessonNumber}_Ingles_IA.txt`;
+            a.download = `Leccion_${lessonNumber}_Ingles_IA_${sello.fileStamp}.doc`;
             document.body.appendChild(a);
             a.click();
             a.remove();
             URL.revokeObjectURL(url);
+            Toast.fire({ icon: 'success', title: `📄 Exportado: ${a.download}` });
         }
 
-        btnExportLesson.addEventListener('click', exportarLeccionActual);
+        btnExportLesson.addEventListener('click', exportarLeccionWord);
 
         btnClearNotebook.addEventListener('click', async () => {
             if (notebookEntries.length > 0) {
                 const res = await Swal.fire({
-                    title: '¿Exportar antes de limpiar?',
-                    text: 'Podés guardar esta lección en un archivo de texto antes de vaciar el cuaderno.',
+                    title: '¿Exportar a Word antes de limpiar?',
+                    text: 'Podés guardar esta lección en un documento Word (.doc) con encabezado, colores y número de página antes de limpiar.',
                     icon: 'question',
                     showCancelButton: true,
                     showDenyButton: true,
-                    confirmButtonText: '💾 Exportar y limpiar',
+                    confirmButtonText: '📄 Exportar Word y limpiar',
                     denyButtonText: '🧹 Solo limpiar',
                     cancelButtonText: 'Cancelar'
                 });
                 if (res.isDismissed) return;
-                if (res.isConfirmed) exportarLeccionActual();
+                if (res.isConfirmed) exportarLeccionWord();
             }
 
             notebookEntries = [];
             conversationHistory = [];
             lastCorrectedSentence = '';
-            lessonNumber += 1;
-            lessonBadgeText.textContent = `Lección ${lessonNumber}`;
+            sincronizarNumeroLeccionUI(lessonNumber + 1);
             chatFeed.innerHTML = '';
             studentSpokenBox.textContent = 'Tus palabras en inglés aparecerán aquí mientras hablas...';
             writtenCorrectionBox.textContent = 'Aquí verás comparada tu frase contra la forma correcta de escribirla y decirla en inglés.';
             btnHearCorrection.classList.add('d-none');
             guardarEstadoTutor();
-            Toast.fire({ icon: 'success', title: `Cuaderno listo para ${lessonBadgeText.textContent}` });
+            Toast.fire({ icon: 'success', title: `Cuaderno listo para Lección ${lessonNumber}` });
         });
 
         document.querySelectorAll('.topic-btn').forEach(btn => {
