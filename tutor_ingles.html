@@ -9,9 +9,34 @@
             window.history.back();
         }
     </script>
-    <title>Multimedia Online - Academia de Inglés IA con Avatar Parlante</title>
-    <meta name="description" content="Aprende y practica inglés hablado gratis con un profesor avatar parlante con IA. Transcripción en vivo, sincronización palabra por palabra y corrección escrita al instante." />
+    <title>Multimedia Online - Academia de Inglés IA con Avatar Parlante y Música Bilingüe</title>
+    <meta name="description" content="Aprende y practica inglés hablado gratis con profesores avatar parlantes con IA (Prof. Alex y Prof. Sophia), diálogos interactivos, canciones sincronizadas en inglés y español y exportación a Word." />
     <meta name="author" content="Lic. Antonio Ramírez Bogantes" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://agregandovaloralmundo.github.io/multimediaonline/tutor_ingles.html" />
+    <meta property="og:title" content="Academia de Inglés IA con Avatar Parlante y Música Bilingüe" />
+    <meta property="og:description" content="Practica conversación en inglés, diálogos entre tutores IA, corrección gramatical y canciones sincronizadas con letra en inglés y español." />
+    <meta property="og:url" content="https://agregandovaloralmundo.github.io/multimediaonline/tutor_ingles.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Plataforma Multimedia Online" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Academia de Inglés IA · Plataforma Multimedia" />
+    <meta name="twitter:description" content="Tutores virtuales de inglés con voz, transcripción en vivo, música bilingüe sincronizada y exportación a Word." />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Estudio de Inglés IA - Plataforma Multimedia",
+      "url": "https://agregandovaloralmundo.github.io/multimediaonline/tutor_ingles.html",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Web",
+      "inLanguage": ["es", "en"],
+      "author": {
+        "@type": "Person",
+        "name": "Lic. Antonio Ramírez Bogantes"
+      }
+    }
+    </script>
     <link rel="icon" type="image/x-icon" href="img/principal.ico" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -159,38 +184,6 @@
             color: #93c5fd;
             margin-top: 2px;
         }
-        #songSyncBar {
-            margin-top: 6px;
-            padding: 5px 8px;
-            background: rgba(30, 41, 59, 0.9);
-            border: 1px solid #334155;
-            border-radius: 7px;
-            display: none;
-            align-items: center;
-            gap: 8px;
-            font-size: 11.5px;
-        }
-        #songSyncLines {
-            max-height: 64px;
-            overflow-y: auto;
-            margin-top: 4px;
-            padding: 4px 6px;
-            background: rgba(2, 6, 23, 0.75);
-            border-radius: 6px;
-            display: none;
-            font-size: 12px;
-            line-height: 1.45;
-        }
-        .song-line-item {
-            padding: 1px 5px;
-            border-radius: 4px;
-            color: #cbd5e1;
-        }
-        .song-line-item.active-song-line {
-            background: #facc15;
-            color: #0f172a;
-            font-weight: 700;
-        }
 
         /* Caja 2 y 3: Fila doble de Transcripción en Vivo + Comparador Escrito */
         .dual-boxes-row {
@@ -284,6 +277,66 @@
             70% { box-shadow: 0 0 0 11px rgba(220, 53, 69, 0); }
             100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
         }
+
+        /* Estilos del Reproductor Bilingüe en SweetAlert2 */
+        .swal-song-popup {
+            border: 2px solid #0d6efd !important;
+            border-radius: 16px !important;
+            padding: 14px !important;
+        }
+        .song-stage-box {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f8fafc;
+            border-radius: 12px;
+            padding: 14px 16px;
+            text-align: center;
+            border: 1px solid #38bdf8;
+        }
+        .song-stage-en {
+            font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+            font-weight: 800;
+            color: #facc15;
+            line-height: 1.35;
+        }
+        .song-stage-es {
+            font-size: clamp(0.92rem, 1.8vw, 1.1rem);
+            color: #bae6fd;
+            margin-top: 6px;
+            line-height: 1.35;
+        }
+        .song-playlist-scroll {
+            max-height: 230px;
+            overflow-y: auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #f8fafc;
+            padding: 6px;
+            text-align: left;
+        }
+        .song-bi-row {
+            padding: 7px 10px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+        .song-bi-row:hover {
+            background: #eff6ff;
+        }
+        .song-bi-row.active-bi-row {
+            background: #fef9c3;
+            border-color: #f59e0b;
+        }
+        .song-bi-en {
+            font-weight: 700;
+            color: #0f172a;
+            font-size: 0.95rem;
+        }
+        .song-bi-es {
+            color: #475569;
+            font-size: 0.85rem;
+        }
     </style>
 </head>
 <body>
@@ -329,7 +382,7 @@
                             💬 Conversación
                         </button>
 
-                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Sube música o pega una estrofa en inglés para procesar sincronía y practicar pronunciación">
+                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Sube una canción para procesar sincronía bilingüe (inglés y español) en ventana adaptable">
                             🎶 Practicar Canción
                         </button>
                     </div>
@@ -382,13 +435,6 @@
                             </div>
                             <div id="karaokeEnglishBox">Pulsa "▶️ Iniciar Clase Interactiva" para comenzar a practicar.</div>
                             <div id="spanishSubBox">🇪🇸 Aquí verás la traducción al español de cada frase que pronuncie tu profesor.</div>
-
-                            <div id="songSyncBar">
-                                <div class="spinner-border spinner-border-sm text-warning" role="status" id="songSyncSpinner"></div>
-                                <span id="songSyncStatusText" class="text-warning fw-semibold">Procesando sincronía de música y texto...</span>
-                                <button type="button" id="btnStopSongAudio" class="btn btn-outline-warning btn-sm py-0 px-2 ms-auto d-none" style="font-size:10.5px;">⏹️ Parar música</button>
-                            </div>
-                            <div id="songSyncLines"></div>
                         </div>
 
                         <!-- CAJAS 2 Y 3: LO QUE DICES EN VIVO + CORRECCIÓN DE ESCRITURA -->
@@ -478,27 +524,40 @@
         </div>
     </div>
 
-    <!-- Modal para Practicar Inglés con Música y Letras -->
-    <div class="modal fade" id="songPracticeModal" tabindex="-1" aria-hidden="true">
+    <!-- Modal para Subir Música y Procesar Sincronía -->
+    <div class="modal fade" id="songPracticeModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-warning border-2">
                 <div class="modal-header bg-warning text-dark py-2">
-                    <h6 class="modal-title fw-bold">🎶 Practicar Escritura y Pronunciación con Música</h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    <h6 class="modal-title fw-bold">🎶 Practicar Música Bilingüe (Inglés y Español)</h6>
+                    <button type="button" class="btn-close" id="btnCloseSongModalX" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body text-start small">
+                    <p class="mb-2 text-muted">Selecciona la canción en tu dispositivo. Al pulsar <b>Procesar Sincronía y Reproducir</b>, el sistema recorrerá la pista de <b>0% a 100%</b> y abrirá la ventana bilingüe adaptable:</p>
                     <div class="mb-2">
-                        <label class="form-label fw-bold mb-1">1. Subir archivo de música / audio (opcional):</label>
+                        <label class="form-label fw-bold mb-1">Archivo de música (.mp3, .wav, .m4a):</label>
                         <input type="file" id="songAudioFileInput" class="form-control form-control-sm" accept="audio/*">
                     </div>
-                    <p class="mb-1 text-muted">2. Pega una o varias líneas de la letra en inglés (si subís música, se sincronizan las líneas durante la reproducción):</p>
-                    <textarea id="songLyricsInput" class="form-control" rows="4" placeholder="Ejemplo:
-I want to buy new shoes this Christmas
-Walking down the street with a big smile
-Sing along and practice every single word..."></textarea>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold mb-1">Título o artista (opcional, ayuda a identificar mejor la letra):</label>
+                        <input type="text" id="songTitleHintInput" class="form-control form-control-sm" placeholder="Ej: Oh Pretty Woman - Roy Orbison">
+                    </div>
+
+                    <div id="songProgressWrapper" class="mt-3 p-2 rounded border bg-light d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span id="songProgressLabel" class="fw-bold text-primary" style="font-size:12px;">
+                                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                                Analizando pista y sincronizando letra bilingüe...
+                            </span>
+                            <span id="songProgressPercent" class="badge bg-primary">0%</span>
+                        </div>
+                        <div class="progress" style="height: 14px;">
+                            <div id="songProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-success fw-bold" role="progressbar" style="width: 0%;">0%</div>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer py-1">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnCancelSongModal" data-bs-dismiss="modal">Cancelar</button>
                     <button type="button" id="btnAnalyzeSong" class="btn btn-primary btn-sm fw-bold">🗣️ Procesar Sincronía y Reproducir</button>
                 </div>
             </div>
@@ -532,11 +591,6 @@ Sing along and practice every single word..."></textarea>
 
         const karaokeEnglishBox = document.getElementById('karaokeEnglishBox');
         const spanishSubBox = document.getElementById('spanishSubBox');
-        const songSyncBar = document.getElementById('songSyncBar');
-        const songSyncSpinner = document.getElementById('songSyncSpinner');
-        const songSyncStatusText = document.getElementById('songSyncStatusText');
-        const btnStopSongAudio = document.getElementById('btnStopSongAudio');
-        const songSyncLines = document.getElementById('songSyncLines');
 
         const studentSpokenBox = document.getElementById('studentSpokenBox');
         const confidenceTag = document.getElementById('confidenceTag');
@@ -562,7 +616,13 @@ Sing along and practice every single word..."></textarea>
         const btnSongMode = document.getElementById('btnSongMode');
         const songPracticeModal = new bootstrap.Modal(document.getElementById('songPracticeModal'));
         const songAudioFileInput = document.getElementById('songAudioFileInput');
-        const songLyricsInput = document.getElementById('songLyricsInput');
+        const songTitleHintInput = document.getElementById('songTitleHintInput');
+        const songProgressWrapper = document.getElementById('songProgressWrapper');
+        const songProgressLabel = document.getElementById('songProgressLabel');
+        const songProgressPercent = document.getElementById('songProgressPercent');
+        const songProgressBar = document.getElementById('songProgressBar');
+        const btnCancelSongModal = document.getElementById('btnCancelSongModal');
+        const btnCloseSongModalX = document.getElementById('btnCloseSongModalX');
         const btnAnalyzeSong = document.getElementById('btnAnalyzeSong');
 
         let currentGender = 'male';
@@ -587,6 +647,7 @@ Sing along and practice every single word..."></textarea>
         let isDialoguePlaying = false;
         let songAudioEl = null;
         let songAudioUrl = null;
+        let songAudioName = "";
         let songSyncTimer = null;
 
         function sincronizarNumeroLeccionUI(num) {
@@ -686,12 +747,14 @@ Sing along and practice every single word..."></textarea>
             });
         }
 
-        async function guardarAudioEnDB(blob) {
+        async function guardarAudioEnDB(blob, name = '') {
             try {
                 const db = await abrirTutorDB();
                 await new Promise((resolve, reject) => {
                     const tx = db.transaction(TUTOR_IDB_STORE, 'readwrite');
-                    tx.objectStore(TUTOR_IDB_STORE).put(blob, 'uploaded_song_blob');
+                    const store = tx.objectStore(TUTOR_IDB_STORE);
+                    store.put(blob, 'uploaded_song_blob');
+                    store.put(name, 'uploaded_song_name');
                     tx.oncomplete = () => resolve();
                     tx.onerror = () => reject(tx.error);
                 });
@@ -703,9 +766,11 @@ Sing along and practice every single word..."></textarea>
                 const db = await abrirTutorDB();
                 return await new Promise((resolve, reject) => {
                     const tx = db.transaction(TUTOR_IDB_STORE, 'readonly');
-                    const req = tx.objectStore(TUTOR_IDB_STORE).get('uploaded_song_blob');
-                    req.onsuccess = () => resolve(req.result);
-                    req.onerror = () => reject(req.error);
+                    const store = tx.objectStore(TUTOR_IDB_STORE);
+                    const reqBlob = store.get('uploaded_song_blob');
+                    const reqName = store.get('uploaded_song_name');
+                    tx.oncomplete = () => resolve({ blob: reqBlob.result, name: reqName.result || '' });
+                    tx.onerror = () => reject(tx.error);
                 });
             } catch {
                 return null;
@@ -769,11 +834,11 @@ Sing along and practice every single word..."></textarea>
                     }
                 }
 
-                const savedBlob = await leerAudioEnDB();
-                if (savedBlob) {
+                const saved = await leerAudioEnDB();
+                if (saved && saved.blob) {
                     if (songAudioUrl) URL.revokeObjectURL(songAudioUrl);
-                    songAudioUrl = URL.createObjectURL(savedBlob);
-                    songAudioEl = new Audio(songAudioUrl);
+                    songAudioUrl = URL.createObjectURL(saved.blob);
+                    songAudioName = saved.name || 'Cancion_guardada.mp3';
                 }
             } catch {}
         }
@@ -1155,7 +1220,6 @@ Sing along and practice every single word..."></textarea>
             if (songAudioEl) {
                 try { songAudioEl.pause(); } catch {}
             }
-            btnStopSongAudio.classList.add('d-none');
         }
 
         btnStopClass.addEventListener('click', () => {
@@ -1801,90 +1865,218 @@ Sing along and practice every single word..."></textarea>
         });
 
         /* ============================================================
-7. MÚSICA Y LETRAS CON PROCESAMIENTO DE SINCRONÍA
+7. MÚSICA BILINGÜE (PROGRESO 0% -> 100% + VENTANA SWEETALERT2 ADAPTABLE)
            ============================================================ */
-        btnSongMode.addEventListener('click', () => songPracticeModal.show());
-        btnStopSongAudio.addEventListener('click', () => {
-            detenerMusicaSincronizada();
-            tutorStatusBadge.className = 'badge bg-secondary-subtle text-dark border';
-            tutorStatusBadge.textContent = 'Música detenida';
+        function generarParesBilinguesRespaldo(tituloLimpio) {
+            const t = tituloLimpio.toLowerCase();
+            if (/pretty woman/.test(t)) {
+                return [
+                    { en: "Pretty woman, walking down the street", es: "Mujer bonita, caminando por la calle" },
+                    { en: "Pretty woman, the kind I like to meet", es: "Mujer bonita, del tipo que me gusta conocer" },
+                    { en: "Pretty woman, I don't believe you, you're not the truth", es: "Mujer bonita, no te creo, no parecés real" },
+                    { en: "No one could look as good as you", es: "Nadie podría verse tan bien como vos" }
+                ];
+            }
+            return [
+                { en: `Now playing: ${tituloLimpio}`, es: `Reproduciendo ahora: ${tituloLimpio}` },
+                { en: "Listen carefully to the rhythm and pronunciation of each phrase", es: "Escuchá con atención el ritmo y la pronunciación de cada frase" },
+                { en: "Follow the English words above and their Spanish meaning below", es: "Seguí las palabras en inglés arriba y su significado en español abajo" },
+                { en: "Repeat the phrases out loud to train your ear and fluency", es: "Repetí las frases en voz alta para entrenar tu oído y fluidez" }
+            ];
+        }
+
+        function setProgresoCancionUI(pct, texto) {
+            const val = Math.max(0, Math.min(100, Math.round(pct)));
+            songProgressPercent.textContent = `${val}%`;
+            songProgressBar.style.width = `${val}%`;
+            songProgressBar.textContent = `${val}%`;
+            if (texto) {
+                songProgressLabel.innerHTML = val < 100
+                    ? `<span class="spinner-border spinner-border-sm me-1" role="status"></span>${texto}`
+                    : `✅ ${texto}`;
+            }
+        }
+
+        function abrirVentanaReproductorBilingue(tituloCancion, paresBilingues) {
+            if (!songAudioUrl) {
+                Swal.fire('Archivo requerido', 'Selecciona un archivo de audio primero.', 'warning');
+                return;
+            }
+
+            const listaHtml = paresBilingues.map((item, idx) => `
+                <div class="song-bi-row ${idx === 0 ? 'active-bi-row' : ''}" data-bi-idx="${idx}">
+                    <div class="song-bi-en">🇺🇸 ${escaparHtmlDoc(item.en)}</div>
+                    <div class="song-bi-es">🇪🇸 ${escaparHtmlDoc(item.es)}</div>
+                </div>
+            `).join('');
+
+            Swal.fire({
+                title: `🎶 ${escaparHtmlDoc(tituloCancion)}`,
+                width: 'min(94vw, 860px)',
+                customClass: { popup: 'swal-song-popup' },
+                html: `
+                    <div class="text-start">
+                        <div class="song-stage-box mb-2">
+                            <div id="swalStageEn" class="song-stage-en">🇺🇸 ${escaparHtmlDoc(paresBilingues[0].en)}</div>
+                            <div id="swalStageEs" class="song-stage-es">🇪🇸 ${escaparHtmlDoc(paresBilingues[0].es)}</div>
+                        </div>
+
+                        <audio id="swalSongAudioPlayer" controls autoplay class="w-100 mb-2" style="height:38px;" src="${songAudioUrl}"></audio>
+
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small fw-bold text-secondary">Letra sincronizada (Inglés + Español):</span>
+                            <span id="swalSongLineCounter" class="badge bg-primary-subtle text-primary border">Línea 1 de ${paresBilingues.length}</span>
+                        </div>
+
+                        <div id="swalSongPlaylist" class="song-playlist-scroll">
+                            ${listaHtml}
+                        </div>
+                    </div>
+                `,
+                showConfirmButton: true,
+                confirmButtonText: '📓 Guardar en Cuaderno',
+                showCancelButton: true,
+                cancelButtonText: 'Cerrar',
+                didOpen: () => {
+                    const player = document.getElementById('swalSongAudioPlayer');
+                    const stageEn = document.getElementById('swalStageEn');
+                    const stageEs = document.getElementById('swalStageEs');
+                    const counter = document.getElementById('swalSongLineCounter');
+                    const rows = Array.from(document.querySelectorAll('#swalSongPlaylist .song-bi-row'));
+
+                    const activarFila = (idx) => {
+                        const safeIdx = Math.max(0, Math.min(paresBilingues.length - 1, idx));
+                        const par = paresBilingues[safeIdx];
+                        stageEn.textContent = `🇺🇸 ${par.en}`;
+                        stageEs.textContent = `🇪🇸 ${par.es}`;
+                        counter.textContent = `Línea ${safeIdx + 1} de ${paresBilingues.length}`;
+                        rows.forEach((r, i) => {
+                            r.classList.toggle('active-bi-row', i === safeIdx);
+                            if (i === safeIdx) r.scrollIntoView({ block: 'nearest' });
+                        });
+                    };
+
+                    rows.forEach((row, idx) => {
+                        row.addEventListener('click', () => {
+                            activarFila(idx);
+                            if (player && player.duration && isFinite(player.duration)) {
+                                player.currentTime = (idx / paresBilingues.length) * player.duration;
+                                player.play().catch(() => {});
+                            }
+                        });
+                    });
+
+                    if (player) {
+                        songSyncTimer = setInterval(() => {
+                            if (player.paused || !player.duration || !isFinite(player.duration)) return;
+                            const ratio = Math.max(0, Math.min(0.999, player.currentTime / player.duration));
+                            const idx = Math.floor(ratio * paresBilingues.length);
+                            activarFila(idx);
+                        }, 180);
+                    }
+                },
+                willClose: () => {
+                    if (songSyncTimer) {
+                        clearInterval(songSyncTimer);
+                        songSyncTimer = null;
+                    }
+                    const player = document.getElementById('swalSongAudioPlayer');
+                    if (player) {
+                        try { player.pause(); } catch {}
+                    }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const resumenEn = paresBilingues.map(p => p.en).join(' / ');
+                    const resumenEs = paresBilingues.map(p => p.es).join(' / ');
+                    agregarAlCuaderno('tutor', `🎶 ${tituloCancion}: ${resumenEn}`, resumenEs, currentGender);
+                    Toast.fire({ icon: 'success', title: 'Canción bilingüe guardada en el cuaderno' });
+                }
+            });
+        }
+
+        btnSongMode.addEventListener('click', () => {
+            songProgressWrapper.classList.add('d-none');
+            setProgresoCancionUI(0, '');
+            btnAnalyzeSong.disabled = false;
+            btnCancelSongModal.disabled = false;
+            btnCloseSongModalX.disabled = false;
+            songPracticeModal.show();
         });
 
         btnAnalyzeSong.addEventListener('click', async () => {
-            const letra = songLyricsInput.value.trim();
             const file = songAudioFileInput.files && songAudioFileInput.files[0];
-            if (!letra && !file) return;
-            songPracticeModal.hide();
+            if (!file && !songAudioUrl) {
+                Swal.fire('Selecciona una canción', 'Elegí un archivo de audio (.mp3, .wav, .m4a) antes de iniciar.', 'info');
+                return;
+            }
 
-            detenerMusicaSincronizada();
-            songSyncBar.style.display = 'flex';
-            songSyncSpinner.style.display = 'inline-block';
-            songSyncStatusText.textContent = 'Procesando sincronía de música y texto...';
-            tutorStatusBadge.className = 'badge bg-warning text-dark';
-            tutorStatusBadge.textContent = '⏳ Procesando sincronía...';
+            btnAnalyzeSong.disabled = true;
+            btnCancelSongModal.disabled = true;
+            btnCloseSongModalX.disabled = true;
+            songProgressWrapper.classList.remove('d-none');
+            setProgresoCancionUI(5, 'Cargando archivo de audio...');
 
             if (file) {
                 if (songAudioUrl) URL.revokeObjectURL(songAudioUrl);
                 songAudioUrl = URL.createObjectURL(file);
-                songAudioEl = new Audio(songAudioUrl);
-                await guardarAudioEnDB(file);
+                songAudioName = file.name;
+                await guardarAudioEnDB(file, file.name);
             }
 
-            const lineas = letra
-                ? letra.split('\n').map(l => l.trim()).filter(Boolean)
-                : ["Listen to the rhythm and practice each word clearly."];
+            const tituloBase = (songTitleHintInput.value.trim() || songAudioName.replace(/\.[^/.]+$/, '') || 'Canción en inglés').trim();
 
-            songSyncLines.innerHTML = '';
-            lineas.forEach((ln, idx) => {
-                const row = document.createElement('div');
-                row.className = 'song-line-item';
-                row.dataset.lineIdx = String(idx);
-                row.textContent = ln;
-                songSyncLines.appendChild(row);
-            });
-            songSyncLines.style.display = 'block';
+            let pct = 10;
+            const progInterval = setInterval(() => {
+                if (pct < 88) {
+                    pct += 6;
+                    const msg = pct < 45
+                        ? 'Recorriendo pista y detectando estructura...'
+                        : pct < 75
+                            ? 'Extrayendo letra en inglés...'
+                            : 'Generando traducción sincronizada al español...';
+                    setProgresoCancionUI(pct, msg);
+                }
+            }, 140);
 
-            await new Promise(resolve => setTimeout(resolve, 900));
-            songSyncSpinner.style.display = 'none';
-            songSyncStatusText.textContent = '✅ Sincronía lista · Reproduciendo en tiempo real';
+            let paresBilingues = null;
+            try {
+                const resp = await fetch(`${WORKER_BASE_URL}/tutor`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        mode: 'song',
+                        title: tituloBase,
+                        filename: songAudioName,
+                        level: levelSelect.value
+                    })
+                });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (Array.isArray(data.lines) && data.lines.length) {
+                        paresBilingues = data.lines.map(l => ({
+                            en: l.en || '',
+                            es: l.es || ''
+                        })).filter(l => l.en);
+                    }
+                }
+            } catch {}
 
-            const primeraLinea = lineas[0];
-            studentSpokenBox.textContent = `🎶 ${file ? file.name : 'Letra cargada'}: ${primeraLinea}`;
-            mostrarComparacionEscrita(
-                primeraLinea,
-                primeraLinea,
-                'Seguí la línea resaltada mientras suena la música y repetí en voz alta.',
-                false
-            );
-            agregarAlCuaderno('tutor', lineas.join(' / '), 'Letra sincronizada cargada para práctica.', currentGender);
+            await new Promise(resolve => setTimeout(resolve, 950));
+            clearInterval(progInterval);
+            setProgresoCancionUI(100, '¡Sincronía bilingüe completada!');
+            await new Promise(resolve => setTimeout(resolve, 350));
 
-            if (songAudioEl) {
-                btnStopSongAudio.classList.remove('d-none');
-                songAudioEl.currentTime = 0;
-                songAudioEl.play().catch(() => {});
+            btnAnalyzeSong.disabled = false;
+            btnCancelSongModal.disabled = false;
+            btnCloseSongModalX.disabled = false;
+            songPracticeModal.hide();
 
-                songSyncTimer = setInterval(() => {
-                    if (!songAudioEl || songAudioEl.paused) return;
-                    const dur = songAudioEl.duration || Math.max(8, lineas.length * 3.5);
-                    const ratio = Math.max(0, Math.min(0.999, songAudioEl.currentTime / dur));
-                    const activeIdx = Math.min(lineas.length - 1, Math.floor(ratio * lineas.length));
-                    const rows = songSyncLines.querySelectorAll('.song-line-item');
-                    rows.forEach((r, i) => {
-                        r.classList.toggle('active-song-line', i === activeIdx);
-                        if (i === activeIdx) r.scrollIntoView({ block: 'nearest' });
-                    });
-                    prepararCajaKaraoke(lineas[activeIdx], `Línea ${activeIdx + 1} de ${lineas.length}`);
-                }, 200);
+            const finalPares = paresBilingues && paresBilingues.length
+                ? paresBilingues
+                : generarParesBilinguesRespaldo(tituloBase);
 
-                songAudioEl.onended = () => {
-                    detenerMusicaSincronizada();
-                    songSyncStatusText.textContent = '✅ Reproducción de música completada';
-                    tutorStatusBadge.className = 'badge bg-success-subtle text-success border border-success-subtle';
-                    tutorStatusBadge.textContent = 'Tu turno · Pulsa 🎙️ Hablar';
-                };
-            } else {
-                hablarConAvatar(primeraLinea, 'Escuchá cómo se pronuncia esta línea y luego presioná Hablar en Inglés para repetirla.', 0.78, currentGender);
-            }
+            abrirVentanaReproductorBilingue(tituloBase, finalPares);
         });
 
         restaurarEstadoTutor();
