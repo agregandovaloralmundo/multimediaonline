@@ -318,6 +318,51 @@
             pointer-events: none;
             z-index: 1;
         }
+        #rangeSelectionBand {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            background: rgba(250, 204, 21, 0.20);
+            border-top: 2px solid #facc15;
+            border-bottom: 2px solid #facc15;
+            pointer-events: auto;
+            cursor: context-menu;
+            z-index: 18;
+            display: none;
+        }
+        .range-edge-marker {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #f59e0b;
+            box-shadow: 0 0 6px #f59e0b;
+            pointer-events: auto;
+            cursor: ew-resize;
+            touch-action: none;
+            z-index: 22;
+            display: none;
+        }
+        .range-edge-marker::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: -7px;
+            width: 16px;
+            background: transparent;
+            cursor: ew-resize;
+        }
+        .range-edge-marker::before {
+            content: '▼';
+            position: absolute;
+            top: -2px;
+            left: -5px;
+            font-size: 9px;
+            line-height: 1;
+            color: #fbbf24;
+            pointer-events: none;
+        }
         #timelinePlayhead {
             position: absolute;
             top: 0;
@@ -391,8 +436,8 @@
         .tl-clip-audio { background: #0891b2; color: #fff; border: 1px solid #67e8f9; }
         .tl-main-selected { outline: 2px solid #facc15; z-index: 9; }
 
-        /* MENÚ CONTEXTUAL CLIC DERECHO EN LÍNEA DE TIEMPO Y MEDIOS */
-        #tlContextMenu, #mediaContextMenu {
+        /* MENÚ CONTEXTUAL CLIC DERECHO EN LÍNEA DE TIEMPO, MEDIOS Y RANGO */
+        #tlContextMenu, #mediaContextMenu, #playheadContextMenu, #rangeContextMenu {
             position: fixed;
             z-index: 9999;
             background: #ffffff;
@@ -405,6 +450,9 @@
         }
         #mediaContextMenu {
             min-width: 165px;
+        }
+        #playheadContextMenu, #rangeContextMenu {
+            min-width: 215px;
         }
         .ctx-menu-item {
             display: block;
@@ -697,7 +745,7 @@
                         </div>
 
                         <!-- LÍNEA DE TIEMPO CON RELOJ EN VIVO + REGLA GRADUADA + SCROLL EN PISTAS -->
-                        <div id="timelineContainer" title="Línea de tiempo multipista: rueda del mouse para zoom · arrastra la línea roja ← → · arrastra clips para moverlos · orillas amarillas ↔ para recortar · clic derecho para dividir o separar audio">
+                        <div id="timelineContainer" title="Línea de tiempo multipista: rueda del mouse para zoom · arrastra la línea roja ← → · clic derecho en línea roja para marcar rango · arrastra clips para moverlos · orillas amarillas ↔ para recortar">
                             <div class="ruler-bar-row">
                                 <div id="liveTimeDisplay" title="Tiempo transcurrido actual / Duración total del proyecto">00:00 / 00:00</div>
                                 <div id="rulerScrollWrap">
@@ -707,7 +755,10 @@
                             <div id="tracksAreaContainer">
                                 <div id="tracksScrollArea" title="Pistas de edición: las pistas superiores cubren a las inferiores">
                                     <div id="tracksInnerContent">
-                                        <div id="timelinePlayhead" style="left: 0%;" title="Línea roja: arrastra hacia la izquierda o la derecha para mover el cabezal con precisión"></div>
+                                        <div id="rangeSelectionBand" title="Rango marcado: clic derecho para eliminar rango o quitar marca"></div>
+                                        <div id="rangeStartMarker" class="range-edge-marker" title="Inicio del rango: arrastra hacia izquierda o derecha"></div>
+                                        <div id="rangeEndMarker" class="range-edge-marker" title="Fin del rango: arrastra hacia izquierda o derecha"></div>
+                                        <div id="timelinePlayhead" style="left: 0%;" title="Línea roja: arrastra ← → o haz clic derecho para marcar rango"></div>
                                     </div>
                                 </div>
                             </div>
@@ -730,6 +781,20 @@
         <button type="button" class="ctx-menu-item" id="ctxMoveTrackDown" title="Mover este clip una capa hacia abajo">▼ Bajar a pista inferior</button>
         <hr class="my-1">
         <button type="button" class="ctx-menu-item danger" id="ctxDeleteClip" title="Quitar este clip de la línea de tiempo">🗑️ Eliminar clip</button>
+    </div>
+
+    <!-- Menú Contextual al hacer Clic Derecho sobre la Línea Roja -->
+    <div id="playheadContextMenu">
+        <button type="button" class="ctx-menu-item" id="ctxMarkRangeHere" title="Duplica la línea actual para crear un rango y arrastrar sus extremos">📏 Marcar rango aquí (duplicar línea)</button>
+        <button type="button" class="ctx-menu-item danger d-none" id="ctxClearRangeFromPlayhead" title="Quitar la marca de rango activa">✖️ Quitar marca de rango</button>
+    </div>
+
+    <!-- Menú Contextual al hacer Clic Derecho sobre el Rango Marcado -->
+    <div id="rangeContextMenu">
+        <button type="button" class="ctx-menu-item danger" id="ctxDeleteRangeGap" title="Elimina el tramo del rango manteniendo la posición de los clips restantes">🗑️ Eliminar rango (dejar espacio)</button>
+        <button type="button" class="ctx-menu-item danger" id="ctxDeleteRangeRipple" title="Elimina el tramo del rango y recorre hacia la izquierda los clips siguientes">🧲 Eliminar rango y unir (sin hueco)</button>
+        <hr class="my-1">
+        <button type="button" class="ctx-menu-item" id="ctxClearRangeBand" title="Quitar la selección de rango sin borrar clips">✖️ Quitar marca de rango</button>
     </div>
 
     <!-- Menú Contextual al hacer Clic Derecho en Medios Importados -->
@@ -867,6 +932,9 @@
         const timelineRuler = document.getElementById('timelineRuler');
         const tracksScrollArea = document.getElementById('tracksScrollArea');
         const tracksInnerContent = document.getElementById('tracksInnerContent');
+        const rangeSelectionBand = document.getElementById('rangeSelectionBand');
+        const rangeStartMarker = document.getElementById('rangeStartMarker');
+        const rangeEndMarker = document.getElementById('rangeEndMarker');
         const timelinePlayhead = document.getElementById('timelinePlayhead');
 
         const tlContextMenu = document.getElementById('tlContextMenu');
@@ -876,6 +944,15 @@
         const ctxMoveTrackUp = document.getElementById('ctxMoveTrackUp');
         const ctxMoveTrackDown = document.getElementById('ctxMoveTrackDown');
         const ctxDeleteClip = document.getElementById('ctxDeleteClip');
+
+        const playheadContextMenu = document.getElementById('playheadContextMenu');
+        const ctxMarkRangeHere = document.getElementById('ctxMarkRangeHere');
+        const ctxClearRangeFromPlayhead = document.getElementById('ctxClearRangeFromPlayhead');
+
+        const rangeContextMenu = document.getElementById('rangeContextMenu');
+        const ctxDeleteRangeGap = document.getElementById('ctxDeleteRangeGap');
+        const ctxDeleteRangeRipple = document.getElementById('ctxDeleteRangeRipple');
+        const ctxClearRangeBand = document.getElementById('ctxClearRangeBand');
 
         const mediaContextMenu = document.getElementById('mediaContextMenu');
         const ctxDeleteMedia = document.getElementById('ctxDeleteMedia');
@@ -912,6 +989,10 @@
         let timelineClips = [];
         let selectedClipId = null;
         let nextClipId = 1;
+
+        // Selección de rango duplicando la línea roja
+        let rangeSelection = null; // { startSec, endSec }
+        let draggingRangeEdge = null; // 'start' | 'end'
 
         // Zoom horizontal en línea de tiempo (1x a 8x)
         let timelineZoom = 1;
@@ -950,6 +1031,13 @@
             toast: true, position: 'top-end', showConfirmButton: false, timer: 2300, timerProgressBar: true
         });
 
+        function cerrarTodosLosMenusContextuales() {
+            tlContextMenu.style.display = 'none';
+            mediaContextMenu.style.display = 'none';
+            playheadContextMenu.style.display = 'none';
+            rangeContextMenu.style.display = 'none';
+        }
+
         /* ============================================================
            HISTORIAL DE DESHACER (UNDO) Y REHACER (REDO)
            ============================================================ */
@@ -957,6 +1045,7 @@
             return {
                 trackCount,
                 selectedClipId,
+                rangeSelection: rangeSelection ? { ...rangeSelection } : null,
                 clips: timelineClips.map(c => ({
                     id: c.id,
                     trackIndex: c.trackIndex,
@@ -1003,6 +1092,7 @@
 
             trackCount = snap.trackCount;
             selectedClipId = snap.selectedClipId;
+            rangeSelection = snap.rangeSelection ? { ...snap.rangeSelection } : null;
             const reconstruidos = [];
 
             for (const item of snap.clips) {
@@ -1129,13 +1219,12 @@
         }
 
         /* ============================================================
-0. REGLA GRADUADA CON ZOOM DE RUEDA + LÍNEA ROJA ARRASTRABLE
+           0. REGLA GRADUADA, ZOOM DE RUEDA, LÍNEA ROJA Y RANGO
            ============================================================ */
         function aplicarZoomLineaTiempo(nuevoZoom, clientXReferencia) {
             const clamped = Math.max(MIN_TIMELINE_ZOOM, Math.min(MAX_TIMELINE_ZOOM, Number(nuevoZoom.toFixed(2))));
             if (clamped === timelineZoom) return;
 
-            const prevZoom = timelineZoom;
             const total = obtenerDuracionTotal();
             const ratioPlayhead = total > 0 ? Math.max(0, Math.min(1, currentTimelineSec / total)) : 0;
 
@@ -1225,6 +1314,187 @@
             return ratio * total;
         }
 
+        function actualizarVisualRango() {
+            const total = obtenerDuracionTotal();
+            if (!rangeSelection || total <= 0) {
+                rangeSelectionBand.style.display = 'none';
+                rangeStartMarker.style.display = 'none';
+                rangeEndMarker.style.display = 'none';
+                return;
+            }
+            const a = Math.max(0, Math.min(total, Math.min(rangeSelection.startSec, rangeSelection.endSec)));
+            const b = Math.max(0, Math.min(total, Math.max(rangeSelection.startSec, rangeSelection.endSec)));
+            const leftPct = (a / total) * 100;
+            const rightPct = (b / total) * 100;
+            const widthPct = Math.max(0.2, rightPct - leftPct);
+
+            rangeStartMarker.style.left = `${leftPct}%`;
+            rangeStartMarker.style.display = 'block';
+
+            rangeEndMarker.style.left = `${rightPct}%`;
+            rangeEndMarker.style.display = 'block';
+
+            if (Math.abs(b - a) >= 0.05) {
+                rangeSelectionBand.style.left = `${leftPct}%`;
+                rangeSelectionBand.style.width = `${widthPct}%`;
+                rangeSelectionBand.style.display = 'block';
+                rangeSelectionBand.title = `Rango [${fmtTime(a)} - ${fmtTime(b)}] — Clic derecho para eliminar rango o quitar marca`;
+            } else {
+                rangeSelectionBand.style.display = 'none';
+            }
+        }
+
+        function marcarRangoEnCabezal() {
+            const total = obtenerDuracionTotal();
+            if (total <= 0) return;
+            const t = Number(currentTimelineSec.toFixed(2));
+            const endInit = Math.min(total, Number((t + Math.max(0.5, total * 0.04)).toFixed(2)));
+            rangeSelection = { startSec: t, endSec: endInit };
+            actualizarVisualRango();
+            Toast.fire({
+                icon: 'info',
+                title: '📏 Rango marcado: arrastra la línea ámbar para definir el tramo y haz clic derecho encima para eliminar'
+            });
+        }
+
+        function quitarMarcaRango() {
+            rangeSelection = null;
+            actualizarVisualRango();
+        }
+
+        async function clonarElementoConCorte(item, newStart, newTrimStart, newTrimEnd) {
+            if (item.type === 'video') {
+                const v = document.createElement('video');
+                v.src = item.url;
+                v.muted = true;
+                v.volume = (item.volume !== undefined ? item.volume : 100) / 100;
+                v.playsInline = true;
+                v.preload = 'auto';
+                hiddenMediaPool.appendChild(v);
+                await new Promise(r => { v.onloadedmetadata = r; v.onerror = r; });
+                return {
+                    ...item,
+                    id: nextClipId++,
+                    videoEl: v,
+                    start: newStart,
+                    trimStart: newTrimStart,
+                    trimEnd: newTrimEnd,
+                    transition: null
+                };
+            }
+            if (item.type === 'audio') {
+                const a = document.createElement('audio');
+                a.src = item.url;
+                a.preload = 'auto';
+                a.volume = (item.volume !== undefined ? item.volume : 100) / 100;
+                a.muted = (item.volume === 0);
+                hiddenMediaPool.appendChild(a);
+                return {
+                    ...item,
+                    id: nextClipId++,
+                    audioEl: a,
+                    start: newStart,
+                    trimStart: newTrimStart,
+                    trimEnd: newTrimEnd
+                };
+            }
+            return {
+                ...item,
+                id: nextClipId++,
+                start: newStart,
+                trimStart: newTrimStart,
+                trimEnd: newTrimEnd,
+                transition: null
+            };
+        }
+
+        async function eliminarRangoMarcado(cerrarHueco = false) {
+            if (!rangeSelection) return;
+            const rStart = Math.min(rangeSelection.startSec, rangeSelection.endSec);
+            const rEnd = Math.max(rangeSelection.startSec, rangeSelection.endSec);
+            if (rEnd - rStart < 0.05) {
+                Toast.fire({ icon: 'info', title: 'Arrastra primero un extremo del rango para darle amplitud' });
+                return;
+            }
+            if (isPlayingPreview) detenerTodoProceso(false);
+            guardarPasoHistorial();
+
+            const rangeDur = rEnd - rStart;
+            const nuevosClips = [];
+
+            for (const c of timelineClips) {
+                const cStart = c.start;
+                const cEnd = finClip(c);
+
+                // El clip queda completamente antes del rango
+                if (cEnd <= rStart + 0.001) {
+                    nuevosClips.push(c);
+                    continue;
+                }
+
+                // El clip queda completamente después del rango
+                if (cStart >= rEnd - 0.001) {
+                    c.start = cerrarHueco ? Math.max(0, Number((c.start - rangeDur).toFixed(2))) : c.start;
+                    nuevosClips.push(c);
+                    continue;
+                }
+
+                // El rango cubre todo el clip: se elimina
+                if (cStart >= rStart - 0.001 && cEnd <= rEnd + 0.001) {
+                    if (c.videoEl) c.videoEl.pause();
+                    if (c.audioEl) c.audioEl.pause();
+                    continue;
+                }
+
+                // El rango recorta el inicio del clip (solapa izquierda)
+                if (cStart >= rStart && cStart < rEnd && cEnd > rEnd) {
+                    const recorteIzq = rEnd - cStart;
+                    c.trimStart = Number((c.trimStart + recorteIzq).toFixed(2));
+                    c.start = cerrarHueco ? rStart : rEnd;
+                    if (durClip(c) >= 0.2) nuevosClips.push(c);
+                    continue;
+                }
+
+                // El rango recorta el final del clip (solapa derecha)
+                if (cStart < rStart && cEnd > rStart && cEnd <= rEnd) {
+                    const recorteDer = cEnd - rStart;
+                    c.trimEnd = Math.max(c.trimStart + 0.2, Number((c.trimEnd - recorteDer).toFixed(2)));
+                    nuevosClips.push(c);
+                    continue;
+                }
+
+                // El rango queda por dentro del clip: se divide en parte izquierda y parte derecha
+                if (cStart < rStart && cEnd > rEnd) {
+                    const durParteIzq = rStart - cStart;
+                    const durHuecoDentro = rEnd - rStart;
+                    const trimEndParteIzq = Math.max(c.trimStart + 0.2, Number((c.trimStart + durParteIzq).toFixed(2)));
+                    const trimStartParteDer = Math.min(c.trimEnd - 0.2, Number((trimEndParteIzq + durHuecoDentro).toFixed(2)));
+                    const trimEndParteDer = c.trimEnd;
+
+                    c.trimEnd = trimEndParteIzq;
+                    if (durClip(c) >= 0.2) nuevosClips.push(c);
+
+                    const startParteDer = cerrarHueco ? rStart : rEnd;
+                    if (trimEndParteDer - trimStartParteDer >= 0.2) {
+                        const parteDer = await clonarElementoConCorte(c, startParteDer, trimStartParteDer, trimEndParteDer);
+                        nuevosClips.push(parteDer);
+                    }
+                }
+            }
+
+            timelineClips = nuevosClips;
+            if (selectedClipId && !timelineClips.some(x => x.id === selectedClipId)) {
+                selectedClipId = null;
+            }
+            rangeSelection = null;
+            actualizarTodoUI();
+            saltarATiempo(Math.min(rStart, obtenerDuracionTotal()));
+            Toast.fire({
+                icon: 'success',
+                title: cerrarHueco ? '🧲 Rango eliminado y clips unidos' : '🗑️ Rango eliminado'
+            });
+        }
+
         timelineRuler.addEventListener('pointerdown', (e) => {
             const total = obtenerDuracionTotal();
             if (total <= 0 || isRendering) return;
@@ -1259,8 +1529,7 @@
             if (total <= 0 || isRendering) return;
             e.stopPropagation();
             e.preventDefault();
-            tlContextMenu.style.display = 'none';
-            mediaContextMenu.style.display = 'none';
+            cerrarTodosLosMenusContextuales();
             if (isPlayingPreview) detenerTodoProceso(false);
             draggingPlayhead = true;
             timelinePlayhead.setPointerCapture(e.pointerId);
@@ -1279,9 +1548,92 @@
             }
         });
 
+        timelinePlayhead.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            cerrarTodosLosMenusContextuales();
+            if (obtenerDuracionTotal() <= 0 || isRendering) return;
+            ctxClearRangeFromPlayhead.classList.toggle('d-none', !rangeSelection);
+            playheadContextMenu.style.left = `${Math.min(window.innerWidth - 225, e.clientX)}px`;
+            playheadContextMenu.style.top = `${Math.max(10, e.clientY - 68)}px`;
+            playheadContextMenu.style.display = 'block';
+        });
+
+        ctxMarkRangeHere.addEventListener('click', () => {
+            cerrarTodosLosMenusContextuales();
+            marcarRangoEnCabezal();
+        });
+
+        ctxClearRangeFromPlayhead.addEventListener('click', () => {
+            cerrarTodosLosMenusContextuales();
+            quitarMarcaRango();
+        });
+
+        // Arrastre de extremos del rango marcado (#rangeStartMarker y #rangeEndMarker)
+        const iniciarDragExtremoRango = (edge, e) => {
+            if (e.button !== 0 || !rangeSelection || isRendering) return;
+            e.stopPropagation();
+            e.preventDefault();
+            cerrarTodosLosMenusContextuales();
+            if (isPlayingPreview) detenerTodoProceso(false);
+            draggingRangeEdge = edge;
+            (edge === 'start' ? rangeStartMarker : rangeEndMarker).setPointerCapture(e.pointerId);
+        };
+
+        rangeStartMarker.addEventListener('pointerdown', (e) => iniciarDragExtremoRango('start', e));
+        rangeEndMarker.addEventListener('pointerdown', (e) => iniciarDragExtremoRango('end', e));
+
+        window.addEventListener('pointermove', (e) => {
+            if (!draggingRangeEdge || !rangeSelection) return;
+            const t = Number(obtenerTiempoDesdeClienteXEnTracks(e.clientX).toFixed(2));
+            if (draggingRangeEdge === 'start') {
+                rangeSelection.startSec = t;
+            } else {
+                rangeSelection.endSec = t;
+            }
+            actualizarVisualRango();
+            saltarATiempo(t);
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (draggingRangeEdge) {
+                const marker = draggingRangeEdge === 'start' ? rangeStartMarker : rangeEndMarker;
+                draggingRangeEdge = null;
+                try { marker.releasePointerCapture(e.pointerId); } catch {}
+            }
+        });
+
+        const abrirMenuRango = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            cerrarTodosLosMenusContextuales();
+            if (!rangeSelection || isRendering) return;
+            rangeContextMenu.style.left = `${Math.min(window.innerWidth - 225, e.clientX)}px`;
+            rangeContextMenu.style.top = `${Math.max(10, e.clientY - 96)}px`;
+            rangeContextMenu.style.display = 'block';
+        };
+
+        rangeSelectionBand.addEventListener('contextmenu', abrirMenuRango);
+        rangeStartMarker.addEventListener('contextmenu', abrirMenuRango);
+        rangeEndMarker.addEventListener('contextmenu', abrirMenuRango);
+
+        ctxDeleteRangeGap.addEventListener('click', () => {
+            cerrarTodosLosMenusContextuales();
+            eliminarRangoMarcado(false);
+        });
+
+        ctxDeleteRangeRipple.addEventListener('click', () => {
+            cerrarTodosLosMenusContextuales();
+            eliminarRangoMarcado(true);
+        });
+
+        ctxClearRangeBand.addEventListener('click', () => {
+            cerrarTodosLosMenusContextuales();
+            quitarMarcaRango();
+        });
+
         window.addEventListener('click', (e) => {
-            tlContextMenu.style.display = 'none';
-            mediaContextMenu.style.display = 'none';
+            cerrarTodosLosMenusContextuales();
             if (!e.target.closest('.media-row-card') && selectedMediaId !== null) {
                 selectedMediaId = null;
                 renderizarMediaBin();
@@ -1289,32 +1641,32 @@
         });
 
         ctxSeparateAudio.addEventListener('click', () => {
-            tlContextMenu.style.display = 'none';
+            cerrarTodosLosMenusContextuales();
             separarVideoYAudio();
         });
         ctxSplitHere.addEventListener('click', () => {
-            tlContextMenu.style.display = 'none';
+            cerrarTodosLosMenusContextuales();
             dividirClipEnCabezal();
         });
         ctxTrimToCursor.addEventListener('click', () => {
-            tlContextMenu.style.display = 'none';
+            cerrarTodosLosMenusContextuales();
             recortarFinalHastaCabezal();
         });
         ctxMoveTrackUp.addEventListener('click', () => {
-            tlContextMenu.style.display = 'none';
+            cerrarTodosLosMenusContextuales();
             btnTrackUp.click();
         });
         ctxMoveTrackDown.addEventListener('click', () => {
-            tlContextMenu.style.display = 'none';
+            cerrarTodosLosMenusContextuales();
             btnTrackDown.click();
         });
         ctxDeleteClip.addEventListener('click', () => {
-            tlContextMenu.style.display = 'none';
+            cerrarTodosLosMenusContextuales();
             btnDeleteSelected.click();
         });
 
         ctxDeleteMedia.addEventListener('click', () => {
-            mediaContextMenu.style.display = 'none';
+            cerrarTodosLosMenusContextuales();
             if (contextMediaId !== null) {
                 eliminarMedioImportado(contextMediaId);
                 contextMediaId = null;
@@ -1478,7 +1830,7 @@
                 card.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    tlContextMenu.style.display = 'none';
+                    cerrarTodosLosMenusContextuales();
                     selectedMediaId = item.id;
                     contextMediaId = item.id;
                     renderizarMediaBin();
@@ -2120,8 +2472,7 @@
                 if (e.button !== 0) return;
                 e.stopPropagation();
                 e.preventDefault();
-                tlContextMenu.style.display = 'none';
-                mediaContextMenu.style.display = 'none';
+                cerrarTodosLosMenusContextuales();
                 if (isRendering) return;
                 if (isPlayingPreview) detenerTodoProceso(false);
 
@@ -2159,7 +2510,7 @@
             el.addEventListener('contextmenu', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                mediaContextMenu.style.display = 'none';
+                cerrarTodosLosMenusContextuales();
                 if (isRendering) return;
                 if (isPlayingPreview) detenerTodoProceso(false);
 
@@ -2252,6 +2603,7 @@
         function actualizarTodoUI() {
             renderizarReglaTiempo();
             renderizarPistas();
+            actualizarVisualRango();
             actualizarInspector();
             actualizarBotones();
         }
@@ -2259,7 +2611,9 @@
         function renderizarPistas() {
             const total = obtenerDuracionTotal();
             Array.from(tracksInnerContent.children).forEach(child => {
-                if (child.id !== 'timelinePlayhead') child.remove();
+                if (child.id !== 'timelinePlayhead' && child.id !== 'rangeSelectionBand' && child.id !== 'rangeStartMarker' && child.id !== 'rangeEndMarker') {
+                    child.remove();
+                }
             });
 
             const dropNewZone = document.createElement('div');
@@ -2293,7 +2647,7 @@
                 }
                 draggedLibraryPayload = null;
             });
-            tracksInnerContent.insertBefore(dropNewZone, timelinePlayhead);
+            tracksInnerContent.insertBefore(dropNewZone, rangeSelectionBand);
 
             for (let tIdx = trackCount - 1; tIdx >= 0; tIdx--) {
                 const row = document.createElement('div');
@@ -2368,7 +2722,7 @@
                     });
                 }
 
-                tracksInnerContent.insertBefore(row, timelinePlayhead);
+                tracksInnerContent.insertBefore(row, rangeSelectionBand);
             }
 
             if (total <= 0) {
@@ -2377,6 +2731,7 @@
             } else {
                 actualizarPlayhead(currentTimelineSec);
             }
+            actualizarVisualRango();
         }
 
         function actualizarInspector() {
@@ -2538,7 +2893,7 @@
         }
 
         tracksScrollArea.addEventListener('pointerdown', (e) => {
-            if (e.button !== 0 || e.target.closest('.tl-block') || e.target.closest('.new-track-dropzone') || e.target.closest('#timelinePlayhead')) return;
+            if (e.button !== 0 || e.target.closest('.tl-block') || e.target.closest('.new-track-dropzone') || e.target.closest('#timelinePlayhead') || e.target.closest('.range-edge-marker') || e.target.closest('#rangeSelectionBand')) return;
             const total = obtenerDuracionTotal();
             if (total <= 0 || isRendering) return;
             if (isPlayingPreview) detenerTodoProceso(false);
@@ -3240,6 +3595,7 @@
             selectedClipId = null;
             selectedMediaId = null;
             hoveredMediaId = null;
+            rangeSelection = null;
             timelineZoom = 1;
             timelineRuler.style.width = '100%';
             tracksInnerContent.style.width = '100%';
