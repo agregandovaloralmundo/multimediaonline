@@ -9,9 +9,36 @@
             window.history.back();
         }
     </script>
-    <title>Multimedia Online - Editor de Videos</title>
+    <title>Multimedia Online - Editor de Videos Multipista Gratis</title>
     <meta name="description" content="Editor de video multipista en el navegador: formatos para YouTube, TikTok, Reels e Instagram, regla de tiempo con minutos y segundos, pistas dinámicas, banco de videos sin marca de agua, GIFs animados y cámara flotante." />
+    <meta name="keywords" content="editor de video online, editor de video multipista, editar videos gratis, cortar video online, agregar texto a video, quitar fondo imagen, camara flotante, plataforma multimedia" />
     <meta name="author" content="Lic. Antonio Ramírez Bogantes" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://agregandovaloralmundo.github.io/multimediaonline/editor_videos.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Plataforma Multimedia" />
+    <meta property="og:title" content="Multimedia Online - Editor de Videos Multipista Gratis" />
+    <meta property="og:description" content="Edita videos, GIFs, imágenes y audios en el navegador con pistas dinámicas, zoom de línea de tiempo, rango de corte y formatos para redes sociales." />
+    <meta property="og:url" content="https://agregandovaloralmundo.github.io/multimediaonline/editor_videos.html" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Multimedia Online - Editor de Videos Multipista Gratis" />
+    <meta name="twitter:description" content="Estudio de edición de video en el navegador con múltiples pistas, textos, transiciones, cámara flotante y exportación." />
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Multimedia Online - Editor de Videos",
+        "url": "https://agregandovaloralmundo.github.io/multimediaonline/editor_videos.html",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any",
+        "inLanguage": "es",
+        "isAccessibleForFree": true,
+        "author": {
+            "@type": "Person",
+            "name": "Lic. Antonio Ramírez Bogantes"
+        }
+    }
+    </script>
     <link rel="icon" type="image/x-icon" href="img/principal.ico" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -489,7 +516,7 @@
                     <!-- COLUMNA IZQUIERDA: TÍTULO COMPACTO + EXPLORADOR VERTICAL -->
                     <div class="left-col-stack">
                         <div class="d-flex justify-content-between align-items-center px-1">
-                            <h5 class="mb-0 fw-bold text-dark" style="font-size: 1.05rem;" title="Estudio de edición multipista en el navegador">✂️ Editor de Videos</h5>
+                            <h1 class="mb-0 fw-bold text-dark" style="font-size: 1.05rem;" title="Estudio de edición multipista en el navegador">✂️ Editor de Videos</h1>
                             <button type="button" id="btnAddTrack" class="btn btn-outline-primary btn-sm py-0 px-2 fw-bold" style="font-size: 11px;" title="Agregar una nueva pista superior en la línea de tiempo">
                                 ➕ Nueva Pista
                             </button>
@@ -737,8 +764,8 @@
                                     <button type="button" id="downloadVideoBtn" class="btn btn-success btn-sm fw-bold py-0" disabled title="Descargar a tu carpeta de Descargas el video ya renderizado">
                                         ⬇️ Descargar Video
                                     </button>
-                                    <button type="button" id="clearAllBtn" class="btn btn-outline-dark btn-sm fw-bold py-0" disabled title="Vaciar todas las pistas, medios importados y búsquedas para iniciar un proyecto desde cero">
-                                        🧹 Limpiar Todo
+                                    <button type="button" id="clearAllBtn" class="btn btn-outline-dark btn-sm fw-bold py-0" disabled title="Limpiar todo y preparar para crear un nuevo video">
+                                        🧹 Limpiar para nuevo video
                                     </button>
                                 </div>
                             </div>
@@ -865,6 +892,11 @@
 
         // Backend Proxy seguro en Cloudflare
         const PIXABAY_PROXY_URL = "https://generador-ia.agregandovaloralmundo-arb.workers.dev/pixabay";
+
+        // Persistencia local en navegador (IndexedDB para archivos/medios + localStorage para ajustes ligeros)
+        const STORAGE_LS_KEY = "multimedia_editor_videos_state_v1";
+        const IDB_DB_NAME = "MultimediaEditorVideosDB";
+        const IDB_STORE_NAME = "session_assets";
 
         // Pestañas del Explorador Izquierdo
         document.querySelectorAll('[data-bin-tab]').forEach(btn => {
@@ -1026,9 +1058,284 @@
         let tlDragState = null;
         let scrubbingRuler = false;
         let draggingPlayhead = false;
+        let isRestoringSession = false;
+        let saveSessionTimer = null;
 
         const Toast = Swal.mixin({
             toast: true, position: 'top-end', showConfirmButton: false, timer: 2300, timerProgressBar: true
+        });
+
+        /* ============================================================
+           AUTOGUARDADO Y RECUPERACIÓN EN NAVEGADOR (INDEXEDDB + LOCALSTORAGE)
+           ============================================================ */
+        function abrirBaseDatosLocal() {
+            return new Promise((resolve, reject) => {
+                if (!('indexedDB' in window)) return reject(new Error('IndexedDB no disponible'));
+                const req = indexedDB.open(IDB_DB_NAME, 1);
+                req.onupgradeneeded = (ev) => {
+                    const db = ev.target.result;
+                    if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
+                        db.createObjectStore(IDB_STORE_NAME);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function escribirEnIndexedDB(key, val) {
+            const db = await abrirBaseDatosLocal();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+                tx.objectStore(IDB_STORE_NAME).put(val, key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function leerDeIndexedDB(key) {
+            const db = await abrirBaseDatosLocal();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(IDB_STORE_NAME, 'readonly');
+                const req = tx.objectStore(IDB_STORE_NAME).get(key);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function borrarEnIndexedDB(key) {
+            const db = await abrirBaseDatosLocal();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+                tx.objectStore(IDB_STORE_NAME).delete(key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        function guardarAjustesRapidosLocalStorage() {
+            try {
+                const meta = {
+                    aspect: aspectSelect.value,
+                    filter: filterSelect.value,
+                    trackCount,
+                    currentTimelineSec,
+                    rangeSelection,
+                    textLibrary,
+                    savedAt: Date.now()
+                };
+                localStorage.setItem(STORAGE_LS_KEY, JSON.stringify(meta));
+            } catch {}
+        }
+
+        async function persistirSesionCompleta() {
+            if (isRestoringSession) return;
+            guardarAjustesRapidosLocalStorage();
+            try {
+                const blobCache = new Map();
+                for (const m of mediaLibrary) {
+                    if (m.url && !blobCache.has(m.url)) {
+                        const resp = await fetch(m.url);
+                        const blob = await resp.blob();
+                        blobCache.set(m.url, { blob, type: blob.type || '' });
+                    }
+                }
+                for (const c of timelineClips) {
+                    if (c.url && !blobCache.has(c.url)) {
+                        const resp = await fetch(c.url);
+                        const blob = await resp.blob();
+                        blobCache.set(c.url, { blob, type: blob.type || '' });
+                    }
+                }
+
+                const mediaSerializados = mediaLibrary.map(m => ({
+                    id: m.id,
+                    kind: m.kind,
+                    name: m.name,
+                    urlKey: m.url || null,
+                    duration: m.duration
+                }));
+
+                const clipsSerializados = timelineClips.map(c => ({
+                    id: c.id,
+                    trackIndex: c.trackIndex,
+                    type: c.type,
+                    name: c.name,
+                    urlKey: c.url || null,
+                    text: c.text || null,
+                    color: c.color || null,
+                    fontFamily: c.fontFamily || null,
+                    fontScale: c.fontScale || 100,
+                    bgMode: c.bgMode || 'dark',
+                    volume: c.volume !== undefined ? c.volume : 100,
+                    start: c.start,
+                    rawDuration: c.rawDuration,
+                    trimStart: c.trimStart,
+                    trimEnd: c.trimEnd,
+                    zoom: c.zoom || 100,
+                    xNorm: c.xNorm !== undefined ? c.xNorm : 0,
+                    yNorm: c.yNorm !== undefined ? c.yNorm : 0,
+                    wNorm: c.wNorm !== undefined ? c.wNorm : 1.0,
+                    transition: c.transition ? { ...c.transition } : null
+                }));
+
+                const assets = {};
+                blobCache.forEach((entry, key) => {
+                    assets[key] = entry;
+                });
+
+                await escribirEnIndexedDB('current_session', {
+                    nextMediaId,
+                    nextClipId,
+                    trackCount,
+                    selectedClipId,
+                    currentTimelineSec,
+                    rangeSelection,
+                    aspect: aspectSelect.value,
+                    filter: filterSelect.value,
+                    textLibrary,
+                    mediaLibrary: mediaSerializados,
+                    clips: clipsSerializados,
+                    assets
+                });
+            } catch (err) {
+                console.warn('No se pudo autoguardar en IndexedDB:', err);
+            }
+        }
+
+        function programarAutoguardado() {
+            if (isRestoringSession) return;
+            guardarAjustesRapidosLocalStorage();
+            if (saveSessionTimer) clearTimeout(saveSessionTimer);
+            saveSessionTimer = setTimeout(() => {
+                persistirSesionCompleta();
+            }, 350);
+        }
+
+        async function limpiarPersistenciaLocal() {
+            if (saveSessionTimer) {
+                clearTimeout(saveSessionTimer);
+                saveSessionTimer = null;
+            }
+            try { localStorage.removeItem(STORAGE_LS_KEY); } catch {}
+            try { await borrarEnIndexedDB('current_session'); } catch {}
+        }
+
+        async function restaurarSesionGuardada() {
+            isRestoringSession = true;
+            try {
+                const guardado = await leerDeIndexedDB('current_session');
+                if (!guardado) return;
+
+                if (Array.isArray(guardado.textLibrary) && guardado.textLibrary.length) {
+                    textLibrary = guardado.textLibrary;
+                    renderizarTextBin();
+                }
+
+                if (guardado.aspect) {
+                    aspectSelect.value = guardado.aspect;
+                    const asp = aspectSelect.value;
+                    if (asp === '9:16') { renderCanvas.width = 540; renderCanvas.height = 960; }
+                    else if (asp === '1:1') { renderCanvas.width = 720; renderCanvas.height = 720; }
+                    else if (asp === '4:5') { renderCanvas.width = 720; renderCanvas.height = 900; }
+                    else if (asp === '21:9') { renderCanvas.width = 960; renderCanvas.height = 410; }
+                    else { renderCanvas.width = 854; renderCanvas.height = 480; }
+                }
+
+                if (guardado.filter) {
+                    filterSelect.value = guardado.filter;
+                }
+
+                const urlMap = new Map();
+                const assets = guardado.assets || {};
+                for (const [oldKey, entry] of Object.entries(assets)) {
+                    if (entry && entry.blob) {
+                        urlMap.set(oldKey, URL.createObjectURL(entry.blob));
+                    }
+                }
+
+                const mediosRestaurados = [];
+                for (const m of (guardado.mediaLibrary || [])) {
+                    const localUrl = m.urlKey ? (urlMap.get(m.urlKey) || null) : null;
+                    if (m.kind === 'gif' && localUrl) {
+                        const img = new Image();
+                        img.src = localUrl;
+                        await new Promise(r => { img.onload = r; img.onerror = r; });
+                        const resp = await fetch(localUrl);
+                        const buf = await resp.arrayBuffer();
+                        const gifData = await decodificarGifAnimado(buf, img);
+                        mediosRestaurados.push({ ...m, url: localUrl, imgEl: img, gifData });
+                    } else if (m.kind === 'image' && localUrl) {
+                        const img = new Image();
+                        img.src = localUrl;
+                        await new Promise(r => { img.onload = r; img.onerror = r; });
+                        mediosRestaurados.push({ ...m, url: localUrl, imgEl: img });
+                    } else if (localUrl) {
+                        mediosRestaurados.push({ ...m, url: localUrl });
+                    }
+                }
+                mediaLibrary = mediosRestaurados;
+                renderizarMediaBin();
+
+                const clipsRestaurados = [];
+                for (const item of (guardado.clips || [])) {
+                    const localUrl = item.urlKey ? (urlMap.get(item.urlKey) || null) : null;
+                    if (item.type === 'video' && localUrl) {
+                        const v = document.createElement('video');
+                        v.src = localUrl;
+                        v.muted = true;
+                        v.volume = (item.volume !== undefined ? item.volume : 100) / 100;
+                        v.playsInline = true;
+                        v.preload = 'auto';
+                        hiddenMediaPool.appendChild(v);
+                        await new Promise(r => { v.onloadedmetadata = r; v.onerror = r; });
+                        clipsRestaurados.push({ ...item, url: localUrl, videoEl: v });
+                    } else if (item.type === 'audio' && localUrl) {
+                        const a = document.createElement('audio');
+                        a.src = localUrl;
+                        a.preload = 'auto';
+                        a.volume = (item.volume !== undefined ? item.volume : 100) / 100;
+                        a.muted = (item.volume === 0);
+                        hiddenMediaPool.appendChild(a);
+                        clipsRestaurados.push({ ...item, url: localUrl, audioEl: a });
+                    } else if ((item.type === 'gif' || item.type === 'image') && localUrl) {
+                        const img = new Image();
+                        img.src = localUrl;
+                        await new Promise(r => { img.onload = r; img.onerror = r; });
+                        let gifData = null;
+                        if (item.type === 'gif') {
+                            const resp = await fetch(localUrl);
+                            const buf = await resp.arrayBuffer();
+                            gifData = await decodificarGifAnimado(buf, img);
+                        }
+                        clipsRestaurados.push({ ...item, url: localUrl, imgEl: img, gifData });
+                    } else {
+                        clipsRestaurados.push({ ...item, url: localUrl });
+                    }
+                }
+
+                trackCount = Math.max(3, guardado.trackCount || 3);
+                nextMediaId = Math.max(mediaLibrary.length + 1, guardado.nextMediaId || 1);
+                nextClipId = Math.max(clipsRestaurados.length + 1, guardado.nextClipId || 1);
+                timelineClips = clipsRestaurados;
+                selectedClipId = guardado.selectedClipId || null;
+                rangeSelection = guardado.rangeSelection ? { ...guardado.rangeSelection } : null;
+                currentTimelineSec = guardado.currentTimelineSec || 0;
+
+                actualizarTodoUI();
+                saltarATiempo(currentTimelineSec);
+                if (timelineClips.length > 0 || mediaLibrary.length > 0) {
+                    Toast.fire({ icon: 'info', title: '💾 Sesión recuperada automáticamente' });
+                }
+            } catch (err) {
+                console.warn('No se pudo restaurar la sesión previa:', err);
+            } finally {
+                isRestoringSession = false;
+            }
+        }
+
+        window.addEventListener('beforeunload', () => {
+            guardarAjustesRapidosLocalStorage();
         });
 
         function cerrarTodosLosMenusContextuales() {
@@ -1079,6 +1386,7 @@
             if (undoStack.length > MAX_HISTORY) undoStack.shift();
             redoStack = [];
             actualizarBotonesHistorial();
+            programarAutoguardado();
         }
 
         async function restaurarEstadoHistorial(snap) {
@@ -1122,6 +1430,7 @@
             timelineClips = reconstruidos;
             actualizarTodoUI();
             saltarATiempo(currentTimelineSec);
+            programarAutoguardado();
         }
 
         async function ejecutarDeshacer() {
@@ -1210,8 +1519,13 @@
             else if (asp === '21:9') { renderCanvas.width = 960; renderCanvas.height = 410; }
             else { renderCanvas.width = 854; renderCanvas.height = 480; }
             dibujarEscena(currentTimelineSec);
+            programarAutoguardado();
         }
         aspectSelect.addEventListener('change', aplicarAspectoCanvas);
+        filterSelect.addEventListener('change', () => {
+            dibujarEscena(currentTimelineSec);
+            programarAutoguardado();
+        });
 
         function dibujarFondoBase() {
             ctx.fillStyle = '#111827';
@@ -1351,6 +1665,7 @@
             const endInit = Math.min(total, Number((t + Math.max(0.5, total * 0.04)).toFixed(2)));
             rangeSelection = { startSec: t, endSec: endInit };
             actualizarVisualRango();
+            programarAutoguardado();
             Toast.fire({
                 icon: 'info',
                 title: '📏 Rango marcado: arrastra la línea ámbar para definir el tramo y haz clic derecho encima para eliminar'
@@ -1360,6 +1675,7 @@
         function quitarMarcaRango() {
             rangeSelection = null;
             actualizarVisualRango();
+            programarAutoguardado();
         }
 
         async function clonarElementoConCorte(item, newStart, newTrimStart, newTrimEnd) {
@@ -1426,27 +1742,23 @@
                 const cStart = c.start;
                 const cEnd = finClip(c);
 
-                // El clip queda completamente antes del rango
                 if (cEnd <= rStart + 0.001) {
                     nuevosClips.push(c);
                     continue;
                 }
 
-                // El clip queda completamente después del rango
                 if (cStart >= rEnd - 0.001) {
                     c.start = cerrarHueco ? Math.max(0, Number((c.start - rangeDur).toFixed(2))) : c.start;
                     nuevosClips.push(c);
                     continue;
                 }
 
-                // El rango cubre todo el clip: se elimina
                 if (cStart >= rStart - 0.001 && cEnd <= rEnd + 0.001) {
                     if (c.videoEl) c.videoEl.pause();
                     if (c.audioEl) c.audioEl.pause();
                     continue;
                 }
 
-                // El rango recorta el inicio del clip (solapa izquierda)
                 if (cStart >= rStart && cStart < rEnd && cEnd > rEnd) {
                     const recorteIzq = rEnd - cStart;
                     c.trimStart = Number((c.trimStart + recorteIzq).toFixed(2));
@@ -1455,7 +1767,6 @@
                     continue;
                 }
 
-                // El rango recorta el final del clip (solapa derecha)
                 if (cStart < rStart && cEnd > rStart && cEnd <= rEnd) {
                     const recorteDer = cEnd - rStart;
                     c.trimEnd = Math.max(c.trimStart + 0.2, Number((c.trimEnd - recorteDer).toFixed(2)));
@@ -1463,7 +1774,6 @@
                     continue;
                 }
 
-                // El rango queda por dentro del clip: se divide en parte izquierda y parte derecha
                 if (cStart < rStart && cEnd > rEnd) {
                     const durParteIzq = rStart - cStart;
                     const durHuecoDentro = rEnd - rStart;
@@ -1489,6 +1799,7 @@
             rangeSelection = null;
             actualizarTodoUI();
             saltarATiempo(Math.min(rStart, obtenerDuracionTotal()));
+            programarAutoguardado();
             Toast.fire({
                 icon: 'success',
                 title: cerrarHueco ? '🧲 Rango eliminado y clips unidos' : '🗑️ Rango eliminado'
@@ -1519,6 +1830,7 @@
             if (scrubbingRuler) {
                 scrubbingRuler = false;
                 try { timelineRuler.releasePointerCapture(e.pointerId); } catch {}
+                programarAutoguardado();
             }
         });
 
@@ -1545,6 +1857,7 @@
             if (draggingPlayhead) {
                 draggingPlayhead = false;
                 try { timelinePlayhead.releasePointerCapture(e.pointerId); } catch {}
+                programarAutoguardado();
             }
         });
 
@@ -1600,6 +1913,7 @@
                 const marker = draggingRangeEdge === 'start' ? rangeStartMarker : rangeEndMarker;
                 draggingRangeEdge = null;
                 try { marker.releasePointerCapture(e.pointerId); } catch {}
+                programarAutoguardado();
             }
         });
 
@@ -1761,6 +2075,7 @@
             binFileInput.value = '';
             renderizarMediaBin();
             actualizarBotones();
+            programarAutoguardado();
             Toast.fire({ icon: 'success', title: `${files.length} archivo(s) listos en tu Explorador` });
         });
 
@@ -1776,6 +2091,7 @@
             if (hoveredMediaId === mediaId) hoveredMediaId = null;
             renderizarMediaBin();
             actualizarBotones();
+            programarAutoguardado();
             Toast.fire({ icon: 'info', title: `🗑️ Medio "${eliminado.name}" eliminado` });
         }
 
@@ -1993,6 +2309,7 @@
             textLibrary.unshift({ id: 't' + Date.now(), text: txt, color: customTextColor.value || '#ffffff' });
             customTextDraft.value = '';
             renderizarTextBin();
+            programarAutoguardado();
             Toast.fire({ icon: 'success', title: 'Texto creado: arrástralo o haz doble clic para editarlo' });
         });
 
@@ -2048,6 +2365,7 @@
                             });
                             renderizarMediaBin();
                             actualizarBotones();
+                            programarAutoguardado();
                             document.querySelector('[data-bin-tab="media"]').click();
                             Toast.fire({ icon: 'success', title: '¡Fondo eliminado! Arrástrala a una pista superior' });
                         };
@@ -2149,6 +2467,7 @@
             selectedClipId = nuevoClip.id;
             actualizarTodoUI();
             saltarATiempo(startSec + 0.05);
+            programarAutoguardado();
             return nuevoClip;
         }
 
@@ -2177,6 +2496,7 @@
                 timelineClips.push(nuevoClip);
                 selectedClipId = nuevoClip.id;
                 actualizarTodoUI();
+                programarAutoguardado();
                 return;
             }
 
@@ -2217,6 +2537,7 @@
                     trackIndex,
                     type: mediaItem.kind,
                     name: mediaItem.name,
+                    url: mediaItem.url || null,
                     imgEl: mediaItem.imgEl,
                     gifData: mediaItem.gifData || null,
                     start: startSec,
@@ -2234,6 +2555,7 @@
             }
             actualizarTodoUI();
             saltarATiempo(startSec + 0.05);
+            programarAutoguardado();
         }
 
         /* ============================================================
@@ -2274,6 +2596,7 @@
                 c.bgMode = modalTextBgMode.value;
                 actualizarTodoUI();
                 dibujarEscena(currentTimelineSec);
+                programarAutoguardado();
                 Toast.fire({ icon: 'success', title: 'Rótulo actualizado' });
             }
             textEditorModal.hide();
@@ -2343,6 +2666,7 @@
             selectedClipId = audioSeparado.id;
             actualizarTodoUI();
             saltarATiempo(currentTimelineSec);
+            programarAutoguardado();
             Toast.fire({
                 icon: 'success',
                 title: `🎵 Video y audio separados (Audio en Pista ${pistaAudioDestino + 1}, Video en Pista ${c.trackIndex + 1})`
@@ -2416,6 +2740,7 @@
             selectedClipId = clon.id;
             actualizarTodoUI();
             saltarATiempo(t);
+            programarAutoguardado();
             Toast.fire({ icon: 'success', title: '✂️ Clip dividido en dos partes' });
         }
 
@@ -2434,6 +2759,7 @@
             c.trimEnd = Math.min(maxE, c.trimStart + nuevaDur);
             actualizarTodoUI();
             saltarATiempo(Math.min(t, obtenerDuracionTotal()));
+            programarAutoguardado();
             Toast.fire({ icon: 'success', title: `✂️ Final recortado en ${fmtTime(finClip(c))}` });
         }
 
@@ -2449,6 +2775,7 @@
             c.trimEnd = Math.min(maxE, c.trimStart + nuevaDur);
             actualizarTodoUI();
             saltarATiempo(0);
+            programarAutoguardado();
             Toast.fire({ icon: 'success', title: `🧲 Ajustado exactamente a ${fmtTime(finClip(c))}` });
         });
 
@@ -2598,6 +2925,7 @@
                 guardarPasoHistorial(snapshotAntes);
             }
             actualizarTodoUI();
+            programarAutoguardado();
         });
 
         function actualizarTodoUI() {
@@ -2806,6 +3134,7 @@
                 el.muted = (volPct === 0);
             }
             renderizarPistas();
+            programarAutoguardado();
         });
 
         inspStart.addEventListener('change', () => {
@@ -2815,6 +3144,7 @@
             c.start = Math.max(0, parseFloat(inspStart.value) || 0);
             actualizarTodoUI();
             saltarATiempo(currentTimelineSec);
+            programarAutoguardado();
         });
 
         inspDur.addEventListener('change', () => {
@@ -2826,6 +3156,7 @@
             c.trimEnd = Math.min(maxE, c.trimStart + nuevaDur);
             actualizarTodoUI();
             saltarATiempo(currentTimelineSec);
+            programarAutoguardado();
         });
 
         inspZoom.addEventListener('input', () => {
@@ -2843,6 +3174,7 @@
                 c.zoom = val;
             }
             dibujarEscena(currentTimelineSec);
+            programarAutoguardado();
         });
 
         btnTrackUp.addEventListener('click', () => {
@@ -2853,6 +3185,7 @@
             if (c.trackIndex >= trackCount) trackCount = c.trackIndex + 1;
             actualizarTodoUI();
             dibujarEscena(currentTimelineSec);
+            programarAutoguardado();
         });
 
         btnTrackDown.addEventListener('click', () => {
@@ -2865,6 +3198,7 @@
             }
             actualizarTodoUI();
             dibujarEscena(currentTimelineSec);
+            programarAutoguardado();
         });
 
         btnDeleteSelected.addEventListener('click', () => {
@@ -2879,6 +3213,7 @@
             selectedClipId = null;
             actualizarTodoUI();
             saltarATiempo(currentTimelineSec);
+            programarAutoguardado();
         });
 
         /* ============================================================
@@ -3334,6 +3669,7 @@
                 }
                 dragCanvasTarget = null;
                 try { renderCanvas.releasePointerCapture(e.pointerId); } catch {}
+                programarAutoguardado();
             }
         });
 
@@ -3589,7 +3925,7 @@
             a.remove();
         });
 
-        clearAllBtn.addEventListener('click', () => {
+        clearAllBtn.addEventListener('click', async () => {
             detenerTodoProceso(true);
             timelineClips = [];
             selectedClipId = null;
@@ -3622,13 +3958,15 @@
             statusBadge.textContent = 'Listo';
             actualizarTodoUI();
             dibujarFondoBase();
-            Toast.fire({ icon: 'success', title: '🧹 Todo el estudio quedó limpio y en blanco' });
+            await limpiarPersistenciaLocal();
+            Toast.fire({ icon: 'success', title: '🧹 Listo para crear un nuevo video' });
         });
 
         limpiarListaBancoOnline();
         renderizarReglaTiempo();
         renderizarPistas();
         dibujarFondoBase();
+        restaurarSesionGuardada();
     })();
     </script>
 </body>
