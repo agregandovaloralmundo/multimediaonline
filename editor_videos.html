@@ -755,7 +755,7 @@
                                             ↪️ Rehacer
                                         </button>
                                     </div>
-                                    <button type="button" id="previewBtn" class="btn btn-outline-primary btn-sm fw-bold py-0" disabled title="Solo vista previa: reproducir o pausar sin renderizar">
+                                    <button type="button" id="previewBtn" class="btn btn-outline-primary btn-sm fw-bold py-0" disabled title="Solo vista previa: reproducir o detener sin renderizar">
                                         ▶️ Reproducir Todo
                                     </button>
                                     <button type="button" id="renderBtn" class="btn btn-danger btn-sm fw-bold py-0 mt-1" disabled title="Iniciar manualmente el renderizado del video (puedes cancelarlo en cualquier momento)">
@@ -3691,6 +3691,10 @@
                 renderBtn.innerHTML = soloCam ? '🔴 Grabar Cámara' : '🎬 Renderizar Video';
             }
 
+            if (!isPlayingPreview) {
+                previewBtn.innerHTML = '▶️ Reproducir Todo';
+            }
+
             clearAllBtn.disabled = !hayAlgoQueLimpiar || isRendering;
             actualizarBotonesHistorial();
         }
@@ -3713,14 +3717,15 @@
             actualizarBotones();
         }
 
-        // Botón 1: SOLO VISTA PREVIA (nunca inicia renderizado)
+        // Botón 1: SOLO VISTA PREVIA (alterna entre Reproducir Todo y Detener; nunca inicia renderizado)
         previewBtn.addEventListener('click', (e) => {
             if (e && e.isTrusted === false) return;
             if (isRendering) return;
             if (isPlayingPreview) {
                 detenerTodoProceso(false);
                 statusBadge.className = 'badge bg-light text-secondary border';
-                statusBadge.textContent = 'Pausado';
+                statusBadge.textContent = 'Detenido';
+                programarAutoguardado();
                 return;
             }
             iniciarVistaPrevia();
@@ -3772,9 +3777,9 @@
             detenerTodoProceso(false);
 
             isPlayingPreview = true;
-            previewBtn.innerHTML = '⏹️ Pausar';
+            previewBtn.innerHTML = '⏹️ Detener';
             statusBadge.className = 'badge bg-primary';
-            statusBadge.textContent = '▶️ Vista Previa';
+            statusBadge.textContent = '▶️ Reproduciendo';
 
             const startOffset = (currentTimelineSec >= total - 0.15) ? 0 : currentTimelineSec;
             sincronizarMediosEnTiempo(startOffset, true);
