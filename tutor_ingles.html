@@ -159,6 +159,38 @@
             color: #93c5fd;
             margin-top: 2px;
         }
+        #songSyncBar {
+            margin-top: 6px;
+            padding: 5px 8px;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid #334155;
+            border-radius: 7px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            font-size: 11.5px;
+        }
+        #songSyncLines {
+            max-height: 64px;
+            overflow-y: auto;
+            margin-top: 4px;
+            padding: 4px 6px;
+            background: rgba(2, 6, 23, 0.75);
+            border-radius: 6px;
+            display: none;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+        .song-line-item {
+            padding: 1px 5px;
+            border-radius: 4px;
+            color: #cbd5e1;
+        }
+        .song-line-item.active-song-line {
+            background: #facc15;
+            color: #0f172a;
+            font-weight: 700;
+        }
 
         /* Caja 2 y 3: Fila doble de Transcripción en Vivo + Comparador Escrito */
         .dual-boxes-row {
@@ -293,7 +325,11 @@
                             <option value="1.12">⚡ Fluido nativo (1.12x)</option>
                         </select>
 
-                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Pega una estrofa de una canción en inglés para analizar cómo se escribe y cómo se pronuncia">
+                        <button type="button" id="btnConversationMode" class="btn btn-info btn-sm fw-bold text-dark" title="Haz que Alex y Sophia conversen entre sí en voz alta sobre un tema o situación que escribas">
+                            💬 Conversación
+                        </button>
+
+                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Sube música o pega una estrofa en inglés para procesar sincronía y practicar pronunciación">
                             🎶 Practicar Canción
                         </button>
                     </div>
@@ -346,6 +382,13 @@
                             </div>
                             <div id="karaokeEnglishBox">Pulsa "▶️ Iniciar Clase Interactiva" para comenzar a practicar.</div>
                             <div id="spanishSubBox">🇪🇸 Aquí verás la traducción al español de cada frase que pronuncie tu profesor.</div>
+
+                            <div id="songSyncBar">
+                                <div class="spinner-border spinner-border-sm text-warning" role="status" id="songSyncSpinner"></div>
+                                <span id="songSyncStatusText" class="text-warning fw-semibold">Procesando sincronía de música y texto...</span>
+                                <button type="button" id="btnStopSongAudio" class="btn btn-outline-warning btn-sm py-0 px-2 ms-auto d-none" style="font-size:10.5px;">⏹️ Parar música</button>
+                            </div>
+                            <div id="songSyncLines"></div>
                         </div>
 
                         <!-- CAJAS 2 Y 3: LO QUE DICES EN VIVO + CORRECCIÓN DE ESCRITURA -->
@@ -374,15 +417,18 @@
                         <!-- CAJA 4: CUADERNO DE LA LECCIÓN + ENTRADA DE TEXTO MANUAL -->
                         <div class="live-board-card notebook-card">
                             <div class="board-label text-primary">
-                                <span>📓 Cuaderno de la Clase (Historial de práctica)</span>
-                                <button type="button" id="btnClearNotebook" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:10px;" title="Limpiar el historial de esta sesión">🧹 Limpiar cuaderno</button>
+                                <span>📓 Cuaderno de la Clase · <span id="lessonBadgeText">Lección 1</span></span>
+                                <div class="d-flex gap-1">
+                                    <button type="button" id="btnExportLesson" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:10px;" title="Descargar esta lección en un archivo de texto">💾 Exportar</button>
+                                    <button type="button" id="btnClearNotebook" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:10px;" title="Exportar si deseas y limpiar el cuaderno para una nueva lección">🧹 Limpiar cuaderno</button>
+                                </div>
                             </div>
 
                             <div id="chatFeed"></div>
 
                             <!-- Barra de escritura manual / preguntas en español -->
                             <div class="d-flex gap-2 align-items-center mt-2 pt-1 border-top">
-                                <input type="text" id="userTextInput" class="form-control form-control-sm" placeholder="Escribe una oración en inglés para revisarla, o pregunta en español (ej: ¿Cómo se dice 'tengo que trabajar hoy'?)..." title="Escribe aquí en inglés o español y pulsa Enviar">
+                                <input type="text" id="userTextInput" class="form-control form-control-sm" placeholder="Escribe una oración en inglés para revisarla, o pregunta en español (ej: ¿Cómo se dice 'quiero comprar zapatos en esta Navidad'?)..." title="Escribe aquí en inglés o español y pulsa Enviar">
                                 <button type="button" id="btnSendText" class="btn btn-primary btn-sm fw-bold px-3" title="Enviar texto al profesor para revisión">
                                     Revisar y Enviar ➤
                                 </button>
@@ -397,23 +443,54 @@
         <script src="footer.js"></script>
     </div>
 
-    <!-- Modal para Practicar Inglés con Letras de Canciones -->
+    <!-- Modal para Conversación entre Alex y Sophia sobre un Tema Específico -->
+    <div class="modal fade" id="conversationTopicModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-info border-2">
+                <div class="modal-header bg-info text-dark py-2">
+                    <h6 class="modal-title fw-bold">💬 Conversación en Vivo entre Prof. Alex y Prof. Sophia</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body text-start small">
+                    <p class="mb-2 text-muted">Escribe el tema o situación en español o inglés (por ejemplo: <i>chofer de Uber conversando con pasajeros extranjeros, medicina, carpintería o compras navideñas</i>). Ambos hablarán por turnos y quedará guardado en tu cuaderno:</p>
+                    <label class="form-label fw-bold mb-1">Tema o situación de la conversación:</label>
+                    <input type="text" id="convTopicInput" class="form-control form-control-sm mb-2" placeholder="Ej: Pasajeros extranjeros subiéndose a un Uber, destino y tráfico...">
+                    <label class="form-label fw-bold mb-1">Cantidad de turnos de diálogo:</label>
+                    <select id="convTurnsSelect" class="form-select form-select-sm">
+                        <option value="4" selected>4 turnos (charla corta)</option>
+                        <option value="6">6 turnos (charla completa)</option>
+                    </select>
+                </div>
+                <div class="modal-footer py-1">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="btnAcceptConversation" class="btn btn-primary btn-sm fw-bold">Aceptar y Escuchar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Practicar Inglés con Música y Letras -->
     <div class="modal fade" id="songPracticeModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-warning border-2">
                 <div class="modal-header bg-warning text-dark py-2">
-                    <h6 class="modal-title fw-bold">🎶 Practicar Escritura y Pronunciación con una Canción</h6>
+                    <h6 class="modal-title fw-bold">🎶 Practicar Escritura y Pronunciación con Música</h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body text-start small">
-                    <p class="mb-2 text-muted">Pega una estrofa en inglés. El profesor la pondrá en la caja sincronizada palabra por palabra y te explicará cómo pronunciarla:</p>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold mb-1">1. Subir archivo de música / audio (opcional):</label>
+                        <input type="file" id="songAudioFileInput" class="form-control form-control-sm" accept="audio/*">
+                    </div>
+                    <p class="mb-1 text-muted">2. Pega una o varias líneas de la letra en inglés (si subís música, se sincronizan las líneas durante la reproducción):</p>
                     <textarea id="songLyricsInput" class="form-control" rows="4" placeholder="Ejemplo:
-I want to break free from your lies
-You're so self satisfied I don't need you..."></textarea>
+I want to buy new shoes this Christmas
+Walking down the street with a big smile
+Sing along and practice every single word..."></textarea>
                 </div>
                 <div class="modal-footer py-1">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" id="btnAnalyzeSong" class="btn btn-primary btn-sm fw-bold">🗣️ Cargar en Pantalla y Escuchar</button>
+                    <button type="button" id="btnAnalyzeSong" class="btn btn-primary btn-sm fw-bold">🗣️ Procesar Sincronía y Reproducir</button>
                 </div>
             </div>
         </div>
@@ -425,6 +502,9 @@ You're so self satisfied I don't need you..."></textarea>
         'use strict';
 
         const WORKER_BASE_URL = "https://generador-ia.agregandovaloralmundo-arb.workers.dev";
+        const TUTOR_LS_KEY = "multimedia_tutor_ingles_state_v1";
+        const TUTOR_IDB_NAME = "MultimediaTutorInglesDB";
+        const TUTOR_IDB_STORE = "audio_tracks";
 
         const avatarCanvas = document.getElementById('avatarCanvas');
         const ctx = avatarCanvas.getContext('2d');
@@ -443,18 +523,33 @@ You're so self satisfied I don't need you..."></textarea>
 
         const karaokeEnglishBox = document.getElementById('karaokeEnglishBox');
         const spanishSubBox = document.getElementById('spanishSubBox');
+        const songSyncBar = document.getElementById('songSyncBar');
+        const songSyncSpinner = document.getElementById('songSyncSpinner');
+        const songSyncStatusText = document.getElementById('songSyncStatusText');
+        const btnStopSongAudio = document.getElementById('btnStopSongAudio');
+        const songSyncLines = document.getElementById('songSyncLines');
+
         const studentSpokenBox = document.getElementById('studentSpokenBox');
         const confidenceTag = document.getElementById('confidenceTag');
         const writtenCorrectionBox = document.getElementById('writtenCorrectionBox');
         const btnHearCorrection = document.getElementById('btnHearCorrection');
 
         const chatFeed = document.getElementById('chatFeed');
+        const lessonBadgeText = document.getElementById('lessonBadgeText');
+        const btnExportLesson = document.getElementById('btnExportLesson');
         const btnClearNotebook = document.getElementById('btnClearNotebook');
         const userTextInput = document.getElementById('userTextInput');
         const btnSendText = document.getElementById('btnSendText');
 
+        const btnConversationMode = document.getElementById('btnConversationMode');
+        const conversationTopicModal = new bootstrap.Modal(document.getElementById('conversationTopicModal'));
+        const convTopicInput = document.getElementById('convTopicInput');
+        const convTurnsSelect = document.getElementById('convTurnsSelect');
+        const btnAcceptConversation = document.getElementById('btnAcceptConversation');
+
         const btnSongMode = document.getElementById('btnSongMode');
         const songPracticeModal = new bootstrap.Modal(document.getElementById('songPracticeModal'));
+        const songAudioFileInput = document.getElementById('songAudioFileInput');
         const songLyricsInput = document.getElementById('songLyricsInput');
         const btnAnalyzeSong = document.getElementById('btnAnalyzeSong');
 
@@ -466,14 +561,142 @@ You're so self satisfied I don't need you..."></textarea>
         let targetWidth = 1;
         let blinkAmount = 0;
 
+        let lessonNumber = 1;
+        let notebookEntries = [];
         let lastEnglishReply = "Hello! Welcome to your English class. Tell me, what is your name and what do you do?";
         let lastSpanishReply = "¡Hola! Bienvenido a tu clase de inglés. Dime, ¿cómo te llamas y a qué te dedicas?";
         let lastCorrectedSentence = "";
         let conversationHistory = [];
         let voicesList = [];
 
+        let dialogueQueue = [];
+        let isDialoguePlaying = false;
+        let songAudioEl = null;
+        let songAudioUrl = null;
+        let songSyncTimer = null;
+
         /* ============================================================
-           1. AVATAR ANIMADO EN CANVAS (HOMBRE / MUJER CON SINCRONIZACIÓN LABIAL)
+           PERSISTENCIA EN LOCALSTORAGE + INDEXEDDB PARA MÚSICA Y LECCIONES
+           ============================================================ */
+        function abrirTutorDB() {
+            return new Promise((resolve, reject) => {
+                if (!('indexedDB' in window)) return reject(new Error('IndexedDB no disponible'));
+                const req = indexedDB.open(TUTOR_IDB_NAME, 1);
+                req.onupgradeneeded = (ev) => {
+                    const db = ev.target.result;
+                    if (!db.objectStoreNames.contains(TUTOR_IDB_STORE)) {
+                        db.createObjectStore(TUTOR_IDB_STORE);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function guardarAudioEnDB(blob) {
+            try {
+                const db = await abrirTutorDB();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(TUTOR_IDB_STORE, 'readwrite');
+                    tx.objectStore(TUTOR_IDB_STORE).put(blob, 'uploaded_song_blob');
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            } catch {}
+        }
+
+        async function leerAudioEnDB() {
+            try {
+                const db = await abrirTutorDB();
+                return await new Promise((resolve, reject) => {
+                    const tx = db.transaction(TUTOR_IDB_STORE, 'readonly');
+                    const req = tx.objectStore(TUTOR_IDB_STORE).get('uploaded_song_blob');
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch {
+                return null;
+            }
+        }
+
+        async function borrarAudioEnDB() {
+            try {
+                const db = await abrirTutorDB();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(TUTOR_IDB_STORE, 'readwrite');
+                    tx.objectStore(TUTOR_IDB_STORE).delete('uploaded_song_blob');
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            } catch {}
+        }
+
+        function guardarEstadoTutor() {
+            try {
+                const payload = {
+                    gender: currentGender,
+                    level: levelSelect.value,
+                    rate: rateSelect.value,
+                    lessonNumber,
+                    lastEnglishReply,
+                    lastSpanishReply,
+                    lastCorrectedSentence,
+                    notebookEntries,
+                    conversationHistory
+                };
+                localStorage.setItem(TUTOR_LS_KEY, JSON.stringify(payload));
+            } catch {}
+        }
+
+        async function restaurarEstadoTutor() {
+            try {
+                const raw = localStorage.getItem(TUTOR_LS_KEY);
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    if (data.gender === 'female' || data.gender === 'male') {
+                        currentGender = data.gender;
+                        optFemale.checked = currentGender === 'female';
+                        optMale.checked = currentGender === 'male';
+                        avatarNameTag.textContent = currentGender === 'female'
+                            ? '👩 Prof. Sophia · EN-US'
+                            : '👨 Prof. Alex · EN-US';
+                    }
+                    if (data.level) levelSelect.value = data.level;
+                    if (data.rate) rateSelect.value = data.rate;
+                    if (data.lessonNumber) {
+                        lessonNumber = data.lessonNumber;
+                        lessonBadgeText.textContent = `Lección ${lessonNumber}`;
+                    }
+                    if (data.lastEnglishReply) {
+                        lastEnglishReply = data.lastEnglishReply;
+                        lastSpanishReply = data.lastSpanishReply || '';
+                        prepararCajaKaraoke(lastEnglishReply, lastSpanishReply);
+                    }
+                    if (data.lastCorrectedSentence) {
+                        lastCorrectedSentence = data.lastCorrectedSentence;
+                        btnHearCorrection.classList.remove('d-none');
+                    }
+                    if (Array.isArray(data.conversationHistory)) {
+                        conversationHistory = data.conversationHistory;
+                    }
+                    if (Array.isArray(data.notebookEntries) && data.notebookEntries.length) {
+                        notebookEntries = data.notebookEntries;
+                        chatFeed.innerHTML = '';
+                        notebookEntries.forEach(item => renderizarEntradaCuadernoDOM(item));
+                    }
+                }
+
+                const savedBlob = await leerAudioEnDB();
+                if (savedBlob) {
+                    if (songAudioUrl) URL.revokeObjectURL(songAudioUrl);
+                    songAudioUrl = URL.createObjectURL(savedBlob);
+                    songAudioEl = new Audio(songAudioUrl);
+                }
+            } catch {}
+        }
+
+        /* ============================================================
+1. AVATAR ANIMADO EN CANVAS (HOMBRE / MUJER CON SINCRONIZACIÓN LABIAL)
            ============================================================ */
         function dibujarAvatar(ts) {
             const w = avatarCanvas.width;
@@ -499,7 +722,6 @@ You're so self satisfied I don't need you..."></textarea>
                 ctx.fill();
             }
 
-            // Cabello largo si es mujer
             if (currentGender === 'female') {
                 ctx.fillStyle = '#3b1d14';
                 ctx.beginPath();
@@ -507,7 +729,6 @@ You're so self satisfied I don't need you..."></textarea>
                 ctx.fill();
             }
 
-            // Cuello y vestimenta
             ctx.fillStyle = currentGender === 'male' ? '#d99b72' : '#e5ad89';
             ctx.fillRect(cx - 24, cy + 58, 48, 42);
 
@@ -524,19 +745,16 @@ You're so self satisfied I don't need you..."></textarea>
             ctx.closePath();
             ctx.fill();
 
-            // Rostro
             ctx.fillStyle = currentGender === 'male' ? '#e6ab82' : '#f1be9c';
             ctx.beginPath();
             ctx.ellipse(cx, cy - 6, 66, 82, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Orejas
             ctx.beginPath();
             ctx.ellipse(cx - 67, cy - 4, 9, 16, 0, 0, Math.PI * 2);
             ctx.ellipse(cx + 67, cy - 4, 9, 16, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Cabello frontal
             ctx.fillStyle = currentGender === 'male' ? '#1e293b' : '#4a2518';
             ctx.beginPath();
             if (currentGender === 'male') {
@@ -549,7 +767,6 @@ You're so self satisfied I don't need you..."></textarea>
             }
             ctx.fill();
 
-            // Cejas
             const browLift = isSpeaking ? mouthOpenness * 3.5 : 0;
             ctx.strokeStyle = currentGender === 'male' ? '#1e293b' : '#3b1d14';
             ctx.lineWidth = currentGender === 'male' ? 4.5 : 3.2;
@@ -561,7 +778,6 @@ You're so self satisfied I don't need you..."></textarea>
             ctx.quadraticCurveTo(cx + 27, cy - 35 - browLift, cx + 42, cy - 30 - browLift);
             ctx.stroke();
 
-            // Ojos
             [-27, 27].forEach(offsetX => {
                 const ex = cx + offsetX;
                 const ey = cy - 14;
@@ -590,7 +806,6 @@ You're so self satisfied I don't need you..."></textarea>
                 }
             });
 
-            // Nariz
             ctx.strokeStyle = 'rgba(120, 68, 42, 0.45)';
             ctx.lineWidth = 2.2;
             ctx.beginPath();
@@ -599,7 +814,6 @@ You're so self satisfied I don't need you..."></textarea>
             ctx.lineTo(cx + 4, cy + 14);
             ctx.stroke();
 
-            // Boca sincronizada
             const my = cy + 34;
             const mw = 21 * mouthWidthFactor;
             const mh = Math.max(2.5, mouthOpenness * 17);
@@ -630,7 +844,7 @@ You're so self satisfied I don't need you..."></textarea>
                 ctx.fill();
 
                 ctx.strokeStyle = currentGender === 'male' ? '#9a3412' : '#be123c';
-                ctx.lineWidth = currentGender === 'male' ? 2.5 : 3.2;
+                ctx.lineWidth = 2.5;
                 ctx.beginPath();
                 ctx.ellipse(cx, my + 2, mw, mh, 0, 0, Math.PI * 2);
                 ctx.stroke();
@@ -642,7 +856,7 @@ You're so self satisfied I don't need you..."></textarea>
         requestAnimationFrame(dibujarAvatar);
 
         /* ============================================================
-           2. CAJA KARAOKE PALABRA POR PALABRA + VOZ NEURONAL EN-US
+2. CAJA KARAOKE PALABRA POR PALABRA + VOZ NEURONAL EN-US
            ============================================================ */
         function cargarVoces() {
             voicesList = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
@@ -664,6 +878,9 @@ You're so self satisfied I don't need you..."></textarea>
             for (const kw of lista) {
                 const match = enVoices.find(v => v.name.toLowerCase().includes(kw));
                 if (match) return match;
+            }
+            if (genero === 'female' && enVoices.length > 1) {
+                return enVoices[1];
             }
             return enVoices[0];
         }
@@ -710,30 +927,35 @@ You're so self satisfied I don't need you..."></textarea>
             return { open: 0.62, width: 1.0 };
         }
 
-        function hablarConAvatar(textoIngles, textoEspanol, velocidadForzada = null) {
-            if (!('speechSynthesis' in window)) return;
+        function hablarConAvatar(textoIngles, textoEspanol, velocidadForzada = null, generoForzado = null, onDoneCallback = null) {
+            if (!('speechSynthesis' in window)) {
+                if (onDoneCallback) onDoneCallback();
+                return;
+            }
             window.speechSynthesis.cancel();
 
+            const speakerGender = generoForzado || currentGender;
             lastEnglishReply = textoIngles;
             lastSpanishReply = textoEspanol || '';
             prepararCajaKaraoke(textoIngles, textoEspanol);
+            guardarEstadoTutor();
 
             const utter = new SpeechSynthesisUtterance(textoIngles);
             utter.lang = 'en-US';
+            utter.volume = 1.0;
             utter.rate = velocidadForzada || parseFloat(rateSelect.value) || 0.92;
-            utter.pitch = currentGender === 'female' ? 1.08 : 0.96;
+            utter.pitch = speakerGender === 'female' ? 1.12 : 0.92;
 
-            const voz = seleccionarVozIngles(currentGender);
+            const voz = seleccionarVozIngles(speakerGender);
             if (voz) utter.voice = voz;
 
             let fallbackPulse = null;
-            let wordStepIdx = 0;
             const spans = Array.from(karaokeEnglishBox.querySelectorAll('.k-word'));
 
             utter.onstart = () => {
                 isSpeaking = true;
                 tutorStatusBadge.className = 'badge bg-primary';
-                tutorStatusBadge.textContent = '🗣️ Profesor hablando...';
+                tutorStatusBadge.textContent = speakerGender === 'female' ? '🗣️ Prof. Sophia hablando...' : '🗣️ Prof. Alex hablando...';
                 targetOpenness = 0.65;
 
                 fallbackPulse = setInterval(() => {
@@ -760,8 +982,11 @@ You're so self satisfied I don't need you..."></textarea>
                 targetWidth = 1;
                 if (fallbackPulse) clearInterval(fallbackPulse);
                 spans.forEach(sp => sp.classList.remove('active-word'));
-                tutorStatusBadge.className = 'badge bg-success-subtle text-success border border-success-subtle';
-                tutorStatusBadge.textContent = 'Tu turno · Pulsa 🎙️ Hablar';
+                if (!isDialoguePlaying) {
+                    tutorStatusBadge.className = 'badge bg-success-subtle text-success border border-success-subtle';
+                    tutorStatusBadge.textContent = 'Tu turno · Pulsa 🎙️ Hablar';
+                }
+                if (onDoneCallback) onDoneCallback();
             };
 
             utter.onend = finalizar;
@@ -770,13 +995,14 @@ You're so self satisfied I don't need you..."></textarea>
         }
 
         /* ============================================================
-           3. BOTONES DE CONTROL DEL AVATAR (INICIAR, DETENER, REPETIR)
+3. BOTONES DE CONTROL DEL AVATAR (INICIAR, DETENER, REPETIR)
            ============================================================ */
         function actualizarGeneroAvatar(saludar = true) {
             currentGender = optFemale.checked ? 'female' : 'male';
             avatarNameTag.textContent = currentGender === 'female'
                 ? '👩 Prof. Sophia · EN-US'
                 : '👨 Prof. Alex · EN-US';
+            guardarEstadoTutor();
             if (saludar) {
                 const en = currentGender === 'female'
                     ? "Hi! I am Sophia, your English teacher. Press the microphone button and tell me how you are today."
@@ -784,12 +1010,14 @@ You're so self satisfied I don't need you..."></textarea>
                 const es = currentGender === 'female'
                     ? "¡Hola! Soy Sophia, tu profesora de inglés. Presiona el botón del micrófono y dime cómo estás hoy."
                     : "¡Hola! Soy Alex, tu profesor de inglés. Presiona el botón del micrófono y dime cómo estás hoy.";
-                agregarAlCuaderno('tutor', en, es);
+                agregarAlCuaderno('tutor', en, es, currentGender);
                 hablarConAvatar(en, es);
             }
         }
         optMale.addEventListener('change', () => actualizarGeneroAvatar(true));
         optFemale.addEventListener('change', () => actualizarGeneroAvatar(true));
+        levelSelect.addEventListener('change', guardarEstadoTutor);
+        rateSelect.addEventListener('change', guardarEstadoTutor);
 
         btnStartClass.addEventListener('click', () => {
             actualizarGeneroAvatar(true);
@@ -803,7 +1031,21 @@ You're so self satisfied I don't need you..."></textarea>
             hablarConAvatar(lastEnglishReply, lastSpanishReply);
         });
 
+        function detenerMusicaSincronizada() {
+            if (songSyncTimer) {
+                clearInterval(songSyncTimer);
+                songSyncTimer = null;
+            }
+            if (songAudioEl) {
+                try { songAudioEl.pause(); } catch {}
+            }
+            btnStopSongAudio.classList.add('d-none');
+        }
+
         btnStopClass.addEventListener('click', () => {
+            isDialoguePlaying = false;
+            dialogueQueue = [];
+            detenerMusicaSincronizada();
             if (window.speechSynthesis) window.speechSynthesis.cancel();
             if (recognition && listeningNow) recognition.stop();
             isSpeaking = false;
@@ -819,7 +1061,7 @@ You're so self satisfied I don't need you..."></textarea>
         });
 
         /* ============================================================
-           4. RECONOCIMIENTO DE VOZ EN VIVO (TRANSCRIPCIÓN INSTANTÁNEA)
+4. RECONOCIMIENTO DE VOZ EN VIVO (TRANSCRIPCIÓN INSTANTÁNEA)
            ============================================================ */
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognition = null;
@@ -828,11 +1070,13 @@ You're so self satisfied I don't need you..."></textarea>
         if (SpeechRec) {
             recognition = new SpeechRec();
             recognition.lang = 'en-US';
-            recognition.interimResults = true; // Escribe en la caja mientras el usuario habla
+            recognition.interimResults = true;
             recognition.maxAlternatives = 3;
 
             recognition.onstart = () => {
                 listeningNow = true;
+                isDialoguePlaying = false;
+                dialogueQueue = [];
                 if (window.speechSynthesis) window.speechSynthesis.cancel();
                 btnMicTalk.classList.add('mic-pulse');
                 btnMicTalk.innerHTML = '⏹️ Escuchando... (Habla)';
@@ -894,7 +1138,7 @@ You're so self satisfied I don't need you..."></textarea>
         });
 
         /* ============================================================
-           5. COMPARADOR ESCRITO Y EVALUACIÓN DEL PROFESOR
+5. COMPARADOR ESCRITO, PREGUNTAS EN ESPAÑOL Y EVALUACIÓN DEL PROFESOR
            ============================================================ */
         function mostrarComparacionEscrita(fraseUsuario, fraseCorrecta, explicacionEs, esPerfecta) {
             btnHearCorrection.classList.add('d-none');
@@ -905,6 +1149,7 @@ You're so self satisfied I don't need you..."></textarea>
                     <div><span class="fix-highlight">✅ ¡Excelente escritura y pronunciación!</span></div>
                     <div class="mt-1 text-dark">Así se escribe correctamente: <b>"${fraseUsuario}"</b></div>
                 `;
+                guardarEstadoTutor();
                 return;
             }
 
@@ -916,36 +1161,101 @@ You're so self satisfied I don't need you..."></textarea>
                 <div class="mt-1">✅ <b>Se escribe así:</b> <span class="fix-highlight">${fraseCorrecta}</span></div>
                 <div class="mt-1 text-dark" style="font-size:11.5px;">💡 ${explicacionEs}</div>
             `;
+            guardarEstadoTutor();
         }
 
-        function agregarAlCuaderno(rol, textoEn, textoEs = '') {
+        function renderizarEntradaCuadernoDOM(item) {
             const div = document.createElement('div');
-            div.className = `msg-row ${rol === 'user' ? 'msg-user' : 'msg-tutor'}`;
-            if (rol === 'user') {
-                div.innerHTML = `<b>🧑 Tú:</b> ${textoEn}`;
+            div.className = `msg-row ${item.rol === 'user' ? 'msg-user' : 'msg-tutor'}`;
+            if (item.rol === 'user') {
+                div.innerHTML = `<b>🧑 Tú:</b> ${item.textoEn}`;
             } else {
-                const prof = currentGender === 'female' ? '👩 Prof. Sophia' : '👨 Prof. Alex';
+                const speaker = item.speaker || currentGender;
+                const prof = speaker === 'female' ? '👩 Prof. Sophia' : '👨 Prof. Alex';
                 div.innerHTML = `
                     <div class="d-flex justify-content-between">
                         <b class="text-primary">${prof}:</b>
                         <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none btn-mini-play" style="font-size:11px;">🔊 Oír</button>
                     </div>
-                    <div class="fw-semibold">${textoEn}</div>
-                    ${textoEs ? `<div class="text-muted" style="font-size:11px;">🇪🇸 ${textoEs}</div>` : ''}
+                    <div class="fw-semibold">${item.textoEn}</div>
+                    ${item.textoEs ? `<div class="text-muted" style="font-size:11px;">🇪🇸 ${item.textoEs}</div>` : ''}
                 `;
                 div.querySelector('.btn-mini-play').addEventListener('click', () => {
-                    hablarConAvatar(textoEn, textoEs);
+                    hablarConAvatar(item.textoEn, item.textoEs, null, speaker);
                 });
             }
             chatFeed.appendChild(div);
             chatFeed.scrollTop = chatFeed.scrollHeight;
         }
 
+        function agregarAlCuaderno(rol, textoEn, textoEs = '', speaker = null) {
+            const entry = { rol, textoEn, textoEs, speaker: speaker || currentGender };
+            notebookEntries.push(entry);
+            renderizarEntradaCuadernoDOM(entry);
+            guardarEstadoTutor();
+        }
+
+        function responderPreguntaEnEspanolLocal(texto) {
+            const low = texto.toLowerCase();
+            const compraMatch = low.match(/(?:cómo se dice|como se dice|cómo digo|como digo)\s+["']?(.+?)["']?(?:\s*\?)?$/i);
+            const frasePedida = compraMatch ? compraMatch[1].trim() : '';
+
+            if (/zapatos/.test(low) && /navidad/.test(low)) {
+                return {
+                    corrected: "I want to buy shoes this Christmas.",
+                    explain: "En inglés se dice 'I want to buy shoes this Christmas' (o 'for Christmas' para regalar en Navidad). Evita usar 'in this Christmas'.",
+                    replyEn: "I want to buy shoes this Christmas! You can also say 'I want to buy shoes for Christmas.' Would you like to practice saying it?",
+                    replyEs: "Se dice 'I want to buy shoes this Christmas' (o 'for Christmas'). ¿Querés practicar diciéndolo en voz alta?"
+                };
+            }
+
+            if (frasePedida) {
+                return {
+                    corrected: frasePedida.charAt(0).toUpperCase() + frasePedida.slice(1),
+                    explain: `Para expresar "${frasePedida}" de forma natural en inglés, escuchá cómo suena en la lectura sincronizada y repetila con el micrófono.`,
+                    replyEn: `To express "${frasePedida}" naturally in English, listen carefully to this example and try repeating it out loud.`,
+                    replyEs: `Para decir "${frasePedida}" de forma natural en inglés, escuchá el ejemplo y probá repetirlo.`
+                };
+            }
+
+            if (/\b(cómo se dice|como se dice|qué significa|que significa|traduce|en inglés|en ingles)\b/i.test(low)) {
+                return {
+                    corrected: "How do you say that in English?",
+                    explain: "Podés escribir o preguntar en español qué frase querés decir y te muestro cómo se escribe y pronuncia en inglés.",
+                    replyEn: "Ask me any phrase in Spanish and I will show you how to say and write it naturally in English!",
+                    replyEs: "¡Preguntame cualquier frase en español y te muestro cómo se dice y escribe en inglés!"
+                };
+            }
+
+            return null;
+        }
+
         function evaluarGramaticaYEscrituraLocal(frase, confianza) {
             const raw = frase.trim();
             const low = raw.toLowerCase();
 
-            // 1. Edad con "have" en lugar de "am"
+            const preguntaEs = responderPreguntaEnEspanolLocal(raw);
+            if (preguntaEs) {
+                return {
+                    perfect: false,
+                    corrected: preguntaEs.corrected,
+                    explain: preguntaEs.explain,
+                    replyEn: preguntaEs.replyEn,
+                    replyEs: preguntaEs.replyEs
+                };
+            }
+
+            if (/\bbuy shoes in this christmas\b/i.test(low)) {
+                const corr = raw.replace(/\bin this christmas\b/i, "this Christmas");
+                return {
+                    perfect: false,
+                    corrected: corr,
+                    explain: "En inglés no se usa 'in' antes de 'this Christmas'; se dice 'this Christmas' o 'for Christmas'.",
+                    replyEn: `Great idea! Just write "${corr}" without "in" before "this Christmas". What color of shoes are you looking for?`,
+                    replyEs: `¡Buena idea! Escribí "${corr}" sin "in" antes de "this Christmas". ¿De qué color buscás los zapatos?`
+                };
+            }
+
             const mAge = low.match(/\bi have (\d+) years?( old)?\b/);
             if (mAge) {
                 const corr = `I am ${mAge[1]} years old.`;
@@ -958,7 +1268,6 @@ You're so self satisfied I don't need you..."></textarea>
                 };
             }
 
-            // 2. "Yesterday I go..."
             if (/\byesterday i go\b/.test(low)) {
                 const corr = raw.replace(/yesterday i go/i, "Yesterday I went");
                 return {
@@ -970,7 +1279,6 @@ You're so self satisfied I don't need you..."></textarea>
                 };
             }
 
-            // 3. "I am agree"
             if (/\bi am agree\b/.test(low)) {
                 const corr = raw.replace(/i am agree/i, "I agree");
                 return {
@@ -982,7 +1290,6 @@ You're so self satisfied I don't need you..."></textarea>
                 };
             }
 
-            // 4. "I want learn" -> "I want to learn"
             if (/\bi want ([a-z]+)\b/.test(low) && !/\bi want (to|a|an|the|my|some|it|this|that)\b/.test(low)) {
                 const corr = raw.replace(/\bi want ([a-z]+)\b/i, "I want to $1");
                 return {
@@ -994,7 +1301,6 @@ You're so self satisfied I don't need you..."></textarea>
                 };
             }
 
-            // 5. Baja claridad fonética del micrófono
             if (confianza && confianza < 68) {
                 return {
                     perfect: false,
@@ -1023,7 +1329,6 @@ You're so self satisfied I don't need you..."></textarea>
             conversationHistory.push({ role: 'user', content: limpio });
             if (conversationHistory.length > 8) conversationHistory = conversationHistory.slice(-8);
 
-            // 1. Consulta al Worker de Cloudflare si tiene ruta /tutor configurada
             try {
                 const resp = await fetch(`${WORKER_BASE_URL}/tutor`, {
                     method: 'POST',
@@ -1048,18 +1353,18 @@ You're so self satisfied I don't need you..."></textarea>
                             data.correction_es || '',
                             !data.correction_es
                         );
-                        agregarAlCuaderno('tutor', data.reply_en, data.reply_es || '');
+                        agregarAlCuaderno('tutor', data.reply_en, data.reply_es || '', currentGender);
                         hablarConAvatar(data.reply_en, data.reply_es || '');
                         return;
                     }
                 }
             } catch {}
 
-            // 2. Evaluación local inmediata
             const fix = evaluarGramaticaYEscrituraLocal(limpio, confianza);
             if (fix) {
+                conversationHistory.push({ role: 'assistant', content: fix.replyEn });
                 mostrarComparacionEscrita(limpio, fix.corrected, fix.explain, false);
-                agregarAlCuaderno('tutor', fix.replyEn, fix.replyEs);
+                agregarAlCuaderno('tutor', fix.replyEn, fix.replyEs, currentGender);
                 hablarConAvatar(fix.replyEn, fix.replyEs);
                 return;
             }
@@ -1069,20 +1374,21 @@ You're so self satisfied I don't need you..."></textarea>
 
             const continuaciones = [
                 {
-                    en: `Well done! "${capitalizada}" is written and pronounced correctly. What do you like to do in your free time?`,
-                    es: `¡Bien hecho! "${capitalizada}" está bien escrito y pronunciado. ¿Qué te gusta hacer en tu tiempo libre?`
+                    en: `Well done! "${capitalizada}" is written and pronounced clearly. What else would you like to practice today?`,
+                    es: `¡Bien hecho! "${capitalizada}" está bien escrito y claro. ¿Qué más te gustaría practicar hoy?`
                 },
                 {
-                    en: `Great job! Your English is clear. Could you tell me what you did yesterday?`,
-                    es: `¡Gran trabajo! Tu inglés es claro. ¿Podrías decirme qué hiciste ayer?`
+                    en: `Great job! Your English sounds clear. Can you give me another example using that idea?`,
+                    es: `¡Gran trabajo! Tu inglés suena claro. ¿Podés darme otro ejemplo usando esa idea?`
                 },
                 {
-                    en: `Excellent! Keep going like that. What are your goals for this year?`,
-                    es: `¡Excelente! Sigue así. ¿Cuáles son tus metas para este año?`
+                    en: `Nice work! Keep practicing like that. What question do you have next?`,
+                    es: `¡Buen trabajo! Seguí practicando así. ¿Qué pregunta tenés ahora?`
                 }
             ];
             const nextTurn = continuaciones[conversationHistory.length % continuaciones.length];
-            agregarAlCuaderno('tutor', nextTurn.en, nextTurn.es);
+            conversationHistory.push({ role: 'assistant', content: nextTurn.en });
+            agregarAlCuaderno('tutor', nextTurn.en, nextTurn.es, currentGender);
             hablarConAvatar(nextTurn.en, nextTurn.es);
         }
 
@@ -1091,11 +1397,149 @@ You're so self satisfied I don't need you..."></textarea>
             if (e.key === 'Enter') procesarEntradaAlumno(userTextInput.value, false, 100);
         });
 
-        btnClearNotebook.addEventListener('click', () => {
+        /* ============================================================
+6. CONVERSACIÓN ENTRE ALEX Y SOPHIA + EXPORTAR LECCIÓN + LIMPIAR
+           ============================================================ */
+        function generarDialogoLocalPorTema(tema, turns) {
+            const tLow = tema.toLowerCase();
+            if (/uber|taxi|driver|pasajero|chofer|ride/.test(tLow)) {
+                const full = [
+                    { speaker: 'male', en: "Good afternoon! Welcome to the Uber. Where are we heading today?", es: "¡Buenas tardes! Bienvenidos al Uber. ¿Hacia dónde vamos hoy?" },
+                    { speaker: 'female', en: "Hi there! Could you take us to downtown please? We have a reservation.", es: "¡Hola! ¿Nos podrías llevar al centro por favor? Tenemos una reservación." },
+                    { speaker: 'male', en: "Sure thing! Traffic is a little heavy right now, so it will take about twenty minutes.", es: "¡Claro que sí! El tráfico está un poco pesado ahorita, así que tardará unos veinte minutos." },
+                    { speaker: 'female', en: "No problem at all. By the way, is it going to rain later today?", es: "No hay problema. Por cierto, ¿va a llover más tarde hoy?" },
+                    { speaker: 'male', en: "It looks cloudy, so carrying an umbrella is a smart idea.", es: "Se ve nublado, así que llevar sombrilla es buena idea." },
+                    { speaker: 'female', en: "Thank you so much for the helpful tip and the smooth ride!", es: "¡Muchas gracias por el buen consejo y por el viaje tan tranquilo!" }
+                ];
+                return full.slice(0, turns);
+            }
+
+            return [
+                { speaker: 'male', en: `Hey Sophia, let's practice a real conversation about ${tema}. How would you start?`, es: `Hola Sophia, practiquemos una conversación sobre ${tema}. ¿Cómo empezarías?` },
+                { speaker: 'female', en: `Hi Alex! About ${tema}, the most important thing is to listen carefully and answer politely.`, es: `¡Hola Alex! Sobre ${tema}, lo más importante es escuchar con atención y responder con educación.` },
+                { speaker: 'male', en: `That makes total sense. What is a common question people ask about ${tema}?`, es: `Tiene todo el sentido. ¿Cuál es una pregunta común sobre ${tema}?` },
+                { speaker: 'female', en: `People often ask how it works and how to solve everyday problems step by step.`, es: `La gente suele preguntar cómo funciona y cómo resolver problemas del día a día paso a paso.` },
+                { speaker: 'male', en: `Great! Let's invite our student to repeat one of these sentences in English.`, es: `¡Excelente! Invitemos al estudiante a repetir una de estas frases en inglés.` },
+                { speaker: 'female', en: `Yes! Repeat after us and practice your pronunciation with confidence.`, es: `¡Sí! Repetí con nosotros y practicá tu pronunciación con confianza.` }
+            ].slice(0, turns);
+        }
+
+        function reproducirSiguienteTurnoDialogo() {
+            if (!isDialoguePlaying || !dialogueQueue.length) {
+                isDialoguePlaying = false;
+                tutorStatusBadge.className = 'badge bg-success-subtle text-success border border-success-subtle';
+                tutorStatusBadge.textContent = 'Conversación finalizada · Cuaderno listo';
+                return;
+            }
+            const turno = dialogueQueue.shift();
+            agregarAlCuaderno('tutor', turno.en, turno.es, turno.speaker);
+            hablarConAvatar(turno.en, turno.es, null, turno.speaker, () => {
+                if (isDialoguePlaying) {
+                    setTimeout(reproducirSiguienteTurnoDialogo, 350);
+                }
+            });
+        }
+
+        btnConversationMode.addEventListener('click', () => {
+            convTopicInput.value = '';
+            conversationTopicModal.show();
+            setTimeout(() => convTopicInput.focus(), 200);
+        });
+
+        btnAcceptConversation.addEventListener('click', async () => {
+            const tema = convTopicInput.value.trim();
+            const turns = parseInt(convTurnsSelect.value, 10) || 4;
+            if (!tema) return;
+            conversationTopicModal.hide();
+
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            detenerMusicaSincronizada();
+            isDialoguePlaying = true;
+            tutorStatusBadge.className = 'badge bg-info text-dark';
+            tutorStatusBadge.textContent = '💬 Preparando diálogo...';
+
+            let dialogos = null;
+            try {
+                const resp = await fetch(`${WORKER_BASE_URL}/tutor`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        mode: 'dialogue',
+                        topic: tema,
+                        turns,
+                        level: levelSelect.value
+                    })
+                });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (Array.isArray(data.dialogue) && data.dialogue.length) {
+                        dialogos = data.dialogue;
+                    }
+                }
+            } catch {}
+
+            dialogueQueue = dialogos || generarDialogoLocalPorTema(tema, turns);
+            reproducirSiguienteTurnoDialogo();
+        });
+
+        function exportarLeccionActual() {
+            const lineas = [
+                `MULTIMEDIA ONLINE - ${lessonBadgeText.textContent.toUpperCase()}`,
+                `Fecha: ${new Date().toLocaleString('es-CR')}`,
+                `Nivel: ${levelSelect.value}`,
+                '----------------------------------------',
+                ''
+            ];
+            notebookEntries.forEach(item => {
+                if (item.rol === 'user') {
+                    lineas.push(`Tú: ${item.textoEn}`);
+                } else {
+                    const prof = item.speaker === 'female' ? 'Prof. Sophia' : 'Prof. Alex';
+                    lineas.push(`${prof} (EN): ${item.textoEn}`);
+                    if (item.textoEs) lineas.push(`Traducción (ES): ${item.textoEs}`);
+                }
+                lineas.push('');
+            });
+            const blob = new Blob([lineas.join('\n')], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Leccion_${lessonNumber}_Ingles_IA.txt`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        btnExportLesson.addEventListener('click', exportarLeccionActual);
+
+        btnClearNotebook.addEventListener('click', async () => {
+            if (notebookEntries.length > 0) {
+                const res = await Swal.fire({
+                    title: '¿Exportar antes de limpiar?',
+                    text: 'Podés guardar esta lección en un archivo de texto antes de vaciar el cuaderno.',
+                    icon: 'question',
+                    showCancelButton: true,
+                    showDenyButton: true,
+                    confirmButtonText: '💾 Exportar y limpiar',
+                    denyButtonText: '🧹 Solo limpiar',
+                    cancelButtonText: 'Cancelar'
+                });
+                if (res.isDismissed) return;
+                if (res.isConfirmed) exportarLeccionActual();
+            }
+
+            notebookEntries = [];
+            conversationHistory = [];
+            lastCorrectedSentence = '';
+            lessonNumber += 1;
+            lessonBadgeText.textContent = `Lección ${lessonNumber}`;
             chatFeed.innerHTML = '';
             studentSpokenBox.textContent = 'Tus palabras en inglés aparecerán aquí mientras hablas...';
             writtenCorrectionBox.textContent = 'Aquí verás comparada tu frase contra la forma correcta de escribirla y decirla en inglés.';
             btnHearCorrection.classList.add('d-none');
+            guardarEstadoTutor();
+            Toast.fire({ icon: 'success', title: `Cuaderno listo para ${lessonBadgeText.textContent}` });
         });
 
         document.querySelectorAll('.topic-btn').forEach(btn => {
@@ -1103,29 +1547,99 @@ You're so self satisfied I don't need you..."></textarea>
                 const topic = btn.dataset.topic;
                 const qEn = `Let's practice talking about ${topic}. Tell me one sentence about your experience.`;
                 const qEs = `Practiquemos hablando sobre ${topic}. Dime una oración sobre tu experiencia.`;
-                agregarAlCuaderno('tutor', qEn, qEs);
+                agregarAlCuaderno('tutor', qEn, qEs, currentGender);
                 hablarConAvatar(qEn, qEs);
             });
         });
 
-        // Modal de letras de canciones
+        /* ============================================================
+7. MÚSICA Y LETRAS CON PROCESAMIENTO DE SINCRONÍA
+           ============================================================ */
         btnSongMode.addEventListener('click', () => songPracticeModal.show());
-        btnAnalyzeSong.addEventListener('click', () => {
+        btnStopSongAudio.addEventListener('click', () => {
+            detenerMusicaSincronizada();
+            tutorStatusBadge.className = 'badge bg-secondary-subtle text-dark border';
+            tutorStatusBadge.textContent = 'Música detenida';
+        });
+
+        btnAnalyzeSong.addEventListener('click', async () => {
             const letra = songLyricsInput.value.trim();
-            if (!letra) return;
+            const file = songAudioFileInput.files && songAudioFileInput.files[0];
+            if (!letra && !file) return;
             songPracticeModal.hide();
-            const primeraLinea = letra.split('\n').map(l => l.trim()).filter(Boolean)[0] || letra;
-            studentSpokenBox.textContent = `🎶 Letra cargada: ${primeraLinea}`;
+
+            detenerMusicaSincronizada();
+            songSyncBar.style.display = 'flex';
+            songSyncSpinner.style.display = 'inline-block';
+            songSyncStatusText.textContent = 'Procesando sincronía de música y texto...';
+            tutorStatusBadge.className = 'badge bg-warning text-dark';
+            tutorStatusBadge.textContent = '⏳ Procesando sincronía...';
+
+            if (file) {
+                if (songAudioUrl) URL.revokeObjectURL(songAudioUrl);
+                songAudioUrl = URL.createObjectURL(file);
+                songAudioEl = new Audio(songAudioUrl);
+                await guardarAudioEnDB(file);
+            }
+
+            const lineas = letra
+                ? letra.split('\n').map(l => l.trim()).filter(Boolean)
+                : ["Listen to the rhythm and practice each word clearly."];
+
+            songSyncLines.innerHTML = '';
+            lineas.forEach((ln, idx) => {
+                const row = document.createElement('div');
+                row.className = 'song-line-item';
+                row.dataset.lineIdx = String(idx);
+                row.textContent = ln;
+                songSyncLines.appendChild(row);
+            });
+            songSyncLines.style.display = 'block';
+
+            await new Promise(resolve => setTimeout(resolve, 900));
+            songSyncSpinner.style.display = 'none';
+            songSyncStatusText.textContent = '✅ Sincronía lista · Reproduciendo en tiempo real';
+
+            const primeraLinea = lineas[0];
+            studentSpokenBox.textContent = `🎶 ${file ? file.name : 'Letra cargada'}: ${primeraLinea}`;
             mostrarComparacionEscrita(
                 primeraLinea,
                 primeraLinea,
-                'Observa cada palabra iluminándose arriba mientras el profesor la lee despacio.',
+                'Seguí la línea resaltada mientras suena la música y repetí en voz alta.',
                 false
             );
-            const es = `Escucha cómo se pronuncia esta línea de la canción y luego presiona Hablar en Inglés para repetirla.`;
-            agregarAlCuaderno('tutor', primeraLinea, es);
-            hablarConAvatar(primeraLinea, es, 0.78);
+            agregarAlCuaderno('tutor', lineas.join(' / '), 'Letra sincronizada cargada para práctica.', currentGender);
+
+            if (songAudioEl) {
+                btnStopSongAudio.classList.remove('d-none');
+                songAudioEl.currentTime = 0;
+                songAudioEl.play().catch(() => {});
+
+                songSyncTimer = setInterval(() => {
+                    if (!songAudioEl || songAudioEl.paused) return;
+                    const dur = songAudioEl.duration || Math.max(8, lineas.length * 3.5);
+                    const ratio = Math.max(0, Math.min(0.999, songAudioEl.currentTime / dur));
+                    const activeIdx = Math.min(lineas.length - 1, Math.floor(ratio * lineas.length));
+                    const rows = songSyncLines.querySelectorAll('.song-line-item');
+                    rows.forEach((r, i) => {
+                        r.classList.toggle('active-song-line', i === activeIdx);
+                        if (i === activeIdx) r.scrollIntoView({ block: 'nearest' });
+                    });
+                    prepararCajaKaraoke(lineas[activeIdx], `Línea ${activeIdx + 1} de ${lineas.length}`);
+                }, 200);
+
+                songAudioEl.onended = () => {
+                    detenerMusicaSincronizada();
+                    songSyncStatusText.textContent = '✅ Reproducción de música completada';
+                    tutorStatusBadge.className = 'badge bg-success-subtle text-success border border-success-subtle';
+                    tutorStatusBadge.textContent = 'Tu turno · Pulsa 🎙️ Hablar';
+                };
+            } else {
+                hablarConAvatar(primeraLinea, 'Escuchá cómo se pronuncia esta línea y luego presioná Hablar en Inglés para repetirla.', 0.78);
+            }
         });
+
+        restaurarEstadoTutor();
     })();
     </script>
 </body>
