@@ -298,6 +298,10 @@
             font-weight: 800;
             color: #facc15;
             line-height: 1.3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
         }
         .song-stage-es {
             font-size: clamp(0.88rem, 1.5vw, 1.02rem);
@@ -305,6 +309,17 @@
             color: #38bdf8;
             margin-top: 4px;
             line-height: 1.3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .flag-svg-icon {
+            width: 20px;
+            height: 14px;
+            border-radius: 2px;
+            flex-shrink: 0;
+            box-shadow: 0 0 2px rgba(0, 0, 0, 0.35);
         }
         .song-yt-box {
             max-width: 390px;
@@ -341,12 +356,18 @@
             font-weight: 700;
             color: #0f172a;
             font-size: 0.88rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
         .song-bi-es {
             color: #0284c7;
             font-weight: 600;
             font-size: 0.82rem;
-            margin-top: 1px;
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
     </style>
 </head>
@@ -393,7 +414,7 @@
                             💬 Conversación
                         </button>
 
-                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Sube una canción para buscar su letra original en internet y sincronizar inglés y español">
+                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Sube una canción o pega un enlace de YouTube para sincronizar letra bilingüe">
                             🎶 Practicar Canción
                         </button>
                     </div>
@@ -523,8 +544,13 @@
                     <input type="text" id="convTopicInput" class="form-control form-control-sm mb-2" placeholder="Ej: Pasajeros extranjeros subiéndose a un Uber, destino y tráfico...">
                     <label class="form-label fw-bold mb-1">Cantidad de turnos de diálogo:</label>
                     <select id="convTurnsSelect" class="form-select form-select-sm">
-                        <option value="4" selected>4 turnos (charla corta)</option>
-                        <option value="6">6 turnos (charla completa)</option>
+                        <option value="4">4 turnos</option>
+                        <option value="6">6 turnos</option>
+                        <option value="8">8 turnos</option>
+                        <option value="10" selected>10 turnos (recomendado)</option>
+                        <option value="12">12 turnos</option>
+                        <option value="16">16 turnos</option>
+                        <option value="20">20 turnos (charla extensa)</option>
                     </select>
                 </div>
                 <div class="modal-footer py-1">
@@ -535,7 +561,7 @@
         </div>
     </div>
 
-    <!-- Modal para Practicar Canción (MP3 del disco, Link de YouTube o Buscar en Navegador) -->
+    <!-- Modal para Practicar Canción (MP3 del disco o Link de YouTube) -->
     <div class="modal fade" id="songPracticeModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-warning border-2">
@@ -544,7 +570,7 @@
                     <button type="button" class="btn-close" id="btnCloseSongModalX" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body text-start small">
-                    <p class="mb-2 text-muted">Elegí un <b>MP3 de tu disco</b> o pegá un <b>enlace de YouTube</b>. Si necesitás ubicar el nombre exacto, podés abrir una búsqueda en el navegador:</p>
+                    <p class="mb-2 text-muted">Elegí un <b>MP3 de tu disco</b> o pegá un <b>enlace de YouTube</b>. Usá <b>🔍 Detectar nombre</b> para traer el título desde el enlace o <b>🧹 Limpiar</b> para cargar otra canción desde cero:</p>
 
                     <div class="mb-2">
                         <label class="form-label fw-bold mb-1">1. Archivo de audio en tu disco (.mp3, .wav, .m4a):</label>
@@ -557,9 +583,12 @@
                     </div>
 
                     <div class="mb-2">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div class="d-flex justify-content-between align-items-center mb-1 gap-1">
                             <label class="form-label fw-bold mb-0">3. Nombre de la canción y artista:</label>
-                            <button type="button" id="btnOpenBrowserSearch" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:11px;" title="Abre una pestaña del navegador buscando la canción y letra">🌐 Buscar en navegador</button>
+                            <div class="d-flex gap-1">
+                                <button type="button" id="btnDetectSongName" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:11px;" title="Consulta el enlace de YouTube o archivo y completa el nombre aquí mismo">🔍 Detectar nombre</button>
+                                <button type="button" id="btnClearSongFields" class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size:11px;" title="Limpia el archivo, enlace y nombre para poner otra canción">🧹 Limpiar</button>
+                            </div>
                         </div>
                         <input type="text" id="songTitleHintInput" class="form-control form-control-sm" placeholder="Ej: All I Want for Christmas Is You - Mariah Carey">
                     </div>
@@ -638,7 +667,8 @@
         const songPracticeModal = new bootstrap.Modal(document.getElementById('songPracticeModal'));
         const songAudioFileInput = document.getElementById('songAudioFileInput');
         const songYoutubeUrlInput = document.getElementById('songYoutubeUrlInput');
-        const btnOpenBrowserSearch = document.getElementById('btnOpenBrowserSearch');
+        const btnDetectSongName = document.getElementById('btnDetectSongName');
+        const btnClearSongFields = document.getElementById('btnClearSongFields');
         const songTitleHintInput = document.getElementById('songTitleHintInput');
         const songProgressWrapper = document.getElementById('songProgressWrapper');
         const songProgressLabel = document.getElementById('songProgressLabel');
@@ -673,17 +703,37 @@
         let songSyncTimer = null;
         let ytPlayerInstance = null;
 
+        function svgBanderaIngles() {
+            return `<svg class="flag-svg-icon" viewBox="0 0 60 30" aria-label="EN">
+                <rect width="60" height="30" fill="#012169"/>
+                <path d="M0,0 L60,30 M60,0 L0,30" stroke="#ffffff" stroke-width="6"/>
+                <path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="3"/>
+                <path d="M30,0 V30 M0,15 H60" stroke="#ffffff" stroke-width="10"/>
+                <path d="M30,0 V30 M0,15 H60" stroke="#C8102E" stroke-width="6"/>
+            </svg>`;
+        }
+
+        function svgBanderaEspanol() {
+            return `<svg class="flag-svg-icon" viewBox="0 0 60 30" aria-label="ES">
+                <rect width="60" height="7.5" y="0" fill="#AA151B"/>
+                <rect width="60" height="15" y="7.5" fill="#F1BF00"/>
+                <rect width="60" height="7.5" y="22.5" fill="#AA151B"/>
+            </svg>`;
+        }
+
+        function limpiarNombreArchivoParaBusqueda(nombre) {
+            return String(nombre || '')
+                .replace(/\.[^/.]+$/, '')
+                .replace(/[_-]+/g, ' ')
+                .replace(/^\d+\s*/, '')
+                .trim();
+        }
+
         songAudioFileInput.addEventListener('change', () => {
             const f = songAudioFileInput.files && songAudioFileInput.files[0];
             if (f) {
                 songYoutubeUrlInput.value = '';
-                if (!songTitleHintInput.value.trim()) {
-                    songTitleHintInput.value = f.name
-                        .replace(/\.[^/.]+$/, '')
-                        .replace(/[_-]+/g, ' ')
-                        .replace(/^\d+\s*/, '')
-                        .trim();
-                }
+                songTitleHintInput.value = limpiarNombreArchivoParaBusqueda(f.name);
             }
         });
 
@@ -717,19 +767,43 @@
             }
         }
 
-        songYoutubeUrlInput.addEventListener('change', async () => {
+        btnDetectSongName.addEventListener('click', async () => {
             const ytUrl = songYoutubeUrlInput.value.trim();
-            if (!ytUrl) return;
-            const ytTitle = await obtenerTituloDesdeYouTube(ytUrl);
-            if (ytTitle && !songTitleHintInput.value.trim()) {
-                songTitleHintInput.value = ytTitle;
+            const file = songAudioFileInput.files && songAudioFileInput.files[0];
+
+            if (ytUrl) {
+                btnDetectSongName.disabled = true;
+                const origLabel = btnDetectSongName.textContent;
+                btnDetectSongName.textContent = '⏳ Buscando...';
+                const tituloYt = await obtenerTituloDesdeYouTube(ytUrl);
+                btnDetectSongName.disabled = false;
+                btnDetectSongName.textContent = origLabel;
+
+                if (tituloYt) {
+                    songTitleHintInput.value = tituloYt;
+                    Toast.fire({ icon: 'success', title: `Detectado: ${tituloYt}` });
+                } else {
+                    Toast.fire({ icon: 'info', title: 'Escribí el nombre y artista en el campo de texto' });
+                }
+                return;
             }
+
+            if (file) {
+                songTitleHintInput.value = limpiarNombreArchivoParaBusqueda(file.name);
+                Toast.fire({ icon: 'success', title: 'Nombre tomado del archivo' });
+                return;
+            }
+
+            Toast.fire({ icon: 'info', title: 'Pegá un enlace de YouTube o elegí un archivo' });
         });
 
-        btnOpenBrowserSearch.addEventListener('click', () => {
-            const term = (songTitleHintInput.value.trim() || songYoutubeUrlInput.value.trim() || 'song lyrics english').trim();
-            const qUrl = `https://www.google.com/search?q=${encodeURIComponent(term + ' lyrics')}`;
-            window.open(qUrl, '_blank', 'noopener,noreferrer');
+        btnClearSongFields.addEventListener('click', () => {
+            songAudioFileInput.value = '';
+            songYoutubeUrlInput.value = '';
+            songTitleHintInput.value = '';
+            songProgressWrapper.classList.add('d-none');
+            setProgresoCancionUI(0, '');
+            Toast.fire({ icon: 'info', title: 'Campos de canción limpiados' });
         });
 
         function sincronizarNumeroLeccionUI(num) {
@@ -1666,54 +1740,77 @@
         });
 
         /* ============================================================
-6. CONVERSACIÓN ENTRE ALEX Y SOPHIA + EXPORTAR WORD + LIMPIAR
+6. CONVERSACIÓN ENTRE ALEX Y SOPHIA (HASTA 20 TURNOS) + EXPORTAR WORD + LIMPIAR
            ============================================================ */
         function generarDialogoLocalPorTema(tema, turns) {
             const tLow = tema.toLowerCase();
+            let basePool = [];
+
             if (/uber|taxi|driver|pasajero|chofer|ride/.test(tLow)) {
-                const full = [
+                basePool = [
                     { speaker: 'male', en: "Good afternoon! Welcome to the Uber. Where are we heading today?", es: "¡Buenas tardes! Bienvenidos al Uber. ¿Hacia dónde vamos hoy?" },
                     { speaker: 'female', en: "Hi there! Could you take us to downtown please? We have a reservation.", es: "¡Hola! ¿Nos podrías llevar al centro por favor? Tenemos una reservación." },
                     { speaker: 'male', en: "Sure thing! Traffic is a little heavy right now, so it will take about twenty minutes.", es: "¡Claro que sí! El tráfico está un poco pesado ahorita, así que tardará unos veinte minutos." },
                     { speaker: 'female', en: "No problem at all. By the way, is it going to rain later today?", es: "No hay problema. Por cierto, ¿va a llover más tarde hoy?" },
                     { speaker: 'male', en: "It looks cloudy, so carrying an umbrella is a smart idea.", es: "Se ve nublado, así que llevar sombrilla es buena idea." },
-                    { speaker: 'female', en: "Thank you so much for the helpful tip and the smooth ride!", es: "¡Muchas gracias por el buen consejo y por el viaje tan tranquilo!" }
+                    { speaker: 'female', en: "Thank you so much for the helpful tip and the smooth ride!", es: "¡Muchas gracias por el buen consejo y por el viaje tan tranquilo!" },
+                    { speaker: 'male', en: "You're very welcome! Are you visiting Costa Rica for work or vacation?", es: "¡Con mucho gusto! ¿Están visitando Costa Rica por trabajo o por vacaciones?" },
+                    { speaker: 'female', en: "We are here for a few days exploring and practicing our Spanish.", es: "Estamos aquí por unos días conociendo y practicando nuestro español." },
+                    { speaker: 'male', en: "That's awesome! When you want to say something in English, just ask me along the way.", es: "¡Qué bien! Cuando quieran decir algo en inglés, pregúntenme en el camino." },
+                    { speaker: 'female', en: "How do you ask if there is a good coffee shop nearby?", es: "¿Cómo se pregunta si hay una buena cafetería cerca?" }
                 ];
-                return full.slice(0, turns);
-            }
-
-            if (/medicina|doctor|hospital|salud|clinic|medicine/.test(tLow)) {
-                const full = [
+            } else if (/medicina|doctor|hospital|salud|clinic|medicine/.test(tLow)) {
+                basePool = [
                     { speaker: 'male', en: "Good morning! How are you feeling today, and where does it hurt?", es: "¡Buenos días! ¿Cómo te sentís hoy y dónde te duele?" },
                     { speaker: 'female', en: "Good morning, doctor. I have had a mild headache since this morning.", es: "Buenos días, doctor. He tenido un dolor de cabeza leve desde esta mañana." },
                     { speaker: 'male', en: "Have you had any fever or just tiredness?", es: "¿Has tenido fiebre o solo cansancio?" },
                     { speaker: 'female', en: "Just a little tiredness, especially after working on the computer.", es: "Solo un poco de cansancio, sobre todo después de trabajar en la computadora." },
                     { speaker: 'male', en: "Drink plenty of water, rest your eyes, and take this every eight hours.", es: "Tomá bastante agua, descansá la vista y tomá esto cada ocho horas." },
-                    { speaker: 'female', en: "Thank you so much, doctor. I will follow your instructions carefully.", es: "¡Muchas gracias, doctor! Voy a seguir sus indicaciones con cuidado." }
+                    { speaker: 'female', en: "Thank you so much, doctor. I will follow your instructions carefully.", es: "¡Muchas gracias, doctor! Voy a seguir sus indicaciones con cuidado." },
+                    { speaker: 'male', en: "Remember to take short screen breaks every hour while studying or working.", es: "Recordá hacer pausas cortas de pantalla cada hora al estudiar o trabajar." },
+                    { speaker: 'female', en: "Should I come back next week if the symptoms continue?", es: "¿Debo volver la próxima semana si continúan los síntomas?" },
+                    { speaker: 'male', en: "Yes, schedule a follow-up visit if you don't feel completely better.", es: "Sí, agendá una cita de control si no te sentís del todo bien." },
+                    { speaker: 'female', en: "I really appreciate your clear explanation and care today.", es: "Agradezco mucho su explicación clara y la atención de hoy." }
                 ];
-                return full.slice(0, turns);
-            }
-
-            if (/carpinter|madera|wood|furniture|mueble|hammer/.test(tLow)) {
-                const full = [
+            } else if (/carpinter|madera|wood|furniture|mueble|hammer/.test(tLow)) {
+                basePool = [
                     { speaker: 'male', en: "Hey Sophia, let's measure this wooden board before cutting it.", es: "Hola Sophia, midamos esta tabla de madera antes de cortarla." },
                     { speaker: 'female', en: "Good idea, Alex. Measure twice and cut once so the shelf fits straight.", es: "Buena idea, Alex. Medí dos veces y cortá una para que el estante quede recto." },
                     { speaker: 'male', en: "Do you prefer oak or pine for this project?", es: "¿Preferís roble o pino para este proyecto?" },
                     { speaker: 'female', en: "Oak is very strong, and pine is lighter and easy to sand.", es: "El roble es muy resistente, y el pino es más liviano y fácil de lijar." },
                     { speaker: 'male', en: "Let's sand the edges smoothly before applying the varnish.", es: "Lijemos bien los bordes antes de aplicar el barniz." },
-                    { speaker: 'female', en: "That will look clean and professional when we finish!", es: "¡Eso va a quedar limpio y profesional cuando terminemos!" }
+                    { speaker: 'female', en: "That will look clean and professional when we finish!", es: "¡Eso va a quedar limpio y profesional cuando terminemos!" },
+                    { speaker: 'male', en: "Always wear safety glasses and check the drill bit before starting.", es: "Usá siempre lentes de seguridad y revisá la broca antes de empezar." },
+                    { speaker: 'female', en: "Safety first, especially when joining the metal brackets and frame.", es: "Primero la seguridad, sobre todo al unir las escuadras y el marco metálico." },
+                    { speaker: 'male', en: "Let's test the hinge alignment once the door is mounted.", es: "Probemos la alineación de la bisagra una vez montada la puerta." },
+                    { speaker: 'female', en: "It opens and closes smoothly without rubbing at all.", es: "Abre y cierra suave sin rozar en absoluto." }
                 ];
-                return full.slice(0, turns);
+            } else {
+                basePool = [
+                    { speaker: 'male', en: `Hey Sophia, let's practice a real conversation about ${tema}. How would you start?`, es: `Hola Sophia, practiquemos una conversación sobre ${tema}. ¿Cómo empezarías?` },
+                    { speaker: 'female', en: `Hi Alex! About ${tema}, the most important thing is to listen carefully and answer politely.`, es: `¡Hola Alex! Sobre ${tema}, lo más importante es escuchar con atención y responder con educación.` },
+                    { speaker: 'male', en: `That makes total sense. What is a common question people ask about ${tema}?`, es: `Tiene todo el sentido. ¿Cuál es una pregunta común sobre ${tema}?` },
+                    { speaker: 'female', en: `People often ask how it works and how to solve everyday problems step by step.`, es: `La gente suele preguntar cómo funciona y cómo resolver problemas del día a día paso a paso.` },
+                    { speaker: 'male', en: `Let's give a clear example so our student can follow the full idea.`, es: `Demos un ejemplo claro para que el estudiante siga la idea completa.` },
+                    { speaker: 'female', en: `For instance, explaining what you need, when you do it, and why it matters.`, es: `Por ejemplo, explicar qué necesitás, cuándo lo hacés y por qué importa.` },
+                    { speaker: 'male', en: `Notice how simple sentences connected together build a natural conversation.`, es: `Notá cómo oraciones sencillas conectadas construyen una charla natural.` },
+                    { speaker: 'female', en: `Don't worry about being fast at first; clarity comes before speed.`, es: `No te preocupés por ir rápido al inicio; la claridad va primero que la velocidad.` },
+                    { speaker: 'male', en: `Let's keep going with a few more practical sentences on ${tema}.`, es: `Sigamos con unas cuantas frases prácticas más sobre ${tema}.` },
+                    { speaker: 'female', en: `Try repeating each phrase out loud and compare how it is written.`, es: `Probá repetir cada frase en voz alta y compará cómo se escribe.` }
+                ];
             }
 
-            return [
-                { speaker: 'male', en: `Hey Sophia, let's practice a real conversation about ${tema}. How would you start?`, es: `Hola Sophia, practiquemos una conversación sobre ${tema}. ¿Cómo empezarías?` },
-                { speaker: 'female', en: `Hi Alex! About ${tema}, the most important thing is to listen carefully and answer politely.`, es: `¡Hola Alex! Sobre ${tema}, lo más importante es escuchar con atención y responder con educación.` },
-                { speaker: 'male', en: `That makes total sense. What is a common question people ask about ${tema}?`, es: `Tiene todo el sentido. ¿Cuál es una pregunta común sobre ${tema}?` },
-                { speaker: 'female', en: `People often ask how it works and how to solve everyday problems step by step.`, es: `La gente suele preguntar cómo funciona y cómo resolver problemas del día a día paso a paso.` },
-                { speaker: 'male', en: `Great! Let's invite our student to repeat one of these sentences in English.`, es: `¡Excelente! Invitemos al estudiante a repetir una de estas frases en inglés.` },
-                { speaker: 'female', en: `Yes! Repeat after us and practice your pronunciation with confidence.`, es: `¡Sí! Repetí con nosotros y practicá tu pronunciación con confianza.` }
-            ].slice(0, turns);
+            const out = [];
+            for (let i = 0; i < turns; i++) {
+                const item = basePool[i % basePool.length];
+                const ciclo = Math.floor(i / basePool.length);
+                out.push({
+                    speaker: i % 2 === 0 ? 'male' : 'female',
+                    en: ciclo > 0 ? `${item.en} (Part ${ciclo + 1})` : item.en,
+                    es: ciclo > 0 ? `${item.es} (Parte ${ciclo + 1})` : item.es
+                });
+            }
+            return out;
         }
 
         function reproducirSiguienteTurnoDialogo() {
@@ -1735,13 +1832,14 @@
 
         btnConversationMode.addEventListener('click', () => {
             convTopicInput.value = '';
+            convTurnsSelect.value = '10';
             conversationTopicModal.show();
             setTimeout(() => convTopicInput.focus(), 200);
         });
 
         btnAcceptConversation.addEventListener('click', async () => {
             const tema = convTopicInput.value.trim();
-            const turns = parseInt(convTurnsSelect.value, 10) || 4;
+            const turns = Math.max(1, Math.min(20, parseInt(convTurnsSelect.value, 10) || 10));
             if (!tema) return;
             conversationTopicModal.hide();
 
@@ -1766,7 +1864,7 @@
                 if (resp.ok) {
                     const data = await resp.json();
                     if (Array.isArray(data.dialogue) && data.dialogue.length) {
-                        dialogos = data.dialogue;
+                        dialogos = data.dialogue.slice(0, turns);
                     }
                 }
             } catch {}
@@ -2091,6 +2189,24 @@
             }
         }
 
+        function esperarYouTubeApiLista(timeoutMs = 2500) {
+            return new Promise((resolve) => {
+                if (window.YT && typeof window.YT.Player === 'function') {
+                    return resolve(true);
+                }
+                const start = Date.now();
+                const chk = setInterval(() => {
+                    if (window.YT && typeof window.YT.Player === 'function') {
+                        clearInterval(chk);
+                        resolve(true);
+                    } else if (Date.now() - start >= timeoutMs) {
+                        clearInterval(chk);
+                        resolve(false);
+                    }
+                }, 80);
+            });
+        }
+
         function abrirVentanaReproductorBilingue(tituloCancion, paresBilingues, tieneTiemposExactos, youtubeId = '', localAudioUrl = '') {
             if (!youtubeId && !localAudioUrl) {
                 Swal.fire('Fuente requerida', 'Selecciona un archivo de audio o un enlace de YouTube.', 'warning');
@@ -2101,8 +2217,10 @@
 
             const listaHtml = paresBilingues.map((item, idx) => `
                 <div class="song-bi-row ${idx === 0 ? 'active-bi-row' : ''}" data-bi-idx="${idx}">
-                    <div class="song-bi-en">🇺🇸 ${escaparHtmlDoc(item.en)}</div>
-                    ${item.es ? `<div class="song-bi-es">🇪🇸 ${escaparHtmlDoc(item.es)}</div>` : `<div class="song-bi-es text-muted">Traducción no disponible para esta línea</div>`}
+                    <div class="song-bi-en">${svgBanderaIngles()} <span>${escaparHtmlDoc(item.en)}</span></div>
+                    ${item.es
+                        ? `<div class="song-bi-es">${svgBanderaEspanol()} <span>${escaparHtmlDoc(item.es)}</span></div>`
+                        : `<div class="song-bi-es text-muted">${svgBanderaEspanol()} <span>Traducción no disponible para esta línea</span></div>`}
                 </div>
             `).join('');
 
@@ -2116,6 +2234,10 @@
                 ? (tieneTiemposExactos ? '⏱️ Sincronizado en vivo con YouTube' : '🎬 Video de YouTube · Tocá una línea para enfocar')
                 : (tieneTiemposExactos ? '⏱️ Letra sincronizada (Inglés + Español)' : '📜 Letra encontrada (Inglés + Español)');
 
+            const primeraEsHtml = paresBilingues[0].es
+                ? `${svgBanderaEspanol()} <span>${escaparHtmlDoc(paresBilingues[0].es)}</span>`
+                : `${svgBanderaEspanol()} <span>Traducción no disponible para esta línea</span>`;
+
             Swal.fire({
                 title: `🎶 ${escaparHtmlDoc(tituloCancion)}`,
                 width: 'min(92vw, 680px)',
@@ -2123,8 +2245,8 @@
                 html: `
                     <div class="text-start">
                         <div class="song-stage-box mb-2">
-                            <div id="swalStageEn" class="song-stage-en">🇺🇸 ${escaparHtmlDoc(paresBilingues[0].en)}</div>
-                            <div id="swalStageEs" class="song-stage-es">${paresBilingues[0].es ? '🇪🇸 ' + escaparHtmlDoc(paresBilingues[0].es) : 'Traducción no disponible para esta línea'}</div>
+                            <div id="swalStageEn" class="song-stage-en">${svgBanderaIngles()} <span>${escaparHtmlDoc(paresBilingues[0].en)}</span></div>
+                            <div id="swalStageEs" class="song-stage-es">${primeraEsHtml}</div>
                         </div>
 
                         ${mediaHtml}
@@ -2143,7 +2265,7 @@
                 confirmButtonText: '📓 Guardar en Cuaderno',
                 showCancelButton: true,
                 cancelButtonText: 'Cerrar',
-                didOpen: () => {
+                didOpen: async () => {
                     const player = document.getElementById('swalSongAudioPlayer');
                     const stageEn = document.getElementById('swalStageEn');
                     const stageEs = document.getElementById('swalStageEs');
@@ -2154,8 +2276,10 @@
                     const activarFila = (idx) => {
                         const safeIdx = Math.max(0, Math.min(paresBilingues.length - 1, idx));
                         const par = paresBilingues[safeIdx];
-                        stageEn.textContent = `🇺🇸 ${par.en}`;
-                        stageEs.textContent = par.es ? `🇪🇸 ${par.es}` : 'Traducción no disponible para esta línea';
+                        stageEn.innerHTML = `${svgBanderaIngles()} <span>${escaparHtmlDoc(par.en)}</span>`;
+                        stageEs.innerHTML = par.es
+                            ? `${svgBanderaEspanol()} <span>${escaparHtmlDoc(par.es)}</span>`
+                            : `${svgBanderaEspanol()} <span>Traducción no disponible para esta línea</span>`;
                         counter.textContent = `Línea ${safeIdx + 1} de ${paresBilingues.length}`;
                         rows.forEach((r, i) => {
                             r.classList.toggle('active-bi-row', i === safeIdx);
@@ -2207,32 +2331,35 @@
                         });
                     });
 
-                    if (youtubeId && window.YT && typeof window.YT.Player === 'function') {
-                        ytPlayerInstance = new window.YT.Player('swalYtPlayerHost', {
-                            videoId: youtubeId,
-                            playerVars: { autoplay: 1, rel: 0, modestbranding: 1 },
-                            events: {
-                                onReady: (ev) => {
-                                    try { ev.target.playVideo(); } catch {}
+                    if (youtubeId) {
+                        await esperarYouTubeApiLista(2500);
+                        if (window.YT && typeof window.YT.Player === 'function') {
+                            ytPlayerInstance = new window.YT.Player('swalYtPlayerHost', {
+                                videoId: youtubeId,
+                                playerVars: { autoplay: 1, rel: 0, modestbranding: 1 },
+                                events: {
+                                    onReady: (ev) => {
+                                        try { ev.target.playVideo(); } catch {}
+                                    }
                                 }
-                            }
-                        });
+                            });
 
-                        songSyncTimer = setInterval(() => {
-                            if (!ytPlayerInstance || typeof ytPlayerInstance.getCurrentTime !== 'function') return;
-                            const state = typeof ytPlayerInstance.getPlayerState === 'function' ? ytPlayerInstance.getPlayerState() : 1;
-                            if (state === 1) {
-                                const cur = ytPlayerInstance.getCurrentTime();
-                                const dur = typeof ytPlayerInstance.getDuration === 'function' ? ytPlayerInstance.getDuration() : 0;
-                                actualizarDesdeTiempo(cur, dur);
-                            }
-                        }, 150);
+                            songSyncTimer = setInterval(() => {
+                                if (!ytPlayerInstance || typeof ytPlayerInstance.getCurrentTime !== 'function') return;
+                                const state = typeof ytPlayerInstance.getPlayerState === 'function' ? ytPlayerInstance.getPlayerState() : 1;
+                                if (state === 1) {
+                                    const cur = ytPlayerInstance.getCurrentTime();
+                                    const dur = typeof ytPlayerInstance.getDuration === 'function' ? ytPlayerInstance.getDuration() : 0;
+                                    actualizarDesdeTiempo(cur, dur);
+                                }
+                            }, 120);
+                        }
                     } else if (player) {
                         player.play().catch(() => {});
                         songSyncTimer = setInterval(() => {
                             if (player.paused || !player.duration || !isFinite(player.duration)) return;
                             actualizarDesdeTiempo(player.currentTime, player.duration);
-                        }, 150);
+                        }, 120);
                     }
                 },
                 willClose: () => {
@@ -2296,7 +2423,7 @@
 
             const consultaCancion = (
                 tituloDetectado ||
-                songAudioName.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').replace(/^\d+\s*/, '')
+                limpiarNombreArchivoParaBusqueda(songAudioName)
             ).trim();
 
             if (!consultaCancion) {
@@ -2323,7 +2450,7 @@
                 Swal.fire({
                     icon: 'warning',
                     title: 'No se encontró la letra original',
-                    html: `No apareció una letra verificada en internet para <b>"${escaparHtmlDoc(consultaCancion)}"</b>.<br><br>Usá el botón <b>🌐 Buscar en navegador</b> para ubicar el título y artista exactos y volvé a intentarlo.`
+                    html: `No apareció una letra verificada en internet para <b>"${escaparHtmlDoc(consultaCancion)}"</b>.<br><br>Escribí arriba el <b>título y artista exactos</b> (por ejemplo: <i>Mandy - Barry Manilow</i>) y volvé a pulsar Procesar.`
                 });
                 return;
             }
