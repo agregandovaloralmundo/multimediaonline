@@ -784,6 +784,14 @@
         let screenWakeLock = null;
         let keepScreenAwakeActive = false;
 
+        // Preferencias activas al hablar por micrófono (todas encendidas por defecto)
+        let micPreferences = {
+            correctSpeechAndWriting: true,
+            answerQuestions: true,
+            translateSpanish: true,
+            includeExample: true
+        };
+
         async function activarBloqueoPantallaEncendida() {
             keepScreenAwakeActive = true;
             try {
@@ -1175,7 +1183,8 @@
                     lastSpanishReply,
                     lastCorrectedSentence,
                     notebookEntries,
-                    conversationHistory
+                    conversationHistory,
+                    micPreferences
                 };
                 localStorage.setItem(TUTOR_LS_KEY, JSON.stringify(payload));
             } catch {}
@@ -1201,6 +1210,14 @@
                     rateSelect.value = validRates.includes(String(data.rate)) ? String(data.rate) : '0.96';
                     if (data.lessonNumber) {
                         sincronizarNumeroLeccionUI(data.lessonNumber);
+                    }
+                    if (data.micPreferences && typeof data.micPreferences === 'object') {
+                        micPreferences = {
+                            correctSpeechAndWriting: data.micPreferences.correctSpeechAndWriting !== false,
+                            answerQuestions: data.micPreferences.answerQuestions !== false,
+                            translateSpanish: data.micPreferences.translateSpanish !== false,
+                            includeExample: data.micPreferences.includeExample !== false
+                        };
                     }
                     if (data.lastEnglishReply) {
                         lastEnglishReply = data.lastEnglishReply;
@@ -1636,11 +1653,92 @@
         });
 
         /* ============================================================
-4. RECONOCIMIENTO DE VOZ EN VIVO (TRANSCRIPCIÓN INSTANTÁNEA)
+4. POP-UP DE PREFERENCIAS AL HABLAR + RECONOCIMIENTO DE VOZ EN VIVO
            ============================================================ */
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognition = null;
         let listeningNow = false;
+
+        function iniciarReconocimientoMicrofonoDirecto() {
+            if (!recognition) {
+                Swal.fire('Navegador compatible', 'Usa Google Chrome o Microsoft Edge para hablar por micrófono.', 'info');
+                return;
+            }
+            if (listeningNow) {
+                recognition.stop();
+                return;
+            }
+            try {
+                recognition.start();
+            } catch {}
+        }
+
+        async function abrirPopupOpcionesMicrofono() {
+            if (!recognition) {
+                Swal.fire('Navegador compatible', 'Usa Google Chrome o Microsoft Edge para hablar por micrófono.', 'info');
+                return;
+            }
+            if (listeningNow) {
+                recognition.stop();
+                return;
+            }
+
+            const result = await Swal.fire({
+                title: '🎙️ ¿Qué querés que haga al hablar?',
+                width: 'min(92vw, 440px)',
+                html: `
+                    <div class="text-start small">
+                        <div class="text-muted mb-2">Marcá o desmarcá lo que querés en este turno. Al cerrar, empezás a hablar:</div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="chkMicCorrect" ${micPreferences.correctSpeechAndWriting ? 'checked' : ''}>
+                            <label class="form-check-label fw-bold" for="chkMicCorrect">
+                                Corregir escritura y pronunciación
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="chkMicAnswer" ${micPreferences.answerQuestions ? 'checked' : ''}>
+                            <label class="form-check-label fw-bold" for="chkMicAnswer">
+                                Responder mis preguntas (ej. ¿qué significa tal cosa?)
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="chkMicTranslate" ${micPreferences.translateSpanish ? 'checked' : ''}>
+                            <label class="form-check-label fw-bold" for="chkMicTranslate">
+                                Traducir al español
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="chkMicExample" ${micPreferences.includeExample ? 'checked' : ''}>
+                            <label class="form-check-label fw-bold" for="chkMicExample">
+                                Dar un ejemplo práctico de uso
+                            </label>
+                        </div>
+                    </div>
+                `,
+                showConfirmButton: true,
+                confirmButtonText: 'Cerrar y Hablar 🎙️',
+                didOpen: () => {
+                    const bindChk = (id, key) => {
+                        const el = document.getElementById(id);
+                        if (el) {
+                            el.addEventListener('change', () => {
+                                micPreferences[key] = el.checked;
+                                guardarEstadoTutor();
+                            });
+                        }
+                    };
+                    bindChk('chkMicCorrect', 'correctSpeechAndWriting');
+                    bindChk('chkMicAnswer', 'answerQuestions');
+                    bindChk('chkMicTranslate', 'translateSpanish');
+                    bindChk('chkMicExample', 'includeExample');
+                }
+            });
+
+            if (result.isConfirmed || result.isDismissed) {
+                guardarEstadoTutor();
+                iniciarReconocimientoMicrofonoDirecto();
+            }
+        }
 
         if (SpeechRec) {
             recognition = new SpeechRec();
@@ -1704,12 +1802,11 @@
         }
 
         btnMicTalk.addEventListener('click', () => {
-            if (!recognition) {
-                Swal.fire('Navegador compatible', 'Usa Google Chrome o Microsoft Edge para hablar por micrófono.', 'info');
+            if (listeningNow && recognition) {
+                recognition.stop();
                 return;
             }
-            if (listeningNow) recognition.stop();
-            else recognition.start();
+            abrirPopupOpcionesMicrofono();
         });
 
         /* ============================================================
@@ -1718,6 +1815,11 @@
         function mostrarComparacionEscrita(fraseUsuario, fraseCorrecta, explicacionEs, esPerfecta) {
             btnHearCorrection.classList.add('d-none');
             lastCorrectedSentence = fraseCorrecta || '';
+
+            if (!micPreferences.correctSpeechAndWriting) {
+                writtenCorrectionBox.innerHTML = `<span class="text-muted">Revisión de escritura/pronunciación desactivada en este turno.</span>`;
+                return;
+            }
 
             if (esPerfecta) {
                 writtenCorrectionBox.innerHTML = `
@@ -1820,25 +1922,17 @@
                 };
             }
 
-            if (/\b(?:do you know|know)\s+about\s+the\s+elon\s+musk\b/i.test(low)) {
+            if (/\b(?:do you know|know)\s+about\s+(?:the\s+)?elon\s+musk\b/i.test(low)) {
+                const tieneThe = /\babout\s+the\s+elon\s+musk\b/i.test(low);
                 const corr = "Do you know about Elon Musk?";
                 return {
-                    perfect: false,
+                    perfect: !tieneThe,
                     corrected: corr,
-                    explain: "Antes de nombres propios de personas como 'Elon Musk' no se usa 'the'; se dice 'Do you know about Elon Musk?'.",
-                    replyEn: `Good question! Just drop "the" before his name: "${corr}" Elon Musk is a well-known business leader involved in electric vehicles with Tesla, rockets with SpaceX, and AI and tech companies. What aspect of his work interests you?`,
-                    replyEs: `¡Buena pregunta! Solo quitá "the" antes del nombre: "${corr}" Elon Musk es un empresario conocido por proyectos de autos eléctricos con Tesla, cohetes con SpaceX y tecnología/IA. ¿Qué parte de su trabajo te interesa?`
-                };
-            }
-
-            if (/\b(?:do you know|know)\s+about\s+elon\s+musk\b/i.test(low)) {
-                const corr = "Do you know about Elon Musk?";
-                return {
-                    perfect: true,
-                    corrected: corr,
-                    explain: "",
-                    replyEn: `Yes! Elon Musk is widely known for leading companies like Tesla in electric vehicles, SpaceX in spaceflight, and other tech ventures, so he is frequently in global news. What do you think about his projects?`,
-                    replyEs: `¡Sí! Elon Musk es muy conocido por liderar empresas como Tesla en vehículos eléctricos, SpaceX en exploración espacial y otros proyectos tecnológicos, por eso sale seguido en noticias globales. ¿Qué opinás de sus proyectos?`
+                    explain: tieneThe
+                        ? "Antes de nombres propios de personas como 'Elon Musk' no se usa 'the'; se dice 'Do you know about Elon Musk?'."
+                        : "",
+                    replyEn: `Elon Musk is a well-known business leader connected to electric vehicles with Tesla, rockets with SpaceX, and AI and tech companies. For example: "Tesla builds electric cars and SpaceX builds rockets."`,
+                    replyEs: `Elon Musk es un empresario conocido por proyectos de autos eléctricos con Tesla, cohetes con SpaceX y tecnología/IA. Por ejemplo: "Tesla fabrica autos eléctricos y SpaceX fabrica cohetes."`
                 };
             }
 
@@ -1851,16 +1945,16 @@
                         perfect: false,
                         corrected: corr,
                         explain: "La forma clara y natural de preguntar es 'What is the meaning of \"tester\"?' (sin 'this about').",
-                        replyEn: `Great question! Ask "${corr}" A "tester" in English is someone who tests a product, system, or software to check that it works properly and find bugs. For example: "We need a QA tester to check the app."`,
-                        replyEs: `¡Excelente pregunta! Preguntá "${corr}" Un "tester" en inglés es quien prueba un producto, sistema o programa para verificar que funcione bien y detectar fallos. Por ejemplo: "Necesitamos un tester de calidad para revisar la aplicación."`
+                        replyEn: `A "tester" is someone who tests a product, system, or software to check that it works properly and find issues. For example: "We need a QA tester to check the app."`,
+                        replyEs: `Un "tester" es quien prueba un producto, sistema o programa para verificar que funcione bien y detectar fallos. Por ejemplo: "Necesitamos un tester de calidad para revisar la aplicación."`
                     };
                 }
                 return {
                     perfect: false,
                     corrected: corr,
                     explain: `Para preguntar por un término de forma natural, usá: ${corr}`,
-                    replyEn: `Good question! We ask "${corr}" In context, "${term}" depends on the sentence around it. Try using "${term}" in an example sentence!`,
-                    replyEs: `¡Buena pregunta! Se pregunta "${corr}" En contexto, "${term}" depende de la oración que lo acompaña. ¡Probá usar "${term}" en una oración de ejemplo!`
+                    replyEn: `The phrase "${term}" refers to that specific word or idea in context. For example: "Can you explain '${term}' in a simple sentence?"`,
+                    replyEs: `La expresión "${term}" se refiere a ese término o idea en contexto. Por ejemplo: "¿Podés explicar '${term}' en una oración sencilla?"`
                 };
             }
 
@@ -1870,8 +1964,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "Para preguntar si alguien tiene un carro se dice 'Do you have a car?' (sin 'in').",
-                    replyEn: `Yes! The natural question is "${corr}" without "in". For me, I don't drive a car, I teach English online! Do you drive a car?`,
-                    replyEs: `¡Claro! La pregunta natural es "${corr}" sin "in". Yo no manejo carro, doy clases de inglés en línea. ¿Vos manejás carro?`
+                    replyEn: `The natural question is "Do you have a car?" without "in". For example: "Do you have a car for work or trips?"`,
+                    replyEs: `La pregunta natural es "Do you have a car?" sin "in". Por ejemplo: "¿Tenés carro para el trabajo o viajes?"`
                 };
             }
 
@@ -1881,8 +1975,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "Separá la pregunta ('What do you want to talk about in English?') de lo que vos querés practicar.",
-                    replyEn: `I love talking about daily life, travel, work, or technology in English! Which topic do you want to practice first?`,
-                    replyEs: `¡Me encanta hablar de vida diaria, viajes, trabajo o tecnología en inglés! ¿Qué tema querés practicar primero?`
+                    replyEn: `You can ask "What do you want to talk about in English?" For example: "I want to talk about daily life in English."`,
+                    replyEs: `Podés preguntar "What do you want to talk about in English?". Por ejemplo: "Quiero hablar de la vida diaria en inglés."`
                 };
             }
 
@@ -1892,8 +1986,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "En inglés no se usa 'in' antes de 'this Christmas'; se dice 'this Christmas' o 'for Christmas'.",
-                    replyEn: `Great idea! Just write "${corr}" without "in" before "this Christmas". What color of shoes are you looking for?`,
-                    replyEs: `¡Buena idea! Escribí "${corr}" sin "in" antes de "this Christmas". ¿De qué color buscás los zapatos?`
+                    replyEn: `Use "${corr}" without "in" before "this Christmas". For example: "I want to buy new shoes this Christmas."`,
+                    replyEs: `Usá "${corr}" sin "in" antes de "this Christmas". Por ejemplo: "Quiero comprar zapatos nuevos esta Navidad."`
                 };
             }
 
@@ -1904,8 +1998,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "En inglés se usa el verbo 'to be' (I am) para la edad, nunca 'I have'.",
-                    replyEn: `Nice! Just a small writing correction: say "${corr}" instead of "I have". Tell me more about your family.`,
-                    replyEs: `¡Bien! Solo una pequeña corrección escrita: di "${corr}" en lugar de "I have". Cuéntame más de tu familia.`
+                    replyEn: `Use "${corr}" instead of "I have". For example: "I am ${mAge[1]} years old and I live in Costa Rica."`,
+                    replyEs: `Usá "${corr}" en lugar de "I have". Por ejemplo: "Tengo ${mAge[1]} años y vivo en Costa Rica."`
                 };
             }
 
@@ -1915,8 +2009,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "Al hablar en pasado ('yesterday'), el verbo 'go' cambia a 'went'.",
-                    replyEn: `Good effort! Because you said "yesterday", write and say "${corr}". Where did you go?`,
-                    replyEs: `¡Buen esfuerzo! Como dijiste "yesterday", escribe y di "${corr}". ¿A dónde fuiste?`
+                    replyEn: `In the past tense, use "${corr}". For example: "Yesterday I went to work early."`,
+                    replyEs: `En pasado, usá "${corr}". Por ejemplo: "Ayer fui a trabajar temprano."`
                 };
             }
 
@@ -1926,8 +2020,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "En inglés 'agree' ya es un verbo; no lleva 'am' antes.",
-                    replyEn: `Almost perfect! Write "${corr}" without "am". What else do you think?`,
-                    replyEs: `¡Casi perfecto! Escribe "${corr}" sin "am". ¿Qué más opinas?`
+                    replyEn: `Say "${corr}" without "am". For example: "I agree with that idea."`,
+                    replyEs: `Decí "${corr}" sin "am". Por ejemplo: "Estoy de acuerdo con esa idea."`
                 };
             }
 
@@ -1937,8 +2031,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "Después de 'want' + otro verbo, siempre debes colocar 'to'.",
-                    replyEn: `Good sentence! Remember to add "to": "${corr}". Why do you want to do that?`,
-                    replyEs: `¡Buena oración! Recuerda agregar "to": "${corr}". ¿Por qué quieres hacer eso?`
+                    replyEn: `Add "to" after "want": "${corr}". For example: "I want to practice English every day."`,
+                    replyEs: `Agregá "to" después de "want": "${corr}". Por ejemplo: "Quiero practicar inglés todos los días."`
                 };
             }
 
@@ -1947,8 +2041,8 @@
                     perfect: false,
                     corrected: raw,
                     explain: `Claridad detectada: ${confianza}%. Vocaliza cada palabra un poco más despacio.`,
-                    replyEn: `I heard "${raw}". Let's practice it slowly so your pronunciation becomes crystal clear. Repeat after me: ${raw}`,
-                    replyEs: `Escuché "${raw}". Practiquémoslo despacio para que tu pronunciación sea muy clara. Repite después de mí.`
+                    replyEn: `I heard "${raw}". For example, try saying it slowly and clearly: "${raw}".`,
+                    replyEs: `Escuché "${raw}". Por ejemplo, probá decirlo despacio y con claridad: "${raw}".`
                 };
             }
 
@@ -1960,41 +2054,50 @@
 
             if (/\bi have a watch\b/i.test(low)) {
                 return {
-                    en: "A watch is super useful to keep track of time during a busy day. Is yours digital or classic?",
-                    es: "Un reloj es súper útil para llevar la hora en un día ocupado. ¿El tuyo es digital o clásico?"
+                    en: "A watch helps you keep track of time during the day. For example: \"I check my watch before leaving home.\"",
+                    es: "Un reloj te ayuda a llevar la hora durante el día. Por ejemplo: \"Reviso mi reloj antes de salir de casa.\""
                 };
             }
 
             if (/\b(car|cars|drive|driving|uber|traffic)\b/i.test(low)) {
                 return {
-                    en: "Talking about cars and driving is great for everyday English. Do you prefer driving in the city or on the highway?",
-                    es: "Hablar de carros y manejar es ideal para el inglés diario. ¿Preferís manejar en ciudad o en autopista?"
-                };
-            }
-
-            if (/\b(english|practice|speak|learn|topic|talk)\b/i.test(low)) {
-                return {
-                    en: `We can explore "${capitalizada}" with real examples, useful vocabulary, and short roleplays. Tell me what situation you want to practice!`,
-                    es: `Podemos explorar "${capitalizada}" con ejemplos reales, vocabulario útil y charlas cortas. ¡Contame qué situación querés practicar!`
-                };
-            }
-
-            if (/\b(what|where|when|who|why|how|do you|can you|are you|is it)\b/i.test(low) || /\?$/.test(limpio)) {
-                return {
-                    en: `Here is a direct answer about "${capitalizada}": in English, keep the subject and verb clear and add helpful details. How would you explain it in your own words?`,
-                    es: `Esta es una respuesta directa sobre "${capitalizada}": en inglés, mantené claro el sujeto y el verbo y sumá detalles útiles. ¿Cómo lo explicarías con tus propias palabras?`
+                    en: "Driving and traffic are everyday topics. For example: \"Traffic can get heavy during rush hour.\"",
+                    es: "Manejar y el tráfico son temas cotidianos. Por ejemplo: \"El tráfico puede ponerse pesado en hora pico.\""
                 };
             }
 
             return {
-                en: `That makes sense! You said: "${capitalizada}". Let's expand on that—can you share one detail or example about it?`,
-                es: `¡Tiene sentido! Dijiste: "${capitalizada}". Ampliemos eso: ¿podés darme un detalle o ejemplo sobre ello?`
+                en: `Regarding "${capitalizada}", here is a direct point. For example: "I can use '${capitalizada}' clearly in conversation."`,
+                es: `Sobre "${capitalizada}", aquí tenés una respuesta directa. Por ejemplo: "Puedo usar '${capitalizada}' con claridad al conversar."`
             };
+        }
+
+        function ajustarRespuestaSegunPreferencias(enTexto, esTexto, corrTexto, esPregunta) {
+            let finalEn = enTexto || '';
+            let finalEs = esTexto || '';
+
+            if (!micPreferences.includeExample) {
+                finalEn = finalEn.replace(/\s*(?:For example:|Por ejemplo:)[^.?!]*[.?!]?/gi, '').trim();
+                finalEs = finalEs.replace(/\s*Por ejemplo:[^.?!]*[.?!]?/gi, '').trim();
+            }
+
+            if (!micPreferences.answerQuestions && esPregunta && corrTexto) {
+                finalEn = `Corrected phrase: ${corrTexto}`;
+                finalEs = `Frase corregida: ${corrTexto}`;
+            }
+
+            if (!micPreferences.translateSpanish) {
+                finalEs = '';
+            }
+
+            return { en: finalEn, es: finalEs };
         }
 
         async function procesarEntradaAlumno(texto, fuePorVoz = false, confianza = 95, alternativas = []) {
             const limpio = texto.trim();
             if (!limpio) return;
+
+            const esPregunta = /\?$/.test(limpio) || /\b(what|where|when|who|why|how|do you|can you|are you|is it|meaning|cómo se dice|como se dice|qué significa|que significa)\b/i.test(limpio);
 
             studentSpokenBox.textContent = limpio;
             if (!fuePorVoz) confidenceTag.textContent = 'Texto escrito';
@@ -2002,17 +2105,18 @@
             userTextInput.value = '';
 
             tutorStatusBadge.className = 'badge bg-info text-dark';
-            tutorStatusBadge.textContent = '✍️ Revisando gramática...';
+            tutorStatusBadge.textContent = '✍️ Revisando...';
 
             conversationHistory.push({ role: 'user', content: limpio });
             if (conversationHistory.length > 8) conversationHistory = conversationHistory.slice(-8);
 
             const fix = evaluarGramaticaYEscrituraLocal(limpio, confianza);
             if (fix) {
-                conversationHistory.push({ role: 'assistant', content: fix.replyEn });
+                const ajustada = ajustarRespuestaSegunPreferencias(fix.replyEn, fix.replyEs, fix.corrected, esPregunta);
+                conversationHistory.push({ role: 'assistant', content: ajustada.en });
                 mostrarComparacionEscrita(limpio, fix.corrected, fix.explain, Boolean(fix.perfect));
-                agregarAlCuaderno('tutor', fix.replyEn, fix.replyEs, currentGender);
-                hablarConAvatar(fix.replyEn, fix.replyEs, null, currentGender);
+                agregarAlCuaderno('tutor', ajustada.en, ajustada.es, currentGender);
+                hablarConAvatar(ajustada.en, ajustada.es, null, currentGender);
                 return;
             }
 
@@ -2027,21 +2131,24 @@
                         spoken: fuePorVoz,
                         confidence: confianza,
                         alternatives: alternativas,
-                        history: conversationHistory
+                        history: conversationHistory,
+                        preferences: micPreferences
                     })
                 });
                 if (resp.ok) {
                     const data = await resp.json();
                     if (data && data.reply_en) {
-                        conversationHistory.push({ role: 'assistant', content: data.reply_en });
+                        const corr = data.corrected_en || limpio;
+                        const ajustada = ajustarRespuestaSegunPreferencias(data.reply_en, data.reply_es || '', corr, esPregunta);
+                        conversationHistory.push({ role: 'assistant', content: ajustada.en });
                         mostrarComparacionEscrita(
                             limpio,
-                            data.corrected_en || limpio,
+                            corr,
                             data.correction_es || '',
                             !data.correction_es
                         );
-                        agregarAlCuaderno('tutor', data.reply_en, data.reply_es || '', currentGender);
-                        hablarConAvatar(data.reply_en, data.reply_es || '', null, currentGender);
+                        agregarAlCuaderno('tutor', ajustada.en, ajustada.es, currentGender);
+                        hablarConAvatar(ajustada.en, ajustada.es, null, currentGender);
                         return;
                     }
                 }
@@ -2051,9 +2158,10 @@
             mostrarComparacionEscrita(limpio, capitalizada, '', true);
 
             const nextTurn = construirRespuestaConversacionalDirecta(limpio, capitalizada);
-            conversationHistory.push({ role: 'assistant', content: nextTurn.en });
-            agregarAlCuaderno('tutor', nextTurn.en, nextTurn.es, currentGender);
-            hablarConAvatar(nextTurn.en, nextTurn.es, null, currentGender);
+            const ajustada = ajustarRespuestaSegunPreferencias(nextTurn.en, nextTurn.es, capitalizada, esPregunta);
+            conversationHistory.push({ role: 'assistant', content: ajustada.en });
+            agregarAlCuaderno('tutor', ajustada.en, ajustada.es, currentGender);
+            hablarConAvatar(ajustada.en, ajustada.es, null, currentGender);
         }
 
         btnSendText.addEventListener('click', () => procesarEntradaAlumno(userTextInput.value, false, 100));
