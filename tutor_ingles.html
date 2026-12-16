@@ -925,9 +925,6 @@
             authorBadgeText.textContent = studentAuthorName || 'Estudiante / Invitado';
         }
 
-        /* ============================================================
-           PERSISTENCIA EN LOCALSTORAGE + INDEXEDDB PARA MÚSICA Y LECCIONES
-           ============================================================ */
         function abrirTutorDB() {
             return new Promise((resolve, reject) => {
                 if (!('indexedDB' in window)) return reject(new Error('IndexedDB no disponible'));
@@ -2197,7 +2194,7 @@
         });
 
         /* ============================================================
-7. MÚSICA BILINGÜE REAL (MP3 + YOUTUBE IFRAME API + LRCLIB + TRADUCCIÓN)
+7. MÚSICA BILINGÜE REAL (MP3 + YOUTUBE IFRAME API + LRCLIB + TRADUCCIÓN ESTABLE)
            ============================================================ */
         function parsearLrcSincronizado(lrcTexto) {
             const lineas = String(lrcTexto || '').split(/\r?\n/);
@@ -2251,43 +2248,115 @@
             return plain.length ? { title: tituloReal, timed: false, lines: plain } : null;
         }
 
-        async function traducirUnaLineaMyMemory(linea) {
+        function esperarPausa(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function fetchConTimeout(url, options = {}, timeoutMs = 6000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            return fetch(url, { ...options, signal: controller.signal })
+                .finally(() => clearTimeout(timer));
+        }
+
+        async function traducirUnaLineaMyMemory(linea, intento = 1) {
             const clean = String(linea || '').trim();
             if (!clean) return '';
             try {
                 const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=en|es`;
-                const r = await fetch(url);
-                if (!r.ok) return '';
+                const r = await fetchConTimeout(url, {}, 6500);
+                if (!r.ok) {
+                    if (intento < 2) {
+                        await esperarPausa(350);
+                        return traducirUnaLineaMyMemory(clean, intento + 1);
+                    }
+                    return '';
+                }
                 const j = await r.json();
-                const tr = j && j.responseData && j.responseData.translatedText ? String(j.responseData.translatedText).trim() : '';
-                if (!tr || /^MYMEMORY WARNING/i.test(tr)) return '';
+                const tr = j && j.responseData && j.responseData.translatedText
+                    ? String(j.responseData.translatedText).trim()
+                    : '';
+                if (!tr || /^(MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR)/i.test(tr)) {
+                    if (intento < 2) {
+                        await esperarPausa(350);
+                        return traducirUnaLineaMyMemory(clean, intento + 1);
+                    }
+                    return '';
+                }
                 return tr;
             } catch {
+                if (intento < 2) {
+                    await esperarPausa(350);
+                    return traducirUnaLineaMyMemory(clean, intento + 1);
+                }
                 return '';
             }
         }
 
+        async function traducirLineasRespaldoLibre(lineasEn) {
+            const out = new Array(lineasEn.length).fill('');
+            for (let i = 0; i < lineasEn.length; i++) {
+                const txt = String(lineasEn[i] || '').trim();
+                if (!txt) continue;
+                try {
+                    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=es&dt=t&q=${encodeURIComponent(txt)}`;
+                    const r = await fetchConTimeout(url, {}, 5500);
+                    if (!r.ok) continue;
+                    const data = await r.json();
+                    if (Array.isArray(data) && Array.isArray(data[0])) {
+                        const traducido = data[0]
+                            .map(seg => Array.isArray(seg) && seg[0] ? String(seg[0]) : '')
+                            .join('')
+                            .trim();
+                        if (traducido) out[i] = traducido;
+                    }
+                } catch {}
+                await esperarPausa(90);
+            }
+            return out;
+        }
+
         async function traducirLineasAlEspanol(lineasEn, onStepProgress = null) {
             try {
-                const resp = await fetch(`${WORKER_BASE_URL}/tutor`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        mode: 'translate_lines',
-                        lines: lineasEn
-                    })
-                });
+                const resp = await fetchConTimeout(
+                    `${WORKER_BASE_URL}/tutor`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            mode: 'translate_lines',
+                            lines: lineasEn
+                        })
+                    },
+                    8000
+                );
                 if (resp.ok) {
                     const data = await resp.json();
-                    if (Array.isArray(data.translations) && data.translations.length === lineasEn.length && data.translations.some(Boolean)) {
-                        return data.translations;
+                    if (Array.isArray(data.translations) && data.translations.length === lineasEn.length) {
+                        const completas = data.translations.filter(Boolean).length;
+                        if (completas > 0 && completas >= Math.ceil(lineasEn.length * 0.6)) {
+                            const faltantesIdx = [];
+                            const baseTr = data.translations.map((t, idx) => {
+                                const limp = String(t || '').trim();
+                                if (!limp) faltantesIdx.push(idx);
+                                return limp;
+                            });
+                            if (faltantesIdx.length > 0 && faltantesIdx.length <= 15) {
+                                for (const idx of faltantesIdx) {
+                                    baseTr[idx] = await traducirUnaLineaMyMemory(lineasEn[idx]);
+                                    await esperarPausa(120);
+                                }
+                            }
+                            if (onStepProgress) onStepProgress(96);
+                            return baseTr;
+                        }
                     }
                 }
             } catch {}
 
             const resultado = new Array(lineasEn.length).fill('');
             const cache = new Map();
-            const batchSize = 5;
+            const batchSize = 2;
 
             for (let i = 0; i < lineasEn.length; i += batchSize) {
                 const slice = lineasEn.slice(i, i + batchSize);
@@ -2303,9 +2372,26 @@
                     resultado[idx] = tr;
                 }));
                 if (onStepProgress) {
-                    onStepProgress(Math.min(96, 68 + Math.round(((i + slice.length) / lineasEn.length) * 28)));
+                    onStepProgress(Math.min(92, 68 + Math.round(((i + slice.length) / lineasEn.length) * 24)));
+                }
+                if (i + batchSize < lineasEn.length) {
+                    await esperarPausa(160);
                 }
             }
+
+            const sinTraduccion = resultado
+                .map((tr, idx) => (!tr && String(lineasEn[idx] || '').trim() ? idx : -1))
+                .filter(idx => idx !== -1);
+
+            if (sinTraduccion.length > 0) {
+                const pendientesTexto = sinTraduccion.map(idx => lineasEn[idx]);
+                const respaldo = await traducirLineasRespaldoLibre(pendientesTexto);
+                sinTraduccion.forEach((origIdx, k) => {
+                    if (respaldo[k]) resultado[origIdx] = respaldo[k];
+                });
+            }
+
+            if (onStepProgress) onStepProgress(96);
             return resultado;
         }
 
