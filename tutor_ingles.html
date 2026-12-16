@@ -406,7 +406,7 @@
 
                         <select id="rateSelect" class="form-select form-select-sm" style="width: auto;" title="Velocidad de pronunciación del profesor">
                             <option value="0.68">🐢 Muy lento (0.68x)</option>
-                            <option value="0.92" selected>🗣️ Normal (0.92x)</option>
+                            <option value="0.96" selected>🗣️ Claro y natural (0.96x)</option>
                             <option value="1.12">⚡ Fluido nativo (1.12x)</option>
                         </select>
 
@@ -1267,8 +1267,8 @@
             const utter = new SpeechSynthesisUtterance(textoIngles);
             utter.lang = 'en-US';
             utter.volume = 1.0;
-            utter.rate = velocidadForzada || parseFloat(rateSelect.value) || 0.92;
-            utter.pitch = speakerGender === 'female' ? 1.14 : 0.92;
+            utter.rate = velocidadForzada || parseFloat(rateSelect.value) || 0.96;
+            utter.pitch = speakerGender === 'female' ? 1.16 : 0.96;
 
             const voz = seleccionarVozIngles(speakerGender);
             if (voz) utter.voice = voz;
@@ -1587,6 +1587,50 @@
                 };
             }
 
+            if (/\b(?:do you know|know)\s+about\s+the\s+elon\s+musk\b/i.test(low)) {
+                const corr = "Do you know about Elon Musk?";
+                return {
+                    perfect: false,
+                    corrected: corr,
+                    explain: "Antes de nombres propios de personas como 'Elon Musk' no se usa 'the'; se dice 'Do you know about Elon Musk?'.",
+                    replyEn: `Good question! Just drop "the" before his name: "${corr}" Elon Musk is a well-known business leader involved in electric vehicles with Tesla, rockets with SpaceX, and AI and tech companies. What aspect of his work interests you?`,
+                    replyEs: `¡Buena pregunta! Solo quitá "the" antes del nombre: "${corr}" Elon Musk es un empresario conocido por proyectos de autos eléctricos con Tesla, cohetes con SpaceX y tecnología/IA. ¿Qué parte de su trabajo te interesa?`
+                };
+            }
+
+            if (/\b(?:do you know|know)\s+about\s+elon\s+musk\b/i.test(low)) {
+                const corr = "Do you know about Elon Musk?";
+                return {
+                    perfect: true,
+                    corrected: corr,
+                    explain: "",
+                    replyEn: `Yes! Elon Musk is widely known for leading companies like Tesla in electric vehicles, SpaceX in spaceflight, and other tech ventures, so he is frequently in global news. What do you think about his projects?`,
+                    replyEs: `¡Sí! Elon Musk es muy conocido por liderar empresas como Tesla en vehículos eléctricos, SpaceX en exploración espacial y otros proyectos tecnológicos, por eso sale seguido en noticias globales. ¿Qué opinás de sus proyectos?`
+                };
+            }
+
+            const mMeaning = low.match(/\bwhat\s+is\s+the\s+meaning\s+of\s+(?:this\s+about\s+|about\s+|this\s+)?([a-z0-9\s]+?)\??$/i);
+            if (mMeaning) {
+                const term = mMeaning[1].trim();
+                const corr = `What is the meaning of "${term}"?`;
+                if (/tester/.test(term)) {
+                    return {
+                        perfect: false,
+                        corrected: corr,
+                        explain: "La forma clara y natural de preguntar es 'What is the meaning of \"tester\"?' (sin 'this about').",
+                        replyEn: `Great question! Ask "${corr}" A "tester" in English is someone who tests a product, system, or software to check that it works properly and find bugs. For example: "We need a QA tester to check the app."`,
+                        replyEs: `¡Excelente pregunta! Preguntá "${corr}" Un "tester" en inglés es quien prueba un producto, sistema o programa para verificar que funcione bien y detectar fallos. Por ejemplo: "Necesitamos un tester de calidad para revisar la aplicación."`
+                    };
+                }
+                return {
+                    perfect: false,
+                    corrected: corr,
+                    explain: `Para preguntar por un término de forma natural, usá: ${corr}`,
+                    replyEn: `Good question! We ask "${corr}" In context, "${term}" depends on the sentence around it. Try using "${term}" in an example sentence!`,
+                    replyEs: `¡Buena pregunta! Se pregunta "${corr}" En contexto, "${term}" depende de la oración que lo acompaña. ¡Probá usar "${term}" en una oración de ejemplo!`
+                };
+            }
+
             if (/\bdo you have in a car\b/i.test(low)) {
                 const corr = "Do you have a car?";
                 return {
@@ -1697,21 +1741,21 @@
 
             if (/\b(english|practice|speak|learn|topic|talk)\b/i.test(low)) {
                 return {
-                    en: `We can talk about "${capitalizada}" or practice daily routines, work, and travel. Tell me a bit more about what you mean!`,
-                    es: `Podemos hablar sobre "${capitalizada}" o practicar rutinas diarias, trabajo y viajes. ¡Contame un poco más de lo que querés decir!`
+                    en: `We can explore "${capitalizada}" with real examples, useful vocabulary, and short roleplays. Tell me what situation you want to practice!`,
+                    es: `Podemos explorar "${capitalizada}" con ejemplos reales, vocabulario útil y charlas cortas. ¡Contame qué situación querés practicar!`
                 };
             }
 
             if (/\b(what|where|when|who|why|how|do you|can you|are you|is it)\b/i.test(low) || /\?$/.test(limpio)) {
                 return {
-                    en: `That's a great question about "${capitalizada}". In English, we answer directly and then ask a follow-up. How would you answer that yourself?`,
-                    es: `Esa es una buena pregunta sobre "${capitalizada}". En inglés respondemos directo y seguimos la charla. ¿Vos cómo la responderías?`
+                    en: `Here is a direct answer about "${capitalizada}": in English, keep the subject and verb clear and add helpful details. How would you explain it in your own words?`,
+                    es: `Esta es una respuesta directa sobre "${capitalizada}": en inglés, mantené claro el sujeto y el verbo y sumá detalles útiles. ¿Cómo lo explicarías con tus propias palabras?`
                 };
             }
 
             return {
-                en: `I see! You said: "${capitalizada}". Let's build on that idea—what happened or what do you think about it?`,
-                es: `¡Entiendo! Dijiste: "${capitalizada}". Sigamos esa idea: ¿qué pasó o qué pensás al respecto?`
+                en: `That makes sense! You said: "${capitalizada}". Let's expand on that—can you share one detail or example about it?`,
+                es: `¡Tiene sentido! Dijiste: "${capitalizada}". Ampliemos eso: ¿podés darme un detalle o ejemplo sobre ello?`
             };
         }
 
@@ -1729,6 +1773,15 @@
 
             conversationHistory.push({ role: 'user', content: limpio });
             if (conversationHistory.length > 8) conversationHistory = conversationHistory.slice(-8);
+
+            const fix = evaluarGramaticaYEscrituraLocal(limpio, confianza);
+            if (fix) {
+                conversationHistory.push({ role: 'assistant', content: fix.replyEn });
+                mostrarComparacionEscrita(limpio, fix.corrected, fix.explain, Boolean(fix.perfect));
+                agregarAlCuaderno('tutor', fix.replyEn, fix.replyEs, currentGender);
+                hablarConAvatar(fix.replyEn, fix.replyEs, null, currentGender);
+                return;
+            }
 
             try {
                 const resp = await fetch(`${WORKER_BASE_URL}/tutor`, {
@@ -1760,15 +1813,6 @@
                     }
                 }
             } catch {}
-
-            const fix = evaluarGramaticaYEscrituraLocal(limpio, confianza);
-            if (fix) {
-                conversationHistory.push({ role: 'assistant', content: fix.replyEn });
-                mostrarComparacionEscrita(limpio, fix.corrected, fix.explain, false);
-                agregarAlCuaderno('tutor', fix.replyEn, fix.replyEs, currentGender);
-                hablarConAvatar(fix.replyEn, fix.replyEs, null, currentGender);
-                return;
-            }
 
             const capitalizada = limpio.charAt(0).toUpperCase() + limpio.slice(1) + (/[.?!]$/.test(limpio) ? '' : '.');
             mostrarComparacionEscrita(limpio, capitalizada, '', true);
