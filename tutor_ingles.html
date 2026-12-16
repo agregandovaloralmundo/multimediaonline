@@ -922,12 +922,13 @@
         let screenWakeLock = null;
         let keepScreenAwakeActive = false;
 
-        // Preferencias activas al hablar por micrófono (todas encendidas por defecto)
+        // Preferencias activas al hablar (todas encendidas por defecto)
         let micPreferences = {
             correctSpeechAndWriting: true,
             answerQuestions: true,
             translateSpanish: true,
-            includeExample: true
+            includeExample: true,
+            letsChat: true
         };
 
         async function activarBloqueoPantallaEncendida() {
@@ -1354,7 +1355,8 @@
                             correctSpeechAndWriting: data.micPreferences.correctSpeechAndWriting !== false,
                             answerQuestions: data.micPreferences.answerQuestions !== false,
                             translateSpanish: data.micPreferences.translateSpanish !== false,
-                            includeExample: data.micPreferences.includeExample !== false
+                            includeExample: data.micPreferences.includeExample !== false,
+                            letsChat: data.micPreferences.letsChat !== false
                         };
                     }
                     if (data.lastEnglishReply) {
@@ -1840,6 +1842,12 @@
                             </label>
                         </div>
                         <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="chkMicChat" ${micPreferences.letsChat ? 'checked' : ''}>
+                            <label class="form-check-label fw-bold" for="chkMicChat">
+                                Conversemos (charla natural y devolver pregunta)
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
                             <input class="form-check-input" type="checkbox" id="chkMicTranslate" ${micPreferences.translateSpanish ? 'checked' : ''}>
                             <label class="form-check-label fw-bold" for="chkMicTranslate">
                                 Traducir al español
@@ -1867,6 +1875,7 @@
                     };
                     bindChk('chkMicCorrect', 'correctSpeechAndWriting');
                     bindChk('chkMicAnswer', 'answerQuestions');
+                    bindChk('chkMicChat', 'letsChat');
                     bindChk('chkMicTranslate', 'translateSpanish');
                     bindChk('chkMicExample', 'includeExample');
                 }
@@ -2048,6 +2057,8 @@
         function evaluarGramaticaYEscrituraLocal(frase, confianza) {
             const raw = frase.trim();
             const low = raw.toLowerCase();
+            const esSophia = currentGender === 'female';
+            const nombrePropio = esSophia ? 'Sophia' : 'Alex';
 
             const preguntaEs = responderPreguntaEnEspanolLocal(raw);
             if (preguntaEs) {
@@ -2060,6 +2071,53 @@
                 };
             }
 
+            if (/^(?:what(?:'s| is) your name|who are you)\??$/i.test(low)) {
+                const corr = "What is your name?";
+                return {
+                    perfect: true,
+                    corrected: corr,
+                    explain: "",
+                    replyEn: `I'm ${nombrePropio}, your English conversation partner! What's your name, and how are you doing today?`,
+                    replyEs: `¡Soy ${nombrePropio}, tu compañero de charla en inglés! ¿Cómo te llamás y cómo te va hoy?`
+                };
+            }
+
+            if (/^(?:how are you|how are you doing|how is it going)\??$/i.test(low)) {
+                const corr = "How are you doing today?";
+                return {
+                    perfect: true,
+                    corrected: corr,
+                    explain: "",
+                    replyEn: `I'm doing great, thanks for asking! How is your day going so far?`,
+                    replyEs: `¡Estoy muy bien, gracias por preguntar! ¿Cómo va tu día hasta ahora?`
+                };
+            }
+
+            if (/^(?:where are you from)\??$/i.test(low)) {
+                const corr = "Where are you from?";
+                return {
+                    perfect: true,
+                    corrected: corr,
+                    explain: "",
+                    replyEn: `I'm your virtual English tutor here to chat with you anytime! Where are you chatting from today?`,
+                    replyEs: `¡Soy tu tutor virtual de inglés para conversar cuando gustés! ¿Desde dónde estás conversando hoy?`
+                };
+            }
+
+            if (/\bi want to buy a ([a-z]+)\s+(shoes|boots|socks|glasses|gloves|pants|jeans|sneakers)\b/i.test(low)) {
+                const m = low.match(/\bi want to buy a ([a-z]+)\s+(shoes|boots|socks|glasses|gloves|pants|jeans|sneakers)\b/i);
+                const adj = m[1];
+                const noun = m[2];
+                const corr = `I want to buy ${adj} ${noun}.`;
+                return {
+                    perfect: false,
+                    corrected: corr,
+                    explain: `Palabras en plural como '${noun}' no llevan 'a' antes; usá '${adj} ${noun}' o 'a pair of ${adj} ${noun}'.`,
+                    replyEn: `Good sentence! In English, plural nouns don't take "a"—say "${corr}". For example: "I want to buy ${adj} ${noun} for everyday wear." What kind do you like?`,
+                    replyEs: `¡Buena oración! En plural no se usa "a" antes; decí "${corr}". Por ejemplo: "Quiero comprar ${adj} ${noun} para usar a diario." ¿Qué estilo te gusta?`
+                };
+            }
+
             if (/\b(?:do you know|know)\s+about\s+(?:the\s+)?elon\s+musk\b/i.test(low)) {
                 const tieneThe = /\babout\s+the\s+elon\s+musk\b/i.test(low);
                 const corr = "Do you know about Elon Musk?";
@@ -2069,8 +2127,8 @@
                     explain: tieneThe
                         ? "Antes de nombres propios de personas como 'Elon Musk' no se usa 'the'; se dice 'Do you know about Elon Musk?'."
                         : "",
-                    replyEn: `Elon Musk is a well-known business leader connected to electric vehicles with Tesla, rockets with SpaceX, and AI and tech companies. For example: "Tesla builds electric cars and SpaceX builds rockets."`,
-                    replyEs: `Elon Musk es un empresario conocido por proyectos de autos eléctricos con Tesla, cohetes con SpaceX y tecnología/IA. Por ejemplo: "Tesla fabrica autos eléctricos y SpaceX fabrica cohetes."`
+                    replyEn: `Elon Musk is a well-known business leader connected to electric vehicles with Tesla, rockets with SpaceX, and AI and tech companies. For example: "Tesla builds electric cars and SpaceX builds rockets." What do you find most interesting about his projects?`,
+                    replyEs: `Elon Musk es un empresario conocido por proyectos de autos eléctricos con Tesla, cohetes con SpaceX y tecnología/IA. Por ejemplo: "Tesla fabrica autos eléctricos y SpaceX fabrica cohetes." ¿Qué te parece más interesante de sus proyectos?`
                 };
             }
 
@@ -2083,16 +2141,16 @@
                         perfect: false,
                         corrected: corr,
                         explain: "La forma clara y natural de preguntar es 'What is the meaning of \"tester\"?' (sin 'this about').",
-                        replyEn: `A "tester" is someone who tests a product, system, or software to check that it works properly and find issues. For example: "We need a QA tester to check the app."`,
-                        replyEs: `Un "tester" es quien prueba un producto, sistema o programa para verificar que funcione bien y detectar fallos. Por ejemplo: "Necesitamos un tester de calidad para revisar la aplicación."`
+                        replyEn: `A "tester" is someone who tests a product, system, or software to check that it works properly and find issues. For example: "We need a QA tester to check the app." Have you ever tested software or tools yourself?`,
+                        replyEs: `Un "tester" es quien prueba un producto, sistema o programa para verificar que funcione bien y detectar fallos. Por ejemplo: "Necesitamos un tester de calidad para revisar la aplicación." ¿Vos has probado programas o herramientas?`
                     };
                 }
                 return {
                     perfect: false,
                     corrected: corr,
                     explain: `Para preguntar por un término de forma natural, usá: ${corr}`,
-                    replyEn: `The phrase "${term}" refers to that specific word or idea in context. For example: "Can you explain '${term}' in a simple sentence?"`,
-                    replyEs: `La expresión "${term}" se refiere a ese término o idea en contexto. Por ejemplo: "¿Podés explicar '${term}' en una oración sencilla?"`
+                    replyEn: `The phrase "${term}" refers to that specific word or idea in context. For example: "Can you explain '${term}' in a simple sentence?" Where did you hear or read "${term}"?`,
+                    replyEs: `La expresión "${term}" se refiere a ese término o idea en contexto. Por ejemplo: "¿Podés explicar '${term}' en una oración sencilla?" ¿Dónde escuchaste o leíste "${term}"?`
                 };
             }
 
@@ -2102,8 +2160,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "Para preguntar si alguien tiene un carro se dice 'Do you have a car?' (sin 'in').",
-                    replyEn: `The natural question is "Do you have a car?" without "in". For example: "Do you have a car for work or trips?"`,
-                    replyEs: `La pregunta natural es "Do you have a car?" sin "in". Por ejemplo: "¿Tenés carro para el trabajo o viajes?"`
+                    replyEn: `The natural question is "Do you have a car?" without "in". For example: "Do you have a car for work or trips?" Do you enjoy driving?`,
+                    replyEs: `La pregunta natural es "Do you have a car?" sin "in". Por ejemplo: "¿Tenés carro para el trabajo o viajes?" ¿Te gusta manejar?`
                 };
             }
 
@@ -2113,8 +2171,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "Separá la pregunta ('What do you want to talk about in English?') de lo que vos querés practicar.",
-                    replyEn: `You can ask "What do you want to talk about in English?" For example: "I want to talk about daily life in English."`,
-                    replyEs: `Podés preguntar "What do you want to talk about in English?". Por ejemplo: "Quiero hablar de la vida diaria en inglés."`
+                    replyEn: `You can ask "What do you want to talk about in English?" For example: "I want to talk about daily life in English." What topic would you like to chat about next?`,
+                    replyEs: `Podés preguntar "What do you want to talk about in English?". Por ejemplo: "Quiero hablar de la vida diaria en inglés." ¿De qué tema te gustaría conversar ahora?`
                 };
             }
 
@@ -2124,8 +2182,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "En inglés no se usa 'in' antes de 'this Christmas'; se dice 'this Christmas' o 'for Christmas'.",
-                    replyEn: `Use "${corr}" without "in" before "this Christmas". For example: "I want to buy new shoes this Christmas."`,
-                    replyEs: `Usá "${corr}" sin "in" antes de "this Christmas". Por ejemplo: "Quiero comprar zapatos nuevos esta Navidad."`
+                    replyEn: `Use "${corr}" without "in" before "this Christmas". For example: "I want to buy new shoes this Christmas." What color are you thinking of?`,
+                    replyEs: `Usá "${corr}" sin "in" antes de "this Christmas". Por ejemplo: "Quiero comprar zapatos nuevos esta Navidad." ¿De qué color tenés en mente?`
                 };
             }
 
@@ -2136,8 +2194,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "En inglés se usa el verbo 'to be' (I am) para la edad, nunca 'I have'.",
-                    replyEn: `Use "${corr}" instead of "I have". For example: "I am ${mAge[1]} years old and I live in Costa Rica."`,
-                    replyEs: `Usá "${corr}" en lugar de "I have". Por ejemplo: "Tengo ${mAge[1]} años y vivo en Costa Rica."`
+                    replyEn: `Use "${corr}" instead of "I have". For example: "I am ${mAge[1]} years old and I live in Costa Rica." What do you like to do in your free time?`,
+                    replyEs: `Usá "${corr}" en lugar de "I have". Por ejemplo: "Tengo ${mAge[1]} años y vivo en Costa Rica." ¿Qué te gusta hacer en tu tiempo libre?`
                 };
             }
 
@@ -2147,8 +2205,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "Al hablar en pasado ('yesterday'), el verbo 'go' cambia a 'went'.",
-                    replyEn: `In the past tense, use "${corr}". For example: "Yesterday I went to work early."`,
-                    replyEs: `En pasado, usá "${corr}". Por ejemplo: "Ayer fui a trabajar temprano."`
+                    replyEn: `In the past tense, use "${corr}". For example: "Yesterday I went to work early." How did that go?`,
+                    replyEs: `En pasado, usá "${corr}". Por ejemplo: "Ayer fui a trabajar temprano." ¿Qué tal te fue?`
                 };
             }
 
@@ -2158,8 +2216,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "En inglés 'agree' ya es un verbo; no lleva 'am' antes.",
-                    replyEn: `Say "${corr}" without "am". For example: "I agree with that idea."`,
-                    replyEs: `Decí "${corr}" sin "am". Por ejemplo: "Estoy de acuerdo con esa idea."`
+                    replyEn: `Say "${corr}" without "am". For example: "I agree with that idea." Why do you see it that way?`,
+                    replyEs: `Decí "${corr}" sin "am". Por ejemplo: "Estoy de acuerdo con esa idea." ¿Por qué lo ves así?`
                 };
             }
 
@@ -2169,8 +2227,8 @@
                     perfect: false,
                     corrected: corr,
                     explain: "Después de 'want' + otro verbo, siempre debes colocar 'to'.",
-                    replyEn: `Add "to" after "want": "${corr}". For example: "I want to practice English every day."`,
-                    replyEs: `Agregá "to" después de "want": "${corr}". Por ejemplo: "Quiero practicar inglés todos los días."`
+                    replyEn: `Add "to" after "want": "${corr}". For example: "I want to practice English every day." What makes you want to do that?`,
+                    replyEs: `Agregá "to" después de "want": "${corr}". Por ejemplo: "Quiero practicar inglés todos los días." ¿Qué te motiva a hacerlo?`
                 };
             }
 
@@ -2179,8 +2237,8 @@
                     perfect: false,
                     corrected: raw,
                     explain: `Claridad detectada: ${confianza}%. Vocaliza cada palabra un poco más despacio.`,
-                    replyEn: `I heard "${raw}". For example, try saying it slowly and clearly: "${raw}".`,
-                    replyEs: `Escuché "${raw}". Por ejemplo, probá decirlo despacio y con claridad: "${raw}".`
+                    replyEn: `I heard "${raw}". For example, try saying it slowly and clearly: "${raw}". Want to try saying it one more time?`,
+                    replyEs: `Escuché "${raw}". Por ejemplo, probá decirlo despacio y con claridad: "${raw}". ¿Querés probar decirlo una vez más?`
                 };
             }
 
@@ -2192,21 +2250,21 @@
 
             if (/\bi have a watch\b/i.test(low)) {
                 return {
-                    en: "A watch helps you keep track of time during the day. For example: \"I check my watch before leaving home.\"",
-                    es: "Un reloj te ayuda a llevar la hora durante el día. Por ejemplo: \"Reviso mi reloj antes de salir de casa.\""
+                    en: "A watch helps you keep track of time during the day. For example: \"I check my watch before leaving home.\" Do you wear it every day?",
+                    es: "Un reloj te ayuda a llevar la hora durante el día. Por ejemplo: \"Reviso mi reloj antes de salir de casa.\" ¿Lo usás todos los días?"
                 };
             }
 
             if (/\b(car|cars|drive|driving|uber|traffic)\b/i.test(low)) {
                 return {
-                    en: "Driving and traffic are everyday topics. For example: \"Traffic can get heavy during rush hour.\"",
-                    es: "Manejar y el tráfico son temas cotidianos. Por ejemplo: \"El tráfico puede ponerse pesado en hora pico.\""
+                    en: "Driving and traffic are everyday topics. For example: \"Traffic can get heavy during rush hour.\" How was the road today?",
+                    es: "Manejar y el tráfico son temas cotidianos. Por ejemplo: \"El tráfico puede ponerse pesado en hora pico.\" ¿Cómo estuvo la calle hoy?"
                 };
             }
 
             return {
-                en: `Regarding "${capitalizada}", here is a direct point. For example: "I can use '${capitalizada}' clearly in conversation."`,
-                es: `Sobre "${capitalizada}", aquí tenés una respuesta directa. Por ejemplo: "Puedo usar '${capitalizada}' con claridad al conversar."`
+                en: `I hear you on "${capitalizada}"! For example: "We can talk more about ${limpio.replace(/[.?!]+$/, '')} in simple English." What do you think about it?`,
+                es: `¡Te entiendo con "${capitalizada}"! Por ejemplo: "Podemos hablar más de ${limpio.replace(/[.?!]+$/, '')} en inglés sencillo." ¿Qué opinás al respecto?`
             };
         }
 
@@ -2217,6 +2275,11 @@
             if (!micPreferences.includeExample) {
                 finalEn = finalEn.replace(/\s*(?:For example:|Por ejemplo:)[^.?!]*[.?!]?/gi, '').trim();
                 finalEs = finalEs.replace(/\s*Por ejemplo:[^.?!]*[.?!]?/gi, '').trim();
+            }
+
+            if (!micPreferences.letsChat) {
+                finalEn = finalEn.replace(/\s+(?:What(?:'s| is)|How (?:is|are|did)|Where are|Want to|Do you|Why do|What makes|What color|What kind|Have you)[^.?!]*\?/gi, '').trim();
+                finalEs = finalEs.replace(/\s+(?:¿Cómo|¿Qué|¿Dónde|¿Por qué|¿Te|¿Lo|¿Querés|¿Vos|¿Has)[^?]*\?/gi, '').trim();
             }
 
             if (!micPreferences.answerQuestions && esPregunta && corrTexto) {
