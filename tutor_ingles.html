@@ -2334,6 +2334,10 @@
                     if (youtubeId) {
                         await esperarYouTubeApiLista(2500);
                         if (window.YT && typeof window.YT.Player === 'function') {
+                            const playingState = (window.YT.PlayerState && typeof window.YT.PlayerState.PLAYING === 'number')
+                                ? window.YT.PlayerState.PLAYING
+                                : 1;
+
                             ytPlayerInstance = new window.YT.Player('swalYtPlayerHost', {
                                 videoId: youtubeId,
                                 playerVars: { autoplay: 1, rel: 0, modestbranding: 1 },
@@ -2346,18 +2350,17 @@
 
                             songSyncTimer = setInterval(() => {
                                 if (!ytPlayerInstance || typeof ytPlayerInstance.getCurrentTime !== 'function') return;
-                                const state = typeof ytPlayerInstance.getPlayerState === 'function' ? ytPlayerInstance.getPlayerState() : 1;
-                                if (state === 1) {
-                                    const cur = ytPlayerInstance.getCurrentTime();
-                                    const dur = typeof ytPlayerInstance.getDuration === 'function' ? ytPlayerInstance.getDuration() : 0;
-                                    actualizarDesdeTiempo(cur, dur);
-                                }
+                                const state = typeof ytPlayerInstance.getPlayerState === 'function' ? ytPlayerInstance.getPlayerState() : -1;
+                                if (state !== playingState) return;
+                                const cur = ytPlayerInstance.getCurrentTime();
+                                const dur = typeof ytPlayerInstance.getDuration === 'function' ? ytPlayerInstance.getDuration() : 0;
+                                actualizarDesdeTiempo(cur, dur);
                             }, 120);
                         }
                     } else if (player) {
                         player.play().catch(() => {});
                         songSyncTimer = setInterval(() => {
-                            if (player.paused || !player.duration || !isFinite(player.duration)) return;
+                            if (player.paused || player.ended || player.readyState < 2 || !player.duration || !isFinite(player.duration)) return;
                             actualizarDesdeTiempo(player.currentTime, player.duration);
                         }, 120);
                     }
