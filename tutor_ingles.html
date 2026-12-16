@@ -837,6 +837,14 @@
                 .trim();
         }
 
+        function normalizarConsultaCancion(consulta) {
+            return String(consulta || '')
+                .replace(/\bchrismas\b/gi, 'christmas')
+                .replace(/\bchristms\b/gi, 'christmas')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
         songAudioFileInput.addEventListener('change', () => {
             const f = songAudioFileInput.files && songAudioFileInput.files[0];
             if (f) {
@@ -876,10 +884,9 @@
         }
 
         async function buscarVideosYouTubeIntegrado(consulta) {
-            const q = String(consulta || '').trim();
+            const q = normalizarConsultaCancion(consulta);
             if (!q) return [];
 
-            // 1. Intento vía Worker si tiene endpoint /youtube-search
             try {
                 const rWorker = await fetch(`${WORKER_BASE_URL}/youtube-search?q=${encodeURIComponent(q)}`);
                 if (rWorker.ok) {
@@ -895,7 +902,6 @@
                 }
             } catch {}
 
-            // 2. Respaldo directo de búsqueda en YouTube
             try {
                 const rYt = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`);
                 if (rYt.ok) {
@@ -937,11 +943,12 @@
         });
 
         async function ejecutarBusquedaYouTubeUI() {
-            const consulta = ytQuickSearchQuery.value.trim();
+            const consulta = normalizarConsultaCancion(ytQuickSearchQuery.value);
             if (!consulta) {
                 ytQuickSearchResults.innerHTML = '<div class="text-muted small p-1">Escribí el nombre de una canción para buscar.</div>';
                 return;
             }
+            ytQuickSearchQuery.value = consulta;
 
             btnRunYtQuickSearch.disabled = true;
             ytQuickSearchResults.innerHTML = '<div class="text-primary small p-1"><span class="spinner-border spinner-border-sm me-1"></span>Buscando en YouTube...</div>';
@@ -2402,7 +2409,7 @@
         }
 
         async function buscarLetraOriginalEnInternet(consultaCancion) {
-            const q = encodeURIComponent(consultaCancion);
+            const q = encodeURIComponent(normalizarConsultaCancion(consultaCancion));
             const resp = await fetch(`https://lrclib.net/api/search?q=${q}`, {
                 headers: { 'Accept': 'application/json' }
             });
@@ -2758,16 +2765,16 @@
                 activeLocalUrl = songAudioUrl;
             }
 
-            let tituloDetectado = songTitleHintInput.value.trim();
+            let tituloDetectado = normalizarConsultaCancion(songTitleHintInput.value);
             if (ytId && !tituloDetectado) {
                 setProgresoCancionUI(24, 'Consultando título del video en YouTube...');
                 tituloDetectado = await obtenerTituloDesdeYouTube(ytUrl);
             }
 
-            const consultaCancion = (
+            const consultaCancion = normalizarConsultaCancion(
                 tituloDetectado ||
                 limpiarNombreArchivoParaBusqueda(songAudioName)
-            ).trim();
+            );
 
             if (!consultaCancion) {
                 btnAnalyzeSong.disabled = false;
