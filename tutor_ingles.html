@@ -11,7 +11,7 @@
     </script>
     <title>Multimedia Online - Academia de Inglés IA con Avatar Parlante y Música Bilingüe</title>
     <meta name="description" content="Aprende y practica inglés hablado gratis con profesores avatar parlantes con IA (Prof. Alex y Prof. Sophia), diálogos interactivos, canciones sincronizadas en inglés y español y exportación a Word." />
-    <meta name="author" content="Lic. Antonio Ramírez Bogantes" />
+    <meta name="author" content="Plataforma Multimedia Online" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://agregandovaloralmundo.github.io/multimediaonline/tutor_ingles.html" />
     <meta property="og:title" content="Academia de Inglés IA con Avatar Parlante y Música Bilingüe" />
@@ -32,8 +32,8 @@
       "operatingSystem": "Web",
       "inLanguage": ["es", "en"],
       "author": {
-        "@type": "Person",
-        "name": "Lic. Antonio Ramírez Bogantes"
+        "@type": "Organization",
+        "name": "Plataforma Multimedia Online"
       }
     }
     </script>
@@ -473,10 +473,10 @@
                                         <input type="number" id="lessonNumberInput" class="form-control py-0 px-1 fw-bold text-primary" style="width: 52px; font-size:10.5px;" min="1" max="999" value="1">
                                     </div>
                                     <button type="button" id="btnResetLessonNumber" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:10px;" title="Reiniciar la numeración de lección de vuelta a Lección 1">🔄 Reiniciar #</button>
-                                    <span id="authorBadgeText" class="text-dark">Lic. Antonio Ramírez Bogantes</span>
+                                    <span class="badge bg-light text-dark border" style="font-size:10.5px;">👤 <span id="authorBadgeText">Estudiante / Invitado</span></span>
                                 </div>
                                 <div class="d-flex gap-1">
-                                    <button type="button" id="btnEditAuthorName" class="btn btn-outline-dark btn-sm py-0 px-2" style="font-size:10px;" title="Indicar o cambiar el nombre que aparecerá en el documento Word">👤 Nombre</button>
+                                    <button type="button" id="btnEditAuthorName" class="btn btn-outline-success btn-sm py-0 px-2 fw-bold" style="font-size:10px;" title="Escribe aquí tu nombre para que quede en tu cuaderno y en el documento Word">✍️ Tu Nombre</button>
                                     <button type="button" id="btnExportLesson" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:10px;" title="Exportar esta lección a documento Word (.doc) con encabezado, colores y número de página">📄 Exportar Word</button>
                                     <button type="button" id="btnClearNotebook" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:10px;" title="Exportar a Word si deseas y limpiar el cuaderno para una nueva lección">🧹 Limpiar cuaderno</button>
                                 </div>
@@ -637,7 +637,7 @@
         let targetWidth = 1;
         let blinkAmount = 0;
 
-        let studentAuthorName = "Lic. Antonio Ramírez Bogantes";
+        let studentAuthorName = "Estudiante / Invitado";
         let lessonNumber = 1;
         let notebookEntries = [];
         let lastEnglishReply = "Hello! Welcome to your English class. Tell me, what is your name and what do you do?";
@@ -739,7 +739,7 @@
         }
 
         function actualizarEtiquetaAutor() {
-            authorBadgeText.textContent = studentAuthorName || 'Estudiante';
+            authorBadgeText.textContent = studentAuthorName || 'Estudiante / Invitado';
         }
 
         /* ============================================================
@@ -819,7 +819,7 @@
                         optMale.checked = currentGender === 'male';
                         aplicarAparienciaMuneco(currentGender);
                     }
-                    if (data.studentAuthorName) {
+                    if (data.studentAuthorName && !/antonio\s+ram[ií]rez/i.test(data.studentAuthorName)) {
                         studentAuthorName = data.studentAuthorName;
                     }
                     actualizarEtiquetaAutor();
@@ -845,6 +845,8 @@
                         chatFeed.innerHTML = '';
                         notebookEntries.forEach(item => renderizarEntradaCuadernoDOM(item));
                     }
+                } else {
+                    actualizarEtiquetaAutor();
                 }
 
                 const saved = await leerAudioEnDB();
@@ -1198,18 +1200,21 @@
 
         btnEditAuthorName.addEventListener('click', async () => {
             const res = await Swal.fire({
-                title: 'Nombre para la exportación en Word',
+                title: 'Escribe tu nombre',
+                text: 'Personalizá tu cuaderno y tus documentos Word con tu nombre.',
                 input: 'text',
-                inputValue: studentAuthorName,
-                inputPlaceholder: 'Ej: Lic. Antonio Ramírez Bogantes',
+                inputValue: studentAuthorName === 'Estudiante / Invitado' ? '' : studentAuthorName,
+                inputPlaceholder: 'Escribí aquí tu nombre...',
                 showCancelButton: true,
                 confirmButtonText: 'Guardar nombre',
                 cancelButtonText: 'Cancelar'
             });
-            if (res.isConfirmed && res.value && res.value.trim()) {
-                studentAuthorName = res.value.trim();
+            if (res.isConfirmed) {
+                const limpio = (res.value || '').trim();
+                studentAuthorName = limpio || 'Estudiante / Invitado';
                 actualizarEtiquetaAutor();
                 guardarEstadoTutor();
+                Toast.fire({ icon: 'success', title: `Nombre actualizado: ${studentAuthorName}` });
             }
         });
 
@@ -1358,7 +1363,7 @@
             const div = document.createElement('div');
             div.className = `msg-row ${item.rol === 'user' ? 'msg-user' : 'msg-tutor'}`;
             if (item.rol === 'user') {
-                div.innerHTML = `<b>🧑 ${studentAuthorName}:</b> ${item.textoEn}`;
+                div.innerHTML = `<b>🧑 ${escaparHtmlDoc(studentAuthorName)}:</b> ${escaparHtmlDoc(item.textoEn)}`;
             } else {
                 const speaker = item.speaker || currentGender;
                 const prof = speaker === 'female' ? '👩 Prof. Sophia' : '👨 Prof. Alex';
@@ -1367,8 +1372,8 @@
                         <b class="text-primary">${prof}:</b>
                         <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none btn-mini-play" style="font-size:11px;">🔊 Oír</button>
                     </div>
-                    <div class="fw-semibold">${item.textoEn}</div>
-                    ${item.textoEs ? `<div class="text-muted" style="font-size:11px;">🇪🇸 ${item.textoEs}</div>` : ''}
+                    <div class="fw-semibold">${escaparHtmlDoc(item.textoEn)}</div>
+                    ${item.textoEs ? `<div class="text-muted" style="font-size:11px;">🇪🇸 ${escaparHtmlDoc(item.textoEs)}</div>` : ''}
                 `;
                 div.querySelector('.btn-mini-play').addEventListener('click', () => {
                     hablarConAvatar(item.textoEn, item.textoEs, null, speaker);
@@ -1708,13 +1713,14 @@
         function exportarLeccionWord() {
             const sello = obtenerSelloTiempoZonaHoraria();
             const tituloLeccion = `Lección ${lessonNumber} · Estudio de Inglés IA`;
+            const urlPlataforma = 'https://agregandovaloralmundo.github.io/multimediaonline/tutor_ingles.html';
 
             const bloquesHtml = notebookEntries.map(item => {
                 if (item.rol === 'user') {
                     return `
-                        <div style="margin:8px 0;padding:8px 12px;border-left:4px solid #0d6efd;background:#eff6ff;border-radius:4px;">
-                            <div style="font-weight:bold;color:#1d4ed8;font-size:10.5pt;">🧑 ${escaparHtmlDoc(studentAuthorName)}</div>
-                            <div style="color:#0f172a;font-size:11pt;margin-top:2px;">${escaparHtmlDoc(item.textoEn)}</div>
+                        <div style="margin:8px 0;padding:8px 12px;border-left:4px solid #0d6efd;background:#eff6ff;border-radius:4px;text-align:justify;">
+                            <div style="font-weight:bold;color:#1d4ed8;font-size:10.5pt;text-align:justify;">🧑 ${escaparHtmlDoc(studentAuthorName)}</div>
+                            <div style="color:#0f172a;font-size:11pt;margin-top:2px;text-align:justify;">${escaparHtmlDoc(item.textoEn)}</div>
                         </div>`;
                 }
                 const speaker = item.speaker || currentGender;
@@ -1725,10 +1731,10 @@
                 const colorTitulo = esSophia ? '#0f766e' : '#1e3a8a';
 
                 return `
-                    <div style="margin:8px 0;padding:8px 12px;border-left:4px solid ${colorBorde};background:${colorFondo};border-radius:4px;">
-                        <div style="font-weight:bold;color:${colorTitulo};font-size:10.5pt;">${nombreProf}</div>
-                        <div style="color:#111827;font-size:11pt;font-weight:bold;margin-top:2px;">${escaparHtmlDoc(item.textoEn)}</div>
-                        ${item.textoEs ? `<div style="color:#0284c7;font-size:10pt;font-style:italic;margin-top:2px;">🇪🇸 ${escaparHtmlDoc(item.textoEs)}</div>` : ''}
+                    <div style="margin:8px 0;padding:8px 12px;border-left:4px solid ${colorBorde};background:${colorFondo};border-radius:4px;text-align:justify;">
+                        <div style="font-weight:bold;color:${colorTitulo};font-size:10.5pt;text-align:justify;">${nombreProf}</div>
+                        <div style="color:#111827;font-size:11pt;font-weight:bold;margin-top:2px;text-align:justify;">${escaparHtmlDoc(item.textoEn)}</div>
+                        ${item.textoEs ? `<div style="color:#0284c7;font-size:10pt;font-style:italic;margin-top:2px;text-align:justify;">🇪🇸 ${escaparHtmlDoc(item.textoEs)}</div>` : ''}
                     </div>`;
             }).join('');
 
@@ -1742,7 +1748,7 @@
 <style>
   @page {
     size: letter;
-    margin: 0.9in 0.85in 0.9in 0.85in;
+    margin: 0.95in 0.85in 0.95in 0.85in;
     mso-header-margin: 0.45in;
     mso-footer-margin: 0.45in;
     mso-header: h1;
@@ -1752,6 +1758,7 @@
     font-family: Calibri, Arial, sans-serif;
     color: #1e293b;
     line-height: 1.45;
+    text-align: justify;
   }
   .doc-banner {
     background: #0d6efd;
@@ -1759,15 +1766,24 @@
     padding: 12px 16px;
     border-radius: 6px;
     margin-bottom: 12px;
+    text-align: justify;
   }
   .doc-banner h1 {
     margin: 0;
     font-size: 16pt;
+    text-align: justify;
   }
   .doc-subtitle {
     margin: 4px 0 0 0;
     font-size: 10.5pt;
     color: #dbeafe;
+    text-align: justify;
+  }
+  .doc-url {
+    margin: 4px 0 0 0;
+    font-size: 9.5pt;
+    color: #e0f2fe;
+    text-align: justify;
   }
   .meta-box {
     border: 1px solid #cbd5e1;
@@ -1776,6 +1792,7 @@
     border-radius: 6px;
     margin-bottom: 14px;
     font-size: 10pt;
+    text-align: justify;
   }
   .section-title {
     font-size: 12pt;
@@ -1784,6 +1801,7 @@
     border-bottom: 2px solid #0d6efd;
     padding-bottom: 4px;
     margin-bottom: 10px;
+    text-align: justify;
   }
   p.MsoHeader, p.MsoFooter {
     margin: 0;
@@ -1794,24 +1812,25 @@
 </head>
 <body>
   <div style="mso-element:header" id="h1">
-    <p class="MsoHeader" style="border-bottom:1px solid #cbd5e1;padding-bottom:3px;">
-      <b>${escaparHtmlDoc(tituloLeccion)}</b> &nbsp;|&nbsp; ${escaparHtmlDoc(studentAuthorName)}
+    <p class="MsoHeader" style="border-bottom:1px solid #cbd5e1;padding-bottom:3px;text-align:justify;">
+      <b>Multimedia Online · Aprendizaje de Inglés</b> &nbsp;|&nbsp; ${escaparHtmlDoc(tituloLeccion)} &nbsp;|&nbsp; ${escaparHtmlDoc(studentAuthorName)}
     </p>
   </div>
 
   <div class="doc-banner">
-    <h1>🎓 ${escaparHtmlDoc(tituloLeccion)}</h1>
-    <p class="doc-subtitle">Registro de práctica de conversación, traducción y escritura en inglés</p>
+    <h1>Multimedia Online · Aprendizaje de Inglés</h1>
+    <p class="doc-subtitle">${escaparHtmlDoc(tituloLeccion)}</p>
+    <p class="doc-url">${escaparHtmlDoc(urlPlataforma)}</p>
   </div>
 
   <div class="meta-box">
-    <b>Estudiante / Autor:</b> ${escaparHtmlDoc(studentAuthorName)}<br>
+    <b>Estudiante:</b> ${escaparHtmlDoc(studentAuthorName)}<br>
     <b>Fecha de creación:</b> ${escaparHtmlDoc(sello.readableDate)}<br>
     <b>Nivel de práctica:</b> ${escaparHtmlDoc(levelSelect.options[levelSelect.selectedIndex]?.text || levelSelect.value)}
   </div>
 
   <div class="section-title">Contenido de la Lección</div>
-  ${bloquesHtml || '<p style="color:#64748b;">No hay entradas registradas aún en esta lección.</p>'}
+  ${bloquesHtml || '<p style="color:#64748b;text-align:justify;">No hay entradas registradas aún en esta lección.</p>'}
 
   <div style="mso-element:footer" id="f1">
     <p class="MsoFooter" style="border-top:1px solid #cbd5e1;padding-top:4px;width:100%;">
