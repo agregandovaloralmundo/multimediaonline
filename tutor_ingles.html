@@ -270,6 +270,17 @@
             background: #0d6efd;
             color: #ffffff;
         }
+        .tutor-speed-select {
+            width: 195px !important;
+            min-width: 185px;
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            font-weight: 600;
+        }
+        #btnSendText {
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
         .mic-pulse {
             animation: pulseRed 1.1s infinite;
         }
@@ -404,7 +415,7 @@
                             <option value="avanzado">Nivel: Avanzado</option>
                         </select>
 
-                        <select id="rateSelect" class="form-select form-select-sm" style="width: auto;" title="Velocidad de pronunciación del profesor">
+                        <select id="rateSelect" class="form-select form-select-sm tutor-speed-select" title="Velocidad de pronunciación del profesor">
                             <option value="0.68">🐢 Muy lento (0.68x)</option>
                             <option value="0.96" selected>🗣️ Claro y natural (0.96x)</option>
                             <option value="1.12">⚡ Fluido nativo (1.12x)</option>
@@ -967,7 +978,8 @@
                     }
                     actualizarEtiquetaAutor();
                     if (data.level) levelSelect.value = data.level;
-                    if (data.rate) rateSelect.value = data.rate;
+                    const validRates = ['0.68', '0.96', '1.12'];
+                    rateSelect.value = validRates.includes(String(data.rate)) ? String(data.rate) : '0.96';
                     if (data.lessonNumber) {
                         sincronizarNumeroLeccionUI(data.lessonNumber);
                     }
@@ -989,6 +1001,7 @@
                         notebookEntries.forEach(item => renderizarEntradaCuadernoDOM(item));
                     }
                 } else {
+                    rateSelect.value = '0.96';
                     actualizarEtiquetaAutor();
                 }
 
