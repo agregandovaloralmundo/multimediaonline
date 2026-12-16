@@ -385,7 +385,7 @@
                             💬 Conversación
                         </button>
 
-                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Sube una canción para buscar su letra original en internet y sincronizar inglés y español">
+                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Usa un archivo MP3, un enlace de YouTube o busca en el navegador para sincronizar letra bilingüe">
                             🎶 Practicar Canción
                         </button>
                     </div>
@@ -527,22 +527,32 @@
         </div>
     </div>
 
-    <!-- Modal para Subir Música y Buscar Letra Original en Internet -->
+    <!-- Modal para Practicar Canción (MP3 del disco, Link de YouTube o Buscar en Navegador) -->
     <div class="modal fade" id="songPracticeModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-warning border-2">
                 <div class="modal-header bg-warning text-dark py-2">
-                    <h6 class="modal-title fw-bold">🎶 Practicar Música Bilingüe (Letra Original en Inglés y Español)</h6>
+                    <h6 class="modal-title fw-bold">🎶 Practicar Canción Educativa (Inglés y Español)</h6>
                     <button type="button" class="btn-close" id="btnCloseSongModalX" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body text-start small">
-                    <p class="mb-2 text-muted">Selecciona la canción. El sistema buscará automáticamente la <b>letra original en internet</b> (y sus tiempos reales si existen), la traducirá al español y abrirá la ventana bilingüe:</p>
+                    <p class="mb-2 text-muted">Elegí un <b>MP3 de tu disco</b> o pegá un <b>enlace de YouTube</b>. Si necesitás ubicar el nombre exacto, podés abrir una búsqueda en el navegador:</p>
+
                     <div class="mb-2">
-                        <label class="form-label fw-bold mb-1">Archivo de música (.mp3, .wav, .m4a):</label>
+                        <label class="form-label fw-bold mb-1">1. Archivo de audio en tu disco (.mp3, .wav, .m4a):</label>
                         <input type="file" id="songAudioFileInput" class="form-control form-control-sm" accept="audio/*">
                     </div>
+
                     <div class="mb-2">
-                        <label class="form-label fw-bold mb-1">Nombre de la canción y artista (se rellena del archivo si no lo cambias):</label>
+                        <label class="form-label fw-bold mb-1">2. O enlace de YouTube:</label>
+                        <input type="url" id="songYoutubeUrlInput" class="form-control form-control-sm" placeholder="Ej: https://www.youtube.com/watch?v=... o https://youtu.be/...">
+                    </div>
+
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label fw-bold mb-0">3. Nombre de la canción y artista:</label>
+                            <button type="button" id="btnOpenBrowserSearch" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:11px;" title="Abre una pestaña del navegador buscando la canción y letra">🌐 Buscar en navegador</button>
+                        </div>
                         <input type="text" id="songTitleHintInput" class="form-control form-control-sm" placeholder="Ej: I Just Want to Be Your Everything - Andy Gibb">
                     </div>
 
@@ -550,7 +560,7 @@
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span id="songProgressLabel" class="fw-bold text-primary" style="font-size:12px;">
                                 <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                                Buscando letra original en internet...
+                                Procesando fuente y buscando letra...
                             </span>
                             <span id="songProgressPercent" class="badge bg-primary">0%</span>
                         </div>
@@ -619,6 +629,8 @@
         const btnSongMode = document.getElementById('btnSongMode');
         const songPracticeModal = new bootstrap.Modal(document.getElementById('songPracticeModal'));
         const songAudioFileInput = document.getElementById('songAudioFileInput');
+        const songYoutubeUrlInput = document.getElementById('songYoutubeUrlInput');
+        const btnOpenBrowserSearch = document.getElementById('btnOpenBrowserSearch');
         const songTitleHintInput = document.getElementById('songTitleHintInput');
         const songProgressWrapper = document.getElementById('songProgressWrapper');
         const songProgressLabel = document.getElementById('songProgressLabel');
@@ -654,13 +666,61 @@
 
         songAudioFileInput.addEventListener('change', () => {
             const f = songAudioFileInput.files && songAudioFileInput.files[0];
-            if (f && !songTitleHintInput.value.trim()) {
-                songTitleHintInput.value = f.name
-                    .replace(/\.[^/.]+$/, '')
-                    .replace(/[_-]+/g, ' ')
-                    .replace(/^\d+\s*/, '')
-                    .trim();
+            if (f) {
+                songYoutubeUrlInput.value = '';
+                if (!songTitleHintInput.value.trim()) {
+                    songTitleHintInput.value = f.name
+                        .replace(/\.[^/.]+$/, '')
+                        .replace(/[_-]+/g, ' ')
+                        .replace(/^\d+\s*/, '')
+                        .trim();
+                }
             }
+        });
+
+        function extraerYouTubeId(urlStr) {
+            const u = String(urlStr || '').trim();
+            if (!u) return '';
+            const patterns = [
+                /(?:youtube\.com\/watch\?v=|youtube\.com\/watch\?.*&v=)([A-Za-z0-9_-]{6,})/i,
+                /youtu\.be\/([A-Za-z0-9_-]{6,})/i,
+                /youtube\.com\/shorts\/([A-Za-z0-9_-]{6,})/i,
+                /youtube\.com\/embed\/([A-Za-z0-9_-]{6,})/i
+            ];
+            for (const rx of patterns) {
+                const m = u.match(rx);
+                if (m && m[1]) return m[1];
+            }
+            return '';
+        }
+
+        async function obtenerTituloDesdeYouTube(urlStr) {
+            const cleanUrl = String(urlStr || '').trim();
+            if (!cleanUrl) return '';
+            try {
+                const api = `https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`;
+                const r = await fetch(api);
+                if (!r.ok) return '';
+                const j = await r.json();
+                return j && j.title ? String(j.title).trim() : '';
+            } catch {
+                return '';
+            }
+        }
+
+        songYoutubeUrlInput.addEventListener('change', async () => {
+            const ytUrl = songYoutubeUrlInput.value.trim();
+            if (!ytUrl) return;
+            const ytTitle = await obtenerTituloDesdeYouTube(ytUrl);
+            if (ytTitle && !songTitleHintInput.value.trim()) {
+                songTitleHintInput.value = ytTitle;
+            }
+        });
+
+        btnOpenBrowserSearch.addEventListener('click', () => {
+            const term = (songTitleHintInput.value.trim() || songYoutubeUrlInput.value.trim() || 'song lyrics english').trim();
+            const qUrl = `https://www.google.com/search?q=${encodeURIComponent(term + ' lyrics')}`;
+            window.open(qUrl, '_blank', 'noopener,noreferrer');
         });
 
         function sincronizarNumeroLeccionUI(num) {
@@ -1894,7 +1954,7 @@
         });
 
         /* ============================================================
-7. MÚSICA BILINGÜE REAL (LRCLIB + TRADUCCIÓN AL ESPAÑOL + VENTANA ADAPTATIVA)
+7. MÚSICA BILINGÜE REAL (MP3 + YOUTUBE + LRCLIB + TRADUCCIÓN)
            ============================================================ */
         function parsearLrcSincronizado(lrcTexto) {
             const lineas = String(lrcTexto || '').split(/\r?\n/);
@@ -2018,18 +2078,23 @@
             }
         }
 
-        function abrirVentanaReproductorBilingue(tituloCancion, paresBilingues, tieneTiemposExactos) {
-            if (!songAudioUrl) {
-                Swal.fire('Archivo requerido', 'Selecciona un archivo de audio primero.', 'warning');
-                return;
-            }
-
+        function abrirVentanaReproductorBilingue(tituloCancion, paresBilingues, tieneTiemposExactos, youtubeId = '', localAudioUrl = '') {
             const listaHtml = paresBilingues.map((item, idx) => `
                 <div class="song-bi-row ${idx === 0 ? 'active-bi-row' : ''}" data-bi-idx="${idx}">
                     <div class="song-bi-en">🇺🇸 ${escaparHtmlDoc(item.en)}</div>
                     ${item.es ? `<div class="song-bi-es">🇪🇸 ${escaparHtmlDoc(item.es)}</div>` : `<div class="song-bi-es text-muted">Traducción no disponible para esta línea</div>`}
                 </div>
             `).join('');
+
+            const mediaHtml = youtubeId
+                ? `<div class="ratio ratio-16x9 mb-2 rounded overflow-hidden border">
+                       <iframe src="https://www.youtube.com/embed/${escaparHtmlDoc(youtubeId)}?autoplay=1&rel=0" title="${escaparHtmlDoc(tituloCancion)}" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                   </div>`
+                : `<audio id="swalSongAudioPlayer" controls class="w-100 mb-2" style="height:40px;" src="${localAudioUrl}"></audio>`;
+
+            const notaModo = youtubeId
+                ? '🎬 Video de YouTube cargado · Tocá una línea para enfocarla'
+                : (tieneTiemposExactos ? '⏱️ Letra original sincronizada (Inglés + Español)' : '📜 Letra original encontrada (Inglés + Español)');
 
             Swal.fire({
                 title: `🎶 ${escaparHtmlDoc(tituloCancion)}`,
@@ -2042,10 +2107,10 @@
                             <div id="swalStageEs" class="song-stage-es">${paresBilingues[0].es ? '🇪🇸 ' + escaparHtmlDoc(paresBilingues[0].es) : 'Traducción no disponible para esta línea'}</div>
                         </div>
 
-                        <audio id="swalSongAudioPlayer" controls class="w-100 mb-2" style="height:40px;" src="${songAudioUrl}"></audio>
+                        ${mediaHtml}
 
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="small fw-bold text-secondary">${tieneTiemposExactos ? '⏱️ Letra original sincronizada (Inglés + Español)' : '📜 Letra original encontrada (Inglés + Español)'}</span>
+                            <span class="small fw-bold text-secondary">${notaModo}</span>
                             <span id="swalSongLineCounter" class="badge bg-primary-subtle text-primary border">Línea 1 de ${paresBilingues.length}</span>
                         </div>
 
@@ -2146,8 +2211,11 @@
 
         btnAnalyzeSong.addEventListener('click', async () => {
             const file = songAudioFileInput.files && songAudioFileInput.files[0];
-            if (!file && !songAudioUrl) {
-                Swal.fire('Selecciona una canción', 'Elegí un archivo de audio (.mp3, .wav, .m4a) antes de iniciar.', 'info');
+            const ytUrl = songYoutubeUrlInput.value.trim();
+            const ytId = extraerYouTubeId(ytUrl);
+
+            if (!file && !ytId && !songAudioUrl && !songTitleHintInput.value.trim()) {
+                Swal.fire('Selecciona una fuente', 'Elegí un archivo de audio, pegá un enlace de YouTube o escribí el nombre de la canción.', 'info');
                 return;
             }
 
@@ -2155,19 +2223,38 @@
             btnCancelSongModal.disabled = true;
             btnCloseSongModalX.disabled = true;
             songProgressWrapper.classList.remove('d-none');
-            setProgresoCancionUI(10, 'Cargando audio en memoria...');
+            setProgresoCancionUI(10, 'Preparando fuente de estudio...');
 
+            let activeLocalUrl = '';
             if (file) {
                 if (songAudioUrl) URL.revokeObjectURL(songAudioUrl);
                 songAudioUrl = URL.createObjectURL(file);
                 songAudioName = file.name;
+                activeLocalUrl = songAudioUrl;
                 await guardarAudioEnDB(file, file.name);
+            } else if (!ytId && songAudioUrl) {
+                activeLocalUrl = songAudioUrl;
+            }
+
+            let tituloDetectado = songTitleHintInput.value.trim();
+            if (ytId && !tituloDetectado) {
+                setProgresoCancionUI(24, 'Consultando título del video en YouTube...');
+                tituloDetectado = await obtenerTituloDesdeYouTube(ytUrl);
             }
 
             const consultaCancion = (
-                songTitleHintInput.value.trim() ||
+                tituloDetectado ||
                 songAudioName.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').replace(/^\d+\s*/, '')
             ).trim();
+
+            if (!consultaCancion) {
+                btnAnalyzeSong.disabled = false;
+                btnCancelSongModal.disabled = false;
+                btnCloseSongModalX.disabled = false;
+                songProgressWrapper.classList.add('d-none');
+                Swal.fire('Nombre requerido', 'Escribí el nombre de la canción y artista para buscar su letra.', 'info');
+                return;
+            }
 
             setProgresoCancionUI(38, `Buscando letra original de "${consultaCancion}" en internet...`);
             let encontrada = null;
@@ -2184,7 +2271,7 @@
                 Swal.fire({
                     icon: 'warning',
                     title: 'No se encontró la letra original',
-                    html: `No apareció una letra verificada en internet para <b>"${escaparHtmlDoc(consultaCancion)}"</b>.<br><br>Prueba escribir arriba el <b>título y artista exactos</b> (por ejemplo: <i>I Just Want to Be Your Everything - Andy Gibb</i>) y vuelve a pulsar Procesar.`
+                    html: `No apareció una letra verificada en internet para <b>"${escaparHtmlDoc(consultaCancion)}"</b>.<br><br>Usá el botón <b>🌐 Buscar en navegador</b> para ubicar el título y artista exactos y volvé a intentarlo.`
                 });
                 return;
             }
@@ -2198,7 +2285,7 @@
                 item.es = traducciones[idx] || '';
             });
 
-            setProgresoCancionUI(100, '¡Letra y traducción sincronizadas!');
+            setProgresoCancionUI(100, '¡Letra y traducción listas!');
             await new Promise(resolve => setTimeout(resolve, 300));
 
             btnAnalyzeSong.disabled = false;
@@ -2206,7 +2293,7 @@
             btnCloseSongModalX.disabled = false;
             songPracticeModal.hide();
 
-            abrirVentanaReproductorBilingue(encontrada.title, encontrada.lines, encontrada.timed);
+            abrirVentanaReproductorBilingue(encontrada.title, encontrada.lines, encontrada.timed && !ytId, ytId, activeLocalUrl);
         });
 
         restaurarEstadoTutor();
