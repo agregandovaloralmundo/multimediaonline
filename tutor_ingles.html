@@ -290,6 +290,55 @@
             100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
         }
 
+        /* Buscador integrado de YouTube dentro del modal */
+        .yt-quick-search-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px;
+            margin-top: 6px;
+        }
+        .yt-search-results {
+            max-height: 165px;
+            overflow-y: auto;
+            margin-top: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .yt-result-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 7px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background: #ffffff;
+            cursor: pointer;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+        .yt-result-item:hover {
+            background: #eff6ff;
+            border-color: #0d6efd;
+        }
+        .yt-result-item img {
+            width: 64px;
+            height: 36px;
+            object-fit: cover;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+        .yt-result-title {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.25;
+        }
+        .yt-result-sub {
+            font-size: 10.5px;
+            color: #64748b;
+        }
+
         /* Estilos compactos del Reproductor Bilingüe en SweetAlert2 */
         .swal-song-popup {
             border: 2px solid #0d6efd !important;
@@ -581,7 +630,7 @@
                     <button type="button" class="btn-close" id="btnCloseSongModalX" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body text-start small">
-                    <p class="mb-2 text-muted">Elegí un <b>MP3 de tu disco</b> o pegá un <b>enlace de YouTube</b>. Usá <b>🔍 Detectar nombre</b> para traer el título desde el enlace o <b>🧹 Limpiar</b> para cargar otra canción desde cero:</p>
+                    <p class="mb-2 text-muted">Elegí un <b>MP3 de tu disco</b>, usá el botón de <b>YouTube</b> para buscar sin salirte de la página o pegá el enlace directo:</p>
 
                     <div class="mb-2">
                         <label class="form-label fw-bold mb-1">1. Archivo de audio en tu disco (.mp3, .wav, .m4a):</label>
@@ -589,8 +638,22 @@
                     </div>
 
                     <div class="mb-2">
-                        <label class="form-label fw-bold mb-1">2. O enlace de YouTube:</label>
-                        <input type="url" id="songYoutubeUrlInput" class="form-control form-control-sm" placeholder="Ej: https://www.youtube.com/watch?v=... o https://youtu.be/...">
+                        <div class="d-flex justify-content-between align-items-center mb-1 gap-1">
+                            <label class="form-label fw-bold mb-0">2. Enlace de YouTube o búsqueda rápida:</label>
+                            <button type="button" id="btnToggleYtSearch" class="btn btn-danger btn-sm py-0 px-2 fw-bold" style="font-size:11px;" title="Buscar canción en YouTube sin salir de esta ventana">
+                                ▶️ Buscar YouTube
+                            </button>
+                        </div>
+                        <input type="url" id="songYoutubeUrlInput" class="form-control form-control-sm" placeholder="Ej: https://www.youtube.com/watch?v=... o usá ▶ Buscar YouTube">
+
+                        <!-- Buscador rápido integrado sin salir de la página -->
+                        <div id="ytQuickSearchPanel" class="yt-quick-search-box d-none">
+                            <div class="input-group input-group-sm">
+                                <input type="text" id="ytQuickSearchQuery" class="form-control" placeholder="Escribí canción y artista (ej: Andy Gibb I just want to be your everything)...">
+                                <button type="button" id="btnRunYtQuickSearch" class="btn btn-primary fw-bold">🔍 Buscar</button>
+                            </div>
+                            <div id="ytQuickSearchResults" class="yt-search-results"></div>
+                        </div>
                     </div>
 
                     <div class="mb-2">
@@ -678,6 +741,11 @@
         const songPracticeModal = new bootstrap.Modal(document.getElementById('songPracticeModal'));
         const songAudioFileInput = document.getElementById('songAudioFileInput');
         const songYoutubeUrlInput = document.getElementById('songYoutubeUrlInput');
+        const btnToggleYtSearch = document.getElementById('btnToggleYtSearch');
+        const ytQuickSearchPanel = document.getElementById('ytQuickSearchPanel');
+        const ytQuickSearchQuery = document.getElementById('ytQuickSearchQuery');
+        const btnRunYtQuickSearch = document.getElementById('btnRunYtQuickSearch');
+        const ytQuickSearchResults = document.getElementById('ytQuickSearchResults');
         const btnDetectSongName = document.getElementById('btnDetectSongName');
         const btnClearSongFields = document.getElementById('btnClearSongFields');
         const songTitleHintInput = document.getElementById('songTitleHintInput');
@@ -807,6 +875,121 @@
             }
         }
 
+        async function buscarVideosYouTubeIntegrado(consulta) {
+            const q = String(consulta || '').trim();
+            if (!q) return [];
+
+            // 1. Intento vía Worker si tiene endpoint /youtube-search
+            try {
+                const rWorker = await fetch(`${WORKER_BASE_URL}/youtube-search?q=${encodeURIComponent(q)}`);
+                if (rWorker.ok) {
+                    const dataWorker = await rWorker.json();
+                    if (Array.isArray(dataWorker.items) && dataWorker.items.length) {
+                        return dataWorker.items.map(it => ({
+                            videoId: it.videoId || extraerYouTubeId(it.url || ''),
+                            title: it.title || q,
+                            channel: it.channel || 'YouTube',
+                            thumb: it.thumb || (it.videoId ? `https://i.ytimg.com/vi/${it.videoId}/mqdefault.jpg` : '')
+                        })).filter(x => x.videoId);
+                    }
+                }
+            } catch {}
+
+            // 2. Respaldo directo de búsqueda en YouTube
+            try {
+                const rYt = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`);
+                if (rYt.ok) {
+                    const html = await rYt.text();
+                    const idsVistos = new Set();
+                    const encontrados = [];
+                    const rx = /"videoId":"([A-Za-z0-9_-]{11})".{0,420}?"title":\{"runs":\[\{"text":"([^"]+)"\}/g;
+                    let m;
+                    while ((m = rx.exec(html)) !== null && encontrados.length < 6) {
+                        const vid = m[1];
+                        if (idsVistos.has(vid)) continue;
+                        idsVistos.add(vid);
+                        const tituloLimpio = m[2].replace(/\\u0026/g, '&').replace(/\\"/g, '"');
+                        encontrados.push({
+                            videoId: vid,
+                            title: tituloLimpio,
+                            channel: 'YouTube',
+                            thumb: `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`
+                        });
+                    }
+                    if (encontrados.length) return encontrados;
+                }
+            } catch {}
+
+            return [];
+        }
+
+        btnToggleYtSearch.addEventListener('click', () => {
+            ytQuickSearchPanel.classList.toggle('d-none');
+            if (!ytQuickSearchPanel.classList.contains('d-none')) {
+                if (!ytQuickSearchQuery.value.trim() && songTitleHintInput.value.trim()) {
+                    ytQuickSearchQuery.value = songTitleHintInput.value.trim();
+                }
+                setTimeout(() => ytQuickSearchQuery.focus(), 120);
+                if (ytQuickSearchQuery.value.trim() && !ytQuickSearchResults.innerHTML.trim()) {
+                    ejecutarBusquedaYouTubeUI();
+                }
+            }
+        });
+
+        async function ejecutarBusquedaYouTubeUI() {
+            const consulta = ytQuickSearchQuery.value.trim();
+            if (!consulta) {
+                ytQuickSearchResults.innerHTML = '<div class="text-muted small p-1">Escribí el nombre de una canción para buscar.</div>';
+                return;
+            }
+
+            btnRunYtQuickSearch.disabled = true;
+            ytQuickSearchResults.innerHTML = '<div class="text-primary small p-1"><span class="spinner-border spinner-border-sm me-1"></span>Buscando en YouTube...</div>';
+
+            const resultados = await buscarVideosYouTubeIntegrado(consulta);
+            btnRunYtQuickSearch.disabled = false;
+
+            if (!resultados.length) {
+                ytQuickSearchResults.innerHTML = `
+                    <div class="p-2 border rounded bg-white small">
+                        <div class="text-muted mb-1">No se pudieron listar resultados automáticos en este momento.</div>
+                        <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(consulta)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-danger btn-sm py-0 px-2">
+                            Abrir búsqueda en YouTube ↗
+                        </a>
+                    </div>`;
+                return;
+            }
+
+            ytQuickSearchResults.innerHTML = '';
+            resultados.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'yt-result-item';
+                div.innerHTML = `
+                    <img src="${escaparHtmlDoc(item.thumb)}" alt="" onerror="this.style.display='none'">
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="yt-result-title text-truncate">${escaparHtmlDoc(item.title)}</div>
+                        <div class="yt-result-sub">Tocar para llenar enlace y nombre</div>
+                    </div>
+                `;
+                div.addEventListener('click', () => {
+                    songAudioFileInput.value = '';
+                    songYoutubeUrlInput.value = `https://www.youtube.com/watch?v=${item.videoId}`;
+                    songTitleHintInput.value = item.title;
+                    ytQuickSearchPanel.classList.add('d-none');
+                    Toast.fire({ icon: 'success', title: 'Enlace y nombre cargados' });
+                });
+                ytQuickSearchResults.appendChild(div);
+            });
+        }
+
+        btnRunYtQuickSearch.addEventListener('click', ejecutarBusquedaYouTubeUI);
+        ytQuickSearchQuery.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                ejecutarBusquedaYouTubeUI();
+            }
+        });
+
         btnDetectSongName.addEventListener('click', async () => {
             const ytUrl = songYoutubeUrlInput.value.trim();
             const file = songAudioFileInput.files && songAudioFileInput.files[0];
@@ -841,6 +1024,9 @@
             songAudioFileInput.value = '';
             songYoutubeUrlInput.value = '';
             songTitleHintInput.value = '';
+            ytQuickSearchQuery.value = '';
+            ytQuickSearchResults.innerHTML = '';
+            ytQuickSearchPanel.classList.add('d-none');
             songProgressWrapper.classList.add('d-none');
             setProgresoCancionUI(0, '');
             Toast.fire({ icon: 'info', title: 'Campos de canción limpiados' });
@@ -2252,26 +2438,6 @@
             return new Promise(resolve => setTimeout(resolve, ms));
         }
 
-        function respaldoTraduccionVerso(linea) {
-            const clean = String(linea || '').trim();
-            if (!clean) return '';
-            const low = clean.toLowerCase()
-                .replace(/\b(i'm|im)\b/g, 'yo estoy')
-                .replace(/\b(i'll)\b/g, 'yo voy a')
-                .replace(/\b(you're|youre)\b/g, 'tú estás')
-                .replace(/\b(it's|its)\b/g, 'es')
-                .replace(/\b(don't|dont)\b/g, 'no')
-                .replace(/\b(can't|cant)\b/g, 'no puedo')
-                .replace(/\b(won't|wont)\b/g, 'no voy a')
-                .replace(/\b(findin'|findin)\b/g, 'encontrando')
-                .replace(/\b(feelin'|feelin)\b/g, 'sentimiento')
-                .replace(/\b(for so long)\b/g, 'por tanto tiempo')
-                .replace(/\b(each other)\b/g, 'el uno al otro')
-                .replace(/\b(i just want to be your everything)\b/g, 'solo quiero ser tu todo')
-                .replace(/\b(more than strong)\b/g, 'más que fuerte');
-            return `${low.charAt(0).toUpperCase() + low.slice(1)} (traducción aproximada)`;
-        }
-
         async function traducirUnaLinea(linea, intento = 1) {
             const clean = String(linea || '').trim();
             if (!clean) return '';
@@ -2307,7 +2473,7 @@
                 return traducirUnaLinea(clean, intento + 1);
             }
 
-            return respaldoTraduccionVerso(clean);
+            return '';
         }
 
         async function traducirLineasAlEspanol(lineasEn, onStepProgress = null) {
