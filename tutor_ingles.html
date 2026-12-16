@@ -713,6 +713,35 @@
         let songAudioName = "";
         let songSyncTimer = null;
         let ytPlayerInstance = null;
+        let screenWakeLock = null;
+        let keepScreenAwakeActive = false;
+
+        async function activarBloqueoPantallaEncendida() {
+            keepScreenAwakeActive = true;
+            try {
+                if ('wakeLock' in navigator && typeof navigator.wakeLock.request === 'function') {
+                    if (!screenWakeLock || screenWakeLock.released) {
+                        screenWakeLock = await navigator.wakeLock.request('screen');
+                    }
+                }
+            } catch {}
+        }
+
+        async function liberarBloqueoPantallaEncendida() {
+            keepScreenAwakeActive = false;
+            try {
+                if (screenWakeLock && !screenWakeLock.released) {
+                    await screenWakeLock.release();
+                }
+            } catch {}
+            screenWakeLock = null;
+        }
+
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible' && keepScreenAwakeActive) {
+                await activarBloqueoPantallaEncendida();
+            }
+        });
 
         function svgBanderaIngles() {
             return `<svg class="flag-svg-icon" viewBox="0 0 60 30" aria-label="EN">
@@ -1395,6 +1424,7 @@
                 try { ytPlayerInstance.destroy(); } catch {}
                 ytPlayerInstance = null;
             }
+            liberarBloqueoPantallaEncendida();
         }
 
         btnStopClass.addEventListener('click', () => {
@@ -2375,6 +2405,8 @@
                     const rows = Array.from(document.querySelectorAll('#swalSongPlaylist .song-bi-row'));
                     let lastHighlightedIdx = 0;
 
+                    await activarBloqueoPantallaEncendida();
+
                     const activarFila = (idx) => {
                         const safeIdx = Math.max(0, Math.min(paresBilingues.length - 1, idx));
                         const par = paresBilingues[safeIdx];
@@ -2460,6 +2492,15 @@
                             }, 120);
                         }
                     } else if (player) {
+                        player.addEventListener('play', () => {
+                            activarBloqueoPantallaEncendida();
+                        });
+                        player.addEventListener('pause', () => {
+                            liberarBloqueoPantallaEncendida();
+                        });
+                        player.addEventListener('ended', () => {
+                            liberarBloqueoPantallaEncendida();
+                        });
                         player.play().catch(() => {});
                         songSyncTimer = setInterval(() => {
                             if (player.paused || player.ended || player.readyState < 2 || !player.duration || !isFinite(player.duration)) return;
