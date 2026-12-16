@@ -429,6 +429,136 @@
             align-items: center;
             gap: 6px;
         }
+
+        /* ============================================================
+           AJUSTE EXCLUSIVO PARA TELÉFONOS (NO AFECTA PC NI TABLET >= 768px)
+           ============================================================ */
+        @media (max-width: 767.98px) {
+            html, body {
+                height: auto;
+                min-height: 100dvh;
+                overflow-y: auto;
+                overflow-x: hidden;
+            }
+            .main-wrapper {
+                height: auto;
+                min-height: 100dvh;
+                overflow: visible;
+            }
+            .main-content {
+                flex: 1 0 auto;
+                overflow: visible;
+                padding: 4px 5px;
+                justify-content: flex-start;
+            }
+            .tool-box {
+                width: 100%;
+                height: auto;
+                padding: 6px 8px;
+                border-width: 2px;
+                overflow: visible;
+            }
+            .tutor-top-bar {
+                gap: 5px !important;
+                margin-bottom: 6px !important;
+                padding-bottom: 5px !important;
+            }
+            .tutor-top-title {
+                font-size: 0.9rem !important;
+                line-height: 1.2;
+            }
+            .tutor-top-controls {
+                width: 100%;
+                gap: 5px !important;
+            }
+            .tutor-top-controls .btn-group {
+                flex: 0 0 auto;
+            }
+            .tutor-top-controls .btn-group .btn {
+                padding: 3px 7px;
+                font-size: 11.5px;
+            }
+            #levelSelect {
+                flex: 1 1 125px;
+                min-width: 0;
+                font-size: 11.5px;
+                padding: 3px 22px 3px 7px;
+            }
+            .tutor-speed-select {
+                width: auto !important;
+                min-width: 0 !important;
+                flex: 1 1 135px;
+                font-size: 11.5px;
+                padding: 3px 22px 3px 7px;
+            }
+            #btnConversationMode,
+            #btnSongMode {
+                padding: 3px 8px;
+                font-size: 11.5px;
+            }
+            .studio-layout {
+                flex-direction: column;
+                gap: 8px;
+            }
+            .avatar-panel {
+                width: 100%;
+                min-width: 0;
+                padding: 7px 8px;
+                gap: 6px;
+            }
+            .avatar-frame {
+                max-width: 138px;
+                border-radius: 12px;
+            }
+            .live-badge-overlay {
+                top: 4px;
+                left: 4px;
+                font-size: 9px;
+                padding: 1px 6px;
+            }
+            .avatar-controls-box {
+                padding: 6px;
+                gap: 5px;
+            }
+            .primary-class-btns {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr;
+                gap: 5px !important;
+            }
+            .primary-class-btns .btn {
+                font-size: 11.5px;
+                padding: 4px 5px !important;
+                white-space: nowrap;
+            }
+            .boards-column {
+                width: 100%;
+                gap: 6px;
+            }
+            .teleprompter-card {
+                padding: 6px 9px;
+            }
+            .teleprompter-card .board-label {
+                font-size: 10px;
+                gap: 4px;
+            }
+            #karaokeEnglishBox {
+                font-size: 14px;
+                line-height: 1.35;
+                min-height: 22px;
+            }
+            #spanishSubBox {
+                font-size: 12px;
+                line-height: 1.3;
+            }
+            .dual-boxes-row {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+            #chatFeed {
+                max-height: 210px;
+                min-height: 120px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -442,20 +572,26 @@
                 <h2 class="visually-hidden">Practica conversación en inglés con transcripción en vivo, sincronización de texto y corrección escrita</h2>
 
                 <!-- BARRA SUPERIOR DE CONFIGURACIÓN -->
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-1 mb-2">
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="fw-bold text-primary" style="font-size: 1.05rem;">🎓 Estudio de Inglés IA (Conversación y Escritura)</span>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-1 mb-2 tutor-top-bar">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="fw-bold text-primary tutor-top-title" style="font-size: 1.05rem;">🎓 Estudio de Inglés IA (Conversación y Escritura)</span>
                         <span id="tutorStatusBadge" class="badge bg-secondary-subtle text-dark border">En espera · Pulsa Iniciar Clase</span>
                     </div>
 
-                    <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2 tutor-top-controls">
                         <!-- Selector Hombre / Mujer -->
                         <div class="btn-group btn-group-sm" role="group" title="Elige tu profesor: Alex (voz masculina) o Sophia (voz femenina)">
                             <input type="radio" class="btn-check" name="avatarGender" id="optMale" value="male" checked>
-                            <label class="btn btn-outline-primary fw-bold" for="optMale">👨 Prof. Alex</label>
+                            <label class="btn btn-outline-primary fw-bold" for="optMale">
+                                <span class="d-none d-md-inline">👨 Prof. Alex</span>
+                                <span class="d-inline d-md-none">👨 Alex</span>
+                            </label>
 
                             <input type="radio" class="btn-check" name="avatarGender" id="optFemale" value="female">
-                            <label class="btn btn-outline-primary fw-bold" for="optFemale">👩 Prof. Sophia</label>
+                            <label class="btn btn-outline-primary fw-bold" for="optFemale">
+                                <span class="d-none d-md-inline">👩 Prof. Sophia</span>
+                                <span class="d-inline d-md-none">👩 Sophia</span>
+                            </label>
                         </div>
 
                         <select id="levelSelect" class="form-select form-select-sm" style="width: auto;" title="Selecciona tu nivel actual de inglés">
@@ -491,12 +627,14 @@
 
                         <!-- BOTONES PRINCIPALES ESTILO PLATAFORMA DE PAGO -->
                         <div class="avatar-controls-box">
-                            <div class="d-grid gap-1">
+                            <div class="d-grid gap-1 primary-class-btns">
                                 <button type="button" id="btnStartClass" class="btn btn-success btn-sm fw-bold py-1" title="Iniciar sesión interactiva con saludo y primera pregunta del profesor">
-                                    ▶️ Iniciar Clase Interactiva
+                                    <span class="d-none d-md-inline">▶️ Iniciar Clase Interactiva</span>
+                                    <span class="d-inline d-md-none">▶️ Iniciar Clase</span>
                                 </button>
                                 <button type="button" id="btnMicTalk" class="btn btn-danger btn-sm fw-bold py-1" title="Activa tu micrófono y habla en inglés; verás tus palabras escribirse en vivo">
-                                    🎙️ Hablar en Inglés (Micrófono)
+                                    <span class="d-none d-md-inline">🎙️ Hablar en Inglés (Micrófono)</span>
+                                    <span class="d-inline d-md-none">🎙️ Hablar en Inglés</span>
                                 </button>
                             </div>
 
@@ -522,10 +660,10 @@
                         <!-- CAJA 1: TEXTO DEL PROFESOR ILUMINADO PALABRA POR PALABRA -->
                         <div class="live-board-card teleprompter-card">
                             <div class="board-label text-info">
-                                <span>🔊 Lo que dice el profesor (Lectura sincronizada palabra por palabra)</span>
+                                <span>🔊 Lo que dice el profesor <span class="d-none d-md-inline">(Lectura sincronizada palabra por palabra)</span></span>
                                 <button type="button" id="btnReplayNormal" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size:10.5px;" title="Volver a escuchar esta frase a velocidad normal">🔊 Escuchar de nuevo</button>
                             </div>
-                            <div id="karaokeEnglishBox">Pulsa "▶️ Iniciar Clase Interactiva" para comenzar a practicar.</div>
+                            <div id="karaokeEnglishBox">Pulsa "▶️ Iniciar Clase" para comenzar a practicar.</div>
                             <div id="spanishSubBox">🇪🇸 Aquí verás la traducción al español de cada frase que pronuncie tu profesor.</div>
                         </div>
 
@@ -1752,7 +1890,7 @@
                 dialogueQueue = [];
                 if (window.speechSynthesis) window.speechSynthesis.cancel();
                 btnMicTalk.classList.add('mic-pulse');
-                btnMicTalk.innerHTML = '⏹️ Escuchando... (Habla)';
+                btnMicTalk.innerHTML = '⏹️ Escuchando...';
                 tutorStatusBadge.className = 'badge bg-danger';
                 tutorStatusBadge.textContent = '🎙️ Escuchando tu inglés...';
                 studentSpokenBox.innerHTML = '<span class="text-primary">🎙️ Escuchando...</span>';
@@ -1788,7 +1926,7 @@
             recognition.onerror = (e) => {
                 listeningNow = false;
                 btnMicTalk.classList.remove('mic-pulse');
-                btnMicTalk.innerHTML = '🎙️ Hablar en Inglés (Micrófono)';
+                btnMicTalk.innerHTML = '<span class="d-none d-md-inline">🎙️ Hablar en Inglés (Micrófono)</span><span class="d-inline d-md-none">🎙️ Hablar en Inglés</span>';
                 if (e.error === 'not-allowed') {
                     Swal.fire('Permiso requerido', 'Autoriza el micrófono en Chrome o Edge para hablar con el profesor.', 'warning');
                 }
@@ -1797,7 +1935,7 @@
             recognition.onend = () => {
                 listeningNow = false;
                 btnMicTalk.classList.remove('mic-pulse');
-                btnMicTalk.innerHTML = '🎙️ Hablar en Inglés (Micrófono)';
+                btnMicTalk.innerHTML = '<span class="d-none d-md-inline">🎙️ Hablar en Inglés (Micrófono)</span><span class="d-inline d-md-none">🎙️ Hablar en Inglés</span>';
             };
         }
 
