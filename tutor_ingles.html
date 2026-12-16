@@ -299,8 +299,9 @@
             line-height: 1.35;
         }
         .song-stage-es {
-            font-size: clamp(0.92rem, 1.8vw, 1.1rem);
-            color: #bae6fd;
+            font-size: clamp(0.95rem, 1.9vw, 1.15rem);
+            font-weight: 700;
+            color: #38bdf8;
             margin-top: 6px;
             line-height: 1.35;
         }
@@ -334,8 +335,10 @@
             font-size: 0.95rem;
         }
         .song-bi-es {
-            color: #475569;
-            font-size: 0.85rem;
+            color: #0284c7;
+            font-weight: 600;
+            font-size: 0.88rem;
+            margin-top: 2px;
         }
     </style>
 </head>
@@ -533,14 +536,14 @@
                     <button type="button" class="btn-close" id="btnCloseSongModalX" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body text-start small">
-                    <p class="mb-2 text-muted">Selecciona la canción. El sistema buscará automáticamente la <b>letra original en internet</b> (y sus tiempos reales si existen) y abrirá la ventana bilingüe:</p>
+                    <p class="mb-2 text-muted">Selecciona la canción. El sistema buscará automáticamente la <b>letra original en internet</b> (y sus tiempos reales si existen), la traducirá al español y abrirá la ventana bilingüe:</p>
                     <div class="mb-2">
                         <label class="form-label fw-bold mb-1">Archivo de música (.mp3, .wav, .m4a):</label>
                         <input type="file" id="songAudioFileInput" class="form-control form-control-sm" accept="audio/*">
                     </div>
                     <div class="mb-2">
                         <label class="form-label fw-bold mb-1">Nombre de la canción y artista (se rellena del archivo si no lo cambias):</label>
-                        <input type="text" id="songTitleHintInput" class="form-control form-control-sm" placeholder="Ej: Oh Pretty Woman - Roy Orbison">
+                        <input type="text" id="songTitleHintInput" class="form-control form-control-sm" placeholder="Ej: I Just Want to Be Your Everything - Andy Gibb">
                     </div>
 
                     <div id="songProgressWrapper" class="mt-3 p-2 rounded border bg-light d-none">
@@ -1725,7 +1728,7 @@
                     <div style="margin:8px 0;padding:8px 12px;border-left:4px solid ${colorBorde};background:${colorFondo};border-radius:4px;">
                         <div style="font-weight:bold;color:${colorTitulo};font-size:10.5pt;">${nombreProf}</div>
                         <div style="color:#111827;font-size:11pt;font-weight:bold;margin-top:2px;">${escaparHtmlDoc(item.textoEn)}</div>
-                        ${item.textoEs ? `<div style="color:#475569;font-size:10pt;font-style:italic;margin-top:2px;">🇪🇸 ${escaparHtmlDoc(item.textoEs)}</div>` : ''}
+                        ${item.textoEs ? `<div style="color:#0284c7;font-size:10pt;font-style:italic;margin-top:2px;">🇪🇸 ${escaparHtmlDoc(item.textoEs)}</div>` : ''}
                     </div>`;
             }).join('');
 
@@ -1872,7 +1875,7 @@
         });
 
         /* ============================================================
-7. MÚSICA BILINGÜE REAL (BÚSQUEDA EN LRCLIB + TRADUCCIÓN + VENTANA ADAPTATIVA)
+7. MÚSICA BILINGÜE REAL (LRCLIB + TRADUCCIÓN AL ESPAÑOL + VENTANA ADAPTATIVA)
            ============================================================ */
         function parsearLrcSincronizado(lrcTexto) {
             const lineas = String(lrcTexto || '').split(/\r?\n/);
@@ -1926,7 +1929,23 @@
             return plain.length ? { title: tituloReal, timed: false, lines: plain } : null;
         }
 
-        async function traducirLineasAlEspanol(lineasEn) {
+        async function traducirUnaLineaMyMemory(linea) {
+            const clean = String(linea || '').trim();
+            if (!clean) return '';
+            try {
+                const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=en|es`;
+                const r = await fetch(url);
+                if (!r.ok) return '';
+                const j = await r.json();
+                const tr = j && j.responseData && j.responseData.translatedText ? String(j.responseData.translatedText).trim() : '';
+                if (!tr || /^MYMEMORY WARNING/i.test(tr)) return '';
+                return tr;
+            } catch {
+                return '';
+            }
+        }
+
+        async function traducirLineasAlEspanol(lineasEn, onStepProgress = null) {
             try {
                 const resp = await fetch(`${WORKER_BASE_URL}/tutor`, {
                     method: 'POST',
@@ -1938,12 +1957,34 @@
                 });
                 if (resp.ok) {
                     const data = await resp.json();
-                    if (Array.isArray(data.translations) && data.translations.length === lineasEn.length) {
+                    if (Array.isArray(data.translations) && data.translations.length === lineasEn.length && data.translations.some(Boolean)) {
                         return data.translations;
                     }
                 }
             } catch {}
-            return lineasEn.map(() => '');
+
+            const resultado = new Array(lineasEn.length).fill('');
+            const cache = new Map();
+            const batchSize = 5;
+
+            for (let i = 0; i < lineasEn.length; i += batchSize) {
+                const slice = lineasEn.slice(i, i + batchSize);
+                await Promise.all(slice.map(async (txt, offset) => {
+                    const idx = i + offset;
+                    const key = txt.toLowerCase();
+                    if (cache.has(key)) {
+                        resultado[idx] = cache.get(key);
+                        return;
+                    }
+                    const tr = await traducirUnaLineaMyMemory(txt);
+                    cache.set(key, tr);
+                    resultado[idx] = tr;
+                }));
+                if (onStepProgress) {
+                    onStepProgress(Math.min(96, 68 + Math.round(((i + slice.length) / lineasEn.length) * 28)));
+                }
+            }
+            return resultado;
         }
 
         function setProgresoCancionUI(pct, texto) {
@@ -1967,7 +2008,7 @@
             const listaHtml = paresBilingues.map((item, idx) => `
                 <div class="song-bi-row ${idx === 0 ? 'active-bi-row' : ''}" data-bi-idx="${idx}">
                     <div class="song-bi-en">🇺🇸 ${escaparHtmlDoc(item.en)}</div>
-                    ${item.es ? `<div class="song-bi-es">🇪🇸 ${escaparHtmlDoc(item.es)}</div>` : ''}
+                    ${item.es ? `<div class="song-bi-es">🇪🇸 ${escaparHtmlDoc(item.es)}</div>` : `<div class="song-bi-es text-muted">Traducción no disponible para esta línea</div>`}
                 </div>
             `).join('');
 
@@ -1979,13 +2020,13 @@
                     <div class="text-start">
                         <div class="song-stage-box mb-2">
                             <div id="swalStageEn" class="song-stage-en">🇺🇸 ${escaparHtmlDoc(paresBilingues[0].en)}</div>
-                            <div id="swalStageEs" class="song-stage-es">${paresBilingues[0].es ? '🇪🇸 ' + escaparHtmlDoc(paresBilingues[0].es) : 'Pulsa ▶️ en el reproductor para iniciar'}</div>
+                            <div id="swalStageEs" class="song-stage-es">${paresBilingues[0].es ? '🇪🇸 ' + escaparHtmlDoc(paresBilingues[0].es) : 'Traducción no disponible para esta línea'}</div>
                         </div>
 
                         <audio id="swalSongAudioPlayer" controls class="w-100 mb-2" style="height:40px;" src="${songAudioUrl}"></audio>
 
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="small fw-bold text-secondary">${tieneTiemposExactos ? '⏱️ Letra original sincronizada con tiempos reales' : '📜 Letra original encontrada en internet'}</span>
+                            <span class="small fw-bold text-secondary">${tieneTiemposExactos ? '⏱️ Letra original sincronizada (Inglés + Español)' : '📜 Letra original encontrada (Inglés + Español)'}</span>
                             <span id="swalSongLineCounter" class="badge bg-primary-subtle text-primary border">Línea 1 de ${paresBilingues.length}</span>
                         </div>
 
@@ -2009,7 +2050,7 @@
                         const safeIdx = Math.max(0, Math.min(paresBilingues.length - 1, idx));
                         const par = paresBilingues[safeIdx];
                         stageEn.textContent = `🇺🇸 ${par.en}`;
-                        stageEs.textContent = par.es ? `🇪🇸 ${par.es}` : '';
+                        stageEs.textContent = par.es ? `🇪🇸 ${par.es}` : 'Traducción no disponible para esta línea';
                         counter.textContent = `Línea ${safeIdx + 1} de ${paresBilingues.length}`;
                         rows.forEach((r, i) => {
                             r.classList.toggle('active-bi-row', i === safeIdx);
@@ -2070,7 +2111,7 @@
                     const resumenEn = paresBilingues.map(p => p.en).join(' / ');
                     const resumenEs = paresBilingues.map(p => p.es).filter(Boolean).join(' / ');
                     agregarAlCuaderno('tutor', `🎶 ${tituloCancion}: ${resumenEn}`, resumenEs, currentGender);
-                    Toast.fire({ icon: 'success', title: 'Letra original guardada en el cuaderno' });
+                    Toast.fire({ icon: 'success', title: 'Letra bilingüe guardada en el cuaderno' });
                 }
             });
         }
@@ -2124,18 +2165,21 @@
                 Swal.fire({
                     icon: 'warning',
                     title: 'No se encontró la letra original',
-                    html: `No apareció una letra verificada en internet para <b>"${escaparHtmlDoc(consultaCancion)}"</b>.<br><br>Prueba escribir arriba el <b>título y artista exactos</b> (por ejemplo: <i>Roy Orbison - Oh Pretty Woman</i>) y vuelve a pulsar Procesar.`
+                    html: `No apareció una letra verificada en internet para <b>"${escaparHtmlDoc(consultaCancion)}"</b>.<br><br>Prueba escribir arriba el <b>título y artista exactos</b> (por ejemplo: <i>I Just Want to Be Your Everything - Andy Gibb</i>) y vuelve a pulsar Procesar.`
                 });
                 return;
             }
 
-            setProgresoCancionUI(74, 'Traduciendo versos originales al español...');
-            const traducciones = await traducirLineasAlEspanol(encontrada.lines.map(l => l.en));
+            setProgresoCancionUI(68, 'Traduciendo versos al español...');
+            const traducciones = await traducirLineasAlEspanol(
+                encontrada.lines.map(l => l.en),
+                (p) => setProgresoCancionUI(p, 'Traduciendo versos al español...')
+            );
             encontrada.lines.forEach((item, idx) => {
                 item.es = traducciones[idx] || '';
             });
 
-            setProgresoCancionUI(100, '¡Letra original sincronizada!');
+            setProgresoCancionUI(100, '¡Letra y traducción sincronizadas!');
             await new Promise(resolve => setTimeout(resolve, 300));
 
             btnAnalyzeSong.disabled = false;
