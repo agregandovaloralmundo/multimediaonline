@@ -40,6 +40,7 @@
     <link rel="icon" type="image/x-icon" href="img/principal.ico" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://www.youtube.com/iframe_api"></script>
     <style>
         html, body { height: 100vh; margin: 0; overflow: hidden; }
         .main-wrapper { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
@@ -278,46 +279,53 @@
             100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
         }
 
-        /* Estilos del Reproductor Bilingüe en SweetAlert2 */
+        /* Estilos compactos del Reproductor Bilingüe en SweetAlert2 */
         .swal-song-popup {
             border: 2px solid #0d6efd !important;
-            border-radius: 16px !important;
-            padding: 14px !important;
+            border-radius: 14px !important;
+            padding: 10px 12px !important;
         }
         .song-stage-box {
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
             color: #f8fafc;
-            border-radius: 12px;
-            padding: 14px 16px;
+            border-radius: 10px;
+            padding: 9px 12px;
             text-align: center;
             border: 1px solid #38bdf8;
         }
         .song-stage-en {
-            font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+            font-size: clamp(0.98rem, 1.8vw, 1.18rem);
             font-weight: 800;
             color: #facc15;
-            line-height: 1.35;
+            line-height: 1.3;
         }
         .song-stage-es {
-            font-size: clamp(0.95rem, 1.9vw, 1.15rem);
+            font-size: clamp(0.88rem, 1.5vw, 1.02rem);
             font-weight: 700;
             color: #38bdf8;
-            margin-top: 6px;
-            line-height: 1.35;
+            margin-top: 4px;
+            line-height: 1.3;
+        }
+        .song-yt-box {
+            max-width: 390px;
+            margin: 0 auto 8px auto;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
         }
         .song-playlist-scroll {
-            max-height: 240px;
+            max-height: 155px;
             overflow-y: auto;
             border: 1px solid #cbd5e1;
-            border-radius: 10px;
+            border-radius: 8px;
             background: #f8fafc;
-            padding: 6px;
+            padding: 5px;
             text-align: left;
         }
         .song-bi-row {
-            padding: 7px 10px;
-            border-radius: 8px;
-            margin-bottom: 5px;
+            padding: 5px 8px;
+            border-radius: 6px;
+            margin-bottom: 4px;
             cursor: pointer;
             border: 1px solid transparent;
             transition: background-color 0.15s, border-color 0.15s;
@@ -332,13 +340,13 @@
         .song-bi-en {
             font-weight: 700;
             color: #0f172a;
-            font-size: 0.95rem;
+            font-size: 0.88rem;
         }
         .song-bi-es {
             color: #0284c7;
             font-weight: 600;
-            font-size: 0.88rem;
-            margin-top: 2px;
+            font-size: 0.82rem;
+            margin-top: 1px;
         }
     </style>
 </head>
@@ -385,7 +393,7 @@
                             💬 Conversación
                         </button>
 
-                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Usa un archivo MP3, un enlace de YouTube o busca en el navegador para sincronizar letra bilingüe">
+                        <button type="button" id="btnSongMode" class="btn btn-warning btn-sm fw-bold" title="Sube una canción para buscar su letra original en internet y sincronizar inglés y español">
                             🎶 Practicar Canción
                         </button>
                     </div>
@@ -553,7 +561,7 @@
                             <label class="form-label fw-bold mb-0">3. Nombre de la canción y artista:</label>
                             <button type="button" id="btnOpenBrowserSearch" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:11px;" title="Abre una pestaña del navegador buscando la canción y letra">🌐 Buscar en navegador</button>
                         </div>
-                        <input type="text" id="songTitleHintInput" class="form-control form-control-sm" placeholder="Ej: I Just Want to Be Your Everything - Andy Gibb">
+                        <input type="text" id="songTitleHintInput" class="form-control form-control-sm" placeholder="Ej: All I Want for Christmas Is You - Mariah Carey">
                     </div>
 
                     <div id="songProgressWrapper" class="mt-3 p-2 rounded border bg-light d-none">
@@ -663,6 +671,7 @@
         let songAudioUrl = null;
         let songAudioName = "";
         let songSyncTimer = null;
+        let ytPlayerInstance = null;
 
         songAudioFileInput.addEventListener('change', () => {
             const f = songAudioFileInput.files && songAudioFileInput.files[0];
@@ -1294,6 +1303,10 @@
             if (songSyncTimer) {
                 clearInterval(songSyncTimer);
                 songSyncTimer = null;
+            }
+            if (ytPlayerInstance && typeof ytPlayerInstance.destroy === 'function') {
+                try { ytPlayerInstance.destroy(); } catch {}
+                ytPlayerInstance = null;
             }
         }
 
@@ -1954,7 +1967,7 @@
         });
 
         /* ============================================================
-7. MÚSICA BILINGÜE REAL (MP3 + YOUTUBE + LRCLIB + TRADUCCIÓN)
+7. MÚSICA BILINGÜE REAL (MP3 + YOUTUBE IFRAME API + LRCLIB + TRADUCCIÓN)
            ============================================================ */
         function parsearLrcSincronizado(lrcTexto) {
             const lineas = String(lrcTexto || '').split(/\r?\n/);
@@ -2079,6 +2092,13 @@
         }
 
         function abrirVentanaReproductorBilingue(tituloCancion, paresBilingues, tieneTiemposExactos, youtubeId = '', localAudioUrl = '') {
+            if (!youtubeId && !localAudioUrl) {
+                Swal.fire('Fuente requerida', 'Selecciona un archivo de audio o un enlace de YouTube.', 'warning');
+                return;
+            }
+
+            detenerMusicaSincronizada();
+
             const listaHtml = paresBilingues.map((item, idx) => `
                 <div class="song-bi-row ${idx === 0 ? 'active-bi-row' : ''}" data-bi-idx="${idx}">
                     <div class="song-bi-en">🇺🇸 ${escaparHtmlDoc(item.en)}</div>
@@ -2087,18 +2107,18 @@
             `).join('');
 
             const mediaHtml = youtubeId
-                ? `<div class="ratio ratio-16x9 mb-2 rounded overflow-hidden border">
-                       <iframe src="https://www.youtube.com/embed/${escaparHtmlDoc(youtubeId)}?autoplay=1&rel=0" title="${escaparHtmlDoc(tituloCancion)}" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                ? `<div class="song-yt-box ratio ratio-16x9">
+                       <div id="swalYtPlayerHost"></div>
                    </div>`
-                : `<audio id="swalSongAudioPlayer" controls class="w-100 mb-2" style="height:40px;" src="${localAudioUrl}"></audio>`;
+                : `<audio id="swalSongAudioPlayer" controls class="w-100 mb-2" style="height:36px;" src="${localAudioUrl}"></audio>`;
 
             const notaModo = youtubeId
-                ? '🎬 Video de YouTube cargado · Tocá una línea para enfocarla'
-                : (tieneTiemposExactos ? '⏱️ Letra original sincronizada (Inglés + Español)' : '📜 Letra original encontrada (Inglés + Español)');
+                ? (tieneTiemposExactos ? '⏱️ Sincronizado en vivo con YouTube' : '🎬 Video de YouTube · Tocá una línea para enfocar')
+                : (tieneTiemposExactos ? '⏱️ Letra sincronizada (Inglés + Español)' : '📜 Letra encontrada (Inglés + Español)');
 
             Swal.fire({
                 title: `🎶 ${escaparHtmlDoc(tituloCancion)}`,
-                width: 'min(94vw, 860px)',
+                width: 'min(92vw, 680px)',
                 customClass: { popup: 'swal-song-popup' },
                 html: `
                     <div class="text-start">
@@ -2129,6 +2149,7 @@
                     const stageEs = document.getElementById('swalStageEs');
                     const counter = document.getElementById('swalSongLineCounter');
                     const rows = Array.from(document.querySelectorAll('#swalSongPlaylist .song-bi-row'));
+                    let lastHighlightedIdx = 0;
 
                     const activarFila = (idx) => {
                         const safeIdx = Math.max(0, Math.min(paresBilingues.length - 1, idx));
@@ -2138,15 +2159,44 @@
                         counter.textContent = `Línea ${safeIdx + 1} de ${paresBilingues.length}`;
                         rows.forEach((r, i) => {
                             r.classList.toggle('active-bi-row', i === safeIdx);
-                            if (i === safeIdx) r.scrollIntoView({ block: 'nearest' });
                         });
+                        if (safeIdx !== lastHighlightedIdx && rows[safeIdx]) {
+                            rows[safeIdx].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                            lastHighlightedIdx = safeIdx;
+                        }
+                    };
+
+                    const actualizarDesdeTiempo = (currentSec, totalSec) => {
+                        if (!isFinite(currentSec) || currentSec < 0) return;
+                        let idx = 0;
+                        if (tieneTiemposExactos) {
+                            for (let i = 0; i < paresBilingues.length; i++) {
+                                if (typeof paresBilingues[i].time === 'number' && currentSec >= paresBilingues[i].time) {
+                                    idx = i;
+                                } else {
+                                    break;
+                                }
+                            }
+                        } else if (totalSec && isFinite(totalSec) && totalSec > 0) {
+                            const ratio = Math.max(0, Math.min(0.999, currentSec / totalSec));
+                            idx = Math.floor(ratio * paresBilingues.length);
+                        }
+                        activarFila(idx);
                     };
 
                     rows.forEach((row, idx) => {
                         row.addEventListener('click', () => {
                             activarFila(idx);
-                            if (player) {
-                                const par = paresBilingues[idx];
+                            const par = paresBilingues[idx];
+                            if (youtubeId && ytPlayerInstance && typeof ytPlayerInstance.seekTo === 'function') {
+                                if (typeof par.time === 'number') {
+                                    ytPlayerInstance.seekTo(par.time, true);
+                                } else if (typeof ytPlayerInstance.getDuration === 'function') {
+                                    const durYt = ytPlayerInstance.getDuration();
+                                    if (durYt > 0) ytPlayerInstance.seekTo((idx / paresBilingues.length) * durYt, true);
+                                }
+                                if (typeof ytPlayerInstance.playVideo === 'function') ytPlayerInstance.playVideo();
+                            } else if (player) {
                                 if (typeof par.time === 'number') {
                                     player.currentTime = par.time;
                                 } else if (player.duration && isFinite(player.duration)) {
@@ -2157,34 +2207,36 @@
                         });
                     });
 
-                    if (player) {
+                    if (youtubeId && window.YT && typeof window.YT.Player === 'function') {
+                        ytPlayerInstance = new window.YT.Player('swalYtPlayerHost', {
+                            videoId: youtubeId,
+                            playerVars: { autoplay: 1, rel: 0, modestbranding: 1 },
+                            events: {
+                                onReady: (ev) => {
+                                    try { ev.target.playVideo(); } catch {}
+                                }
+                            }
+                        });
+
+                        songSyncTimer = setInterval(() => {
+                            if (!ytPlayerInstance || typeof ytPlayerInstance.getCurrentTime !== 'function') return;
+                            const state = typeof ytPlayerInstance.getPlayerState === 'function' ? ytPlayerInstance.getPlayerState() : 1;
+                            if (state === 1) {
+                                const cur = ytPlayerInstance.getCurrentTime();
+                                const dur = typeof ytPlayerInstance.getDuration === 'function' ? ytPlayerInstance.getDuration() : 0;
+                                actualizarDesdeTiempo(cur, dur);
+                            }
+                        }, 150);
+                    } else if (player) {
                         player.play().catch(() => {});
                         songSyncTimer = setInterval(() => {
                             if (player.paused || !player.duration || !isFinite(player.duration)) return;
-                            const t = player.currentTime;
-                            let idx = 0;
-
-                            if (tieneTiemposExactos) {
-                                for (let i = 0; i < paresBilingues.length; i++) {
-                                    if (typeof paresBilingues[i].time === 'number' && t >= paresBilingues[i].time) {
-                                        idx = i;
-                                    } else {
-                                        break;
-                                    }
-                                }
-                            } else {
-                                const ratio = Math.max(0, Math.min(0.999, t / player.duration));
-                                idx = Math.floor(ratio * paresBilingues.length);
-                            }
-                            activarFila(idx);
-                        }, 160);
+                            actualizarDesdeTiempo(player.currentTime, player.duration);
+                        }, 150);
                     }
                 },
                 willClose: () => {
-                    if (songSyncTimer) {
-                        clearInterval(songSyncTimer);
-                        songSyncTimer = null;
-                    }
+                    detenerMusicaSincronizada();
                     const player = document.getElementById('swalSongAudioPlayer');
                     if (player) {
                         try { player.pause(); } catch {}
@@ -2293,7 +2345,7 @@
             btnCloseSongModalX.disabled = false;
             songPracticeModal.hide();
 
-            abrirVentanaReproductorBilingue(encontrada.title, encontrada.lines, encontrada.timed && !ytId, ytId, activeLocalUrl);
+            abrirVentanaReproductorBilingue(encontrada.title, encontrada.lines, encontrada.timed, ytId, activeLocalUrl);
         });
 
         restaurarEstadoTutor();
