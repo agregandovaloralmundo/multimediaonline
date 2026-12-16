@@ -34,8 +34,8 @@
       border: 2px solid #93c5fd;
       border-radius: 20px;
       width: 100%;
-      max-width: 520px;
-      padding: 28px 24px;
+      max-width: 560px;
+      padding: 26px 22px;
       box-shadow: 0 12px 30px rgba(13, 110, 253, 0.25);
       text-align: center;
     }
@@ -51,18 +51,18 @@
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       color: #e0f2fe;
     }
 
-    .btn-analizar-azul {
+    .btn-cargar-azul {
       background-color: #38bdf8;
       color: #0f172a;
       border: 2px solid #ffffff;
       font-weight: 800;
     }
 
-    .btn-analizar-azul:hover {
+    .btn-cargar-azul:hover {
       background-color: #7dd3fc;
       color: #0f172a;
     }
@@ -82,14 +82,24 @@
       border-color: #ffffff;
     }
 
-    .thumb-preview {
+    .player-wrapper {
+      position: relative;
       width: 100%;
-      max-height: 250px;
-      object-fit: cover;
+      padding-top: 56.25%;
       border-radius: 12px;
+      overflow: hidden;
       border: 2px solid #ffffff;
+      background: #000000;
       margin-bottom: 10px;
-      background: #0f172a;
+    }
+
+    .player-wrapper iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
     }
 
     .video-title-box {
@@ -106,18 +116,26 @@
 
     <div class="main-content">
       <div class="downloader-card">
-        <div class="downloader-icon">📥</div>
+        <div class="downloader-icon">🎥</div>
         <div class="downloader-subtitle">Mis Videos Favoritos</div>
 
         <div id="inputBox">
           <div class="input-group">
             <input type="text" id="urlInput" class="form-control" placeholder="Pega el enlace de YouTube aquí..." autofocus />
-            <button type="button" id="btnAnalizar" class="btn btn-analizar-azul">ANALIZAR</button>
+            <button type="button" id="btnCargar" class="btn btn-cargar-azul">REPRODUCIR</button>
           </div>
         </div>
 
         <div id="previewArea" style="display: none;" class="mt-3">
-          <img id="videoThumb" src="" alt="Vista previa del video" class="thumb-preview" />
+          <div class="player-wrapper">
+            <iframe
+              id="videoPlayer"
+              src=""
+              title="Reproductor de YouTube"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
           <div id="videoTitle" class="video-title-box small text-truncate"></div>
           <button type="button" id="btnConfirmarDescarga" class="btn btn-confirmar-azul w-100">CONFIRMAR DESCARGA</button>
         </div>
@@ -129,7 +147,7 @@
 
         <div id="successBox" style="display: none;" class="mt-3">
           <div class="alert alert-light text-dark fw-bold py-2 mb-2">¡SOLICITUD PROCESADA!</div>
-          <button type="button" id="btnResetDownloader" class="btn btn-dark fw-bold w-100">PROBAR OTRO ENLACE</button>
+          <button type="button" id="btnResetDownloader" class="btn btn-dark fw-bold w-100">CARGAR OTRO ENLACE</button>
         </div>
       </div>
     </div>
@@ -143,13 +161,13 @@
     (() => {
       'use strict';
 
-      // Si algún día tenés tu propio servidor local/túnel con /download activo, poné aquí su URL base (ej: "https://tu-tunel.trycloudflare.com")
+      // Si algún día conectás tu propio servidor/túnel con /download activo, poné aquí su URL base
       const BACKEND_DOWNLOAD_URL = "";
 
       const urlInput = document.getElementById('urlInput');
-      const btnAnalizar = document.getElementById('btnAnalizar');
+      const btnCargar = document.getElementById('btnCargar');
       const previewArea = document.getElementById('previewArea');
-      const videoThumb = document.getElementById('videoThumb');
+      const videoPlayer = document.getElementById('videoPlayer');
       const videoTitle = document.getElementById('videoTitle');
       const btnConfirmarDescarga = document.getElementById('btnConfirmarDescarga');
       const loaderBox = document.getElementById('loaderBox');
@@ -175,12 +193,9 @@
         return "";
       }
 
-      async function analizarVideo() {
+      async function cargarReproductor(autoPlay = false) {
         const cleanUrl = urlInput.value.trim();
-        if (!cleanUrl) {
-          Swal.fire('Enlace vacío', 'Pegá primero un enlace de YouTube para analizar.', 'info');
-          return;
-        }
+        if (!cleanUrl) return;
 
         const vid = extraerYouTubeId(cleanUrl);
         if (!vid) {
@@ -189,29 +204,26 @@
         }
 
         currentVideoId = vid;
-        btnAnalizar.disabled = true;
-        btnAnalizar.textContent = "...";
+        btnCargar.disabled = true;
+        btnCargar.textContent = "...";
 
         let titulo = `Video de YouTube (${vid})`;
-        let miniatura = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
-
         try {
           const r = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`);
           if (r.ok) {
             const j = await r.json();
             if (j && j.title) titulo = j.title;
-            if (j && j.thumbnail_url) miniatura = j.thumbnail_url;
           }
         } catch {}
 
         currentVideoTitle = titulo;
-        videoThumb.src = miniatura;
+        videoPlayer.src = `https://www.youtube.com/embed/${vid}?autoplay=${autoPlay ? 1 : 0}&rel=0`;
         videoTitle.textContent = titulo;
         previewArea.style.display = 'block';
         successBox.style.display = 'none';
 
-        btnAnalizar.disabled = false;
-        btnAnalizar.textContent = "ANALIZAR";
+        btnCargar.disabled = false;
+        btnCargar.textContent = "REPRODUCIR";
       }
 
       async function confirmarDescarga() {
@@ -221,8 +233,8 @@
         if (!BACKEND_DOWNLOAD_URL) {
           Swal.fire({
             icon: 'info',
-            title: 'Descarga directa requiere servidor local',
-            html: `GitHub Pages es hosting estático y no descarga archivos de YouTube por sí solo.<br><br>Video detectado: <b>${currentVideoTitle}</b>.<br>Cuando tengás tu script/servidor local o túnel activo, configurá <code>BACKEND_DOWNLOAD_URL</code> en este archivo para enviar la descarga ahí.`
+            title: 'Descarga directa requiere servidor propio',
+            html: `GitHub Pages es hosting estático y no puede descargar el archivo directamente desde el navegador.<br><br>Video cargado: <b>${currentVideoTitle}</b>.<br>Podés reproducirlo aquí mismo con su barra de control o conectar tu propio servicio local en <code>BACKEND_DOWNLOAD_URL</code>.`
           });
           return;
         }
@@ -256,11 +268,16 @@
         }
       }
 
-      btnAnalizar.addEventListener('click', analizarVideo);
+      btnCargar.addEventListener('click', () => cargarReproductor(true));
       urlInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
-          analizarVideo();
+          cargarReproductor(true);
+        }
+      });
+      urlInput.addEventListener('input', () => {
+        if (extraerYouTubeId(urlInput.value)) {
+          cargarReproductor(false);
         }
       });
       btnConfirmarDescarga.addEventListener('click', confirmarDescarga);
@@ -268,6 +285,7 @@
         urlInput.value = '';
         currentVideoId = '';
         currentVideoTitle = '';
+        videoPlayer.src = '';
         previewArea.style.display = 'none';
         successBox.style.display = 'none';
         document.getElementById('inputBox').style.display = 'block';
