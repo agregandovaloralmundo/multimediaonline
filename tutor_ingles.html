@@ -1480,7 +1480,7 @@
         });
 
         /* ============================================================
-5. COMPARADOR ESCRITO, PREGUNTAS EN ESPAÑOL Y EVALUACIÓN DEL PROFESOR
+5. COMPARADOR ESCRITO, PREGUNTAS EN ESPAÑOL Y EVALUACIÓN INTERACTIVA
            ============================================================ */
         function mostrarComparacionEscrita(fraseUsuario, fraseCorrecta, explicacionEs, esPerfecta) {
             btnHearCorrection.classList.add('d-none');
@@ -1546,15 +1546,15 @@
                 return {
                     corrected: "I want to buy shoes this Christmas.",
                     explain: "En inglés se dice 'I want to buy shoes this Christmas' (o 'for Christmas' para regalar en Navidad). Evita usar 'in this Christmas'.",
-                    replyEn: "I want to buy shoes this Christmas! You can also say 'I want to buy shoes for Christmas.' Would you like to practice saying it?",
-                    replyEs: "Se dice 'I want to buy shoes this Christmas' (o 'for Christmas'). ¿Querés practicar diciéndolo en voz alta?"
+                    replyEn: "I want to buy shoes this Christmas! You can also say 'I want to buy shoes for Christmas.' What style of shoes do you like?",
+                    replyEs: "Se dice 'I want to buy shoes this Christmas' (o 'for Christmas'). ¿Qué estilo de zapatos te gusta?"
                 };
             }
 
             if (frasePedida) {
                 return {
                     corrected: frasePedida.charAt(0).toUpperCase() + frasePedida.slice(1),
-                    explain: `Para expresar "${frasePedida}" de forma natural en inglés, escuchá cómo suena en la lectura sincronizada y repetila con el micrófono.`,
+                    explain: `Para expresar "${frasePedida}" de forma natural en inglés, escuchá cómo suena y repetila con el micrófono.`,
                     replyEn: `To express "${frasePedida}" naturally in English, listen carefully to this example and try repeating it out loud.`,
                     replyEs: `Para decir "${frasePedida}" de forma natural en inglés, escuchá el ejemplo y probá repetirlo.`
                 };
@@ -1584,6 +1584,28 @@
                     explain: preguntaEs.explain,
                     replyEn: preguntaEs.replyEn,
                     replyEs: preguntaEs.replyEs
+                };
+            }
+
+            if (/\bdo you have in a car\b/i.test(low)) {
+                const corr = "Do you have a car?";
+                return {
+                    perfect: false,
+                    corrected: corr,
+                    explain: "Para preguntar si alguien tiene un carro se dice 'Do you have a car?' (sin 'in').",
+                    replyEn: `Yes! The natural question is "${corr}" without "in". For me, I don't drive a car, I teach English online! Do you drive a car?`,
+                    replyEs: `¡Claro! La pregunta natural es "${corr}" sin "in". Yo no manejo carro, doy clases de inglés en línea. ¿Vos manejás carro?`
+                };
+            }
+
+            if (/\bwhat do you want i like to talk about english\b/i.test(low)) {
+                const corr = "What do you want to talk about in English?";
+                return {
+                    perfect: false,
+                    corrected: corr,
+                    explain: "Separá la pregunta ('What do you want to talk about in English?') de lo que vos querés practicar.",
+                    replyEn: `I love talking about daily life, travel, work, or technology in English! Which topic do you want to practice first?`,
+                    replyEs: `¡Me encanta hablar de vida diaria, viajes, trabajo o tecnología en inglés! ¿Qué tema querés practicar primero?`
                 };
             }
 
@@ -1656,6 +1678,43 @@
             return null;
         }
 
+        function construirRespuestaConversacionalDirecta(limpio, capitalizada) {
+            const low = limpio.toLowerCase();
+
+            if (/\bi have a watch\b/i.test(low)) {
+                return {
+                    en: "A watch is super useful to keep track of time during a busy day. Is yours digital or classic?",
+                    es: "Un reloj es súper útil para llevar la hora en un día ocupado. ¿El tuyo es digital o clásico?"
+                };
+            }
+
+            if (/\b(car|cars|drive|driving|uber|traffic)\b/i.test(low)) {
+                return {
+                    en: "Talking about cars and driving is great for everyday English. Do you prefer driving in the city or on the highway?",
+                    es: "Hablar de carros y manejar es ideal para el inglés diario. ¿Preferís manejar en ciudad o en autopista?"
+                };
+            }
+
+            if (/\b(english|practice|speak|learn|topic|talk)\b/i.test(low)) {
+                return {
+                    en: `We can talk about "${capitalizada}" or practice daily routines, work, and travel. Tell me a bit more about what you mean!`,
+                    es: `Podemos hablar sobre "${capitalizada}" o practicar rutinas diarias, trabajo y viajes. ¡Contame un poco más de lo que querés decir!`
+                };
+            }
+
+            if (/\b(what|where|when|who|why|how|do you|can you|are you|is it)\b/i.test(low) || /\?$/.test(limpio)) {
+                return {
+                    en: `That's a great question about "${capitalizada}". In English, we answer directly and then ask a follow-up. How would you answer that yourself?`,
+                    es: `Esa es una buena pregunta sobre "${capitalizada}". En inglés respondemos directo y seguimos la charla. ¿Vos cómo la responderías?`
+                };
+            }
+
+            return {
+                en: `I see! You said: "${capitalizada}". Let's build on that idea—what happened or what do you think about it?`,
+                es: `¡Entiendo! Dijiste: "${capitalizada}". Sigamos esa idea: ¿qué pasó o qué pensás al respecto?`
+            };
+        }
+
         async function procesarEntradaAlumno(texto, fuePorVoz = false, confianza = 95, alternativas = []) {
             const limpio = texto.trim();
             if (!limpio) return;
@@ -1714,21 +1773,7 @@
             const capitalizada = limpio.charAt(0).toUpperCase() + limpio.slice(1) + (/[.?!]$/.test(limpio) ? '' : '.');
             mostrarComparacionEscrita(limpio, capitalizada, '', true);
 
-            const continuaciones = [
-                {
-                    en: `Well done! "${capitalizada}" is written and pronounced clearly. What else would you like to practice today?`,
-                    es: `¡Bien hecho! "${capitalizada}" está bien escrito y claro. ¿Qué más te gustaría practicar hoy?`
-                },
-                {
-                    en: `Great job! Your English sounds clear. Can you give me another example using that idea?`,
-                    es: `¡Gran trabajo! Tu inglés suena claro. ¿Podés darme otro ejemplo usando esa idea?`
-                },
-                {
-                    en: `Nice work! Keep practicing like that. What question do you have next?`,
-                    es: `¡Buen trabajo! Seguí practicando así. ¿Qué pregunta tenés ahora?`
-                }
-            ];
-            const nextTurn = continuaciones[conversationHistory.length % continuaciones.length];
+            const nextTurn = construirRespuestaConversacionalDirecta(limpio, capitalizada);
             conversationHistory.push({ role: 'assistant', content: nextTurn.en });
             agregarAlCuaderno('tutor', nextTurn.en, nextTurn.es, currentGender);
             hablarConAvatar(nextTurn.en, nextTurn.es, null, currentGender);
