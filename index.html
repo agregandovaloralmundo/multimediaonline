@@ -101,6 +101,10 @@
       padding: 1rem;
     }
 
+    .menu-grid-scroll {
+      width: 100%;
+    }
+
     .menu-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -132,6 +136,73 @@
         padding: 0.72rem 1rem;
       }
     }
+
+    /* Ajuste exclusivo para teléfonos: header y footer fijos, scroll interno en el grid de botones */
+    @media (max-width: 767.98px) {
+      html, body {
+        height: 100dvh;
+        min-height: 100dvh;
+        overflow: hidden;
+      }
+
+      .main-wrapper {
+        height: 100dvh;
+        min-height: 100dvh;
+        overflow: hidden;
+      }
+
+      #navbar-placeholder,
+      #footer-placeholder,
+      header,
+      footer {
+        flex-shrink: 0;
+        position: relative;
+        z-index: 10;
+      }
+
+      .main-content {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        justify-content: flex-start;
+        overflow: hidden;
+        padding: 0.55rem 0.65rem;
+      }
+
+      .main-content h1 {
+        font-size: 1.45rem;
+        margin-bottom: 0.55rem !important;
+        flex-shrink: 0;
+      }
+
+      .menu-container-col {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .menu-grid-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 0.25rem 0.2rem 0.5rem 0.2rem;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .menu-grid {
+        grid-template-columns: 1fr;
+        gap: 0.6rem;
+      }
+
+      .menu-btn {
+        font-size: 1.02rem;
+        padding: 0.72rem 0.85rem;
+        border-radius: 0.55rem;
+      }
+    }
   </style>
 </head>
 <body>
@@ -144,22 +215,24 @@
     <!-- MAIN -->
     <div class="main-content">
       <h1 class="mb-3">Tu plataforma multimedia</h1>
-      <div class="col-12 col-sm-11 col-md-9 col-lg-7">
-        <div class="menu-grid">
-          <a href="radio.html" class="btn btn-success menu-btn">📻 Radio</a>
-          <a href="television.html" class="btn btn-primary menu-btn">📺 Televisión</a>
-          <a href="peliculas.html" class="btn btn-warning menu-btn">🎬 Películas</a>
-          <a href="musica.html" class="btn btn-info menu-btn">🎵 Música</a>
-          <a href="videos.html" class="btn btn-danger menu-btn">📹 Videos</a>
-          <a href="grabarpantalla.html" class="btn btn-dark menu-btn">🎥 Grabar Pantalla</a>
-          <a href="textoavoz.html" class="btn menu-btn text-white" style="background-color: #6f42c1;">🗣️ Texto a Voz y Dictado</a>
-          <a href="transcripcion_fotogramas.html" class="btn menu-btn text-white" style="background-color: #198754;">🎬 Transcripción y Fotogramas</a>
-          <a href="generador_imagenes.html" class="btn menu-btn text-white" style="background-color: #d63384;">🎨 Generador de Imágenes IA</a>
-          <a href="editor_videos.html" class="btn menu-btn text-white" style="background-color: #0dcaf0;">✂️ Editor y Creador de Videos</a>
-          <a href="quitar_fondo.html" class="btn menu-btn text-white" style="background-color: #6f42c1;">🪄 Quitar Fondo a Imágenes</a>
-          <a href="tutor_ingles.html" class="btn menu-btn text-white" style="background-color: #fd7e14;">🗣️ Tutor de Inglés IA</a>
-          <a href="crear_musica.html" class="btn menu-btn text-white" style="background-color: #20c997;">🎵 Crear Música IA</a>
-          <a href="generador-automatico.html" class="btn menu-btn text-white" style="background-color: #6610f2;">🎬 Generador Automático de Videos</a>
+      <div class="col-12 col-sm-11 col-md-9 col-lg-7 menu-container-col">
+        <div class="menu-grid-scroll">
+          <div class="menu-grid">
+            <a href="radio.html" class="btn btn-success menu-btn">📻 Radio</a>
+            <a href="television.html" class="btn btn-primary menu-btn">📺 Televisión</a>
+            <a href="peliculas.html" class="btn btn-warning menu-btn">🎬 Películas</a>
+            <a href="musica.html" class="btn btn-info menu-btn">🎵 Música</a>
+            <a href="videos.html" class="btn btn-danger menu-btn">📹 Videos</a>
+            <a href="grabarpantalla.html" class="btn btn-dark menu-btn">🎥 Grabar Pantalla</a>
+            <a href="textoavoz.html" class="btn menu-btn text-white" style="background-color: #6f42c1;">🗣️ Texto a Voz y Dictado</a>
+            <a href="transcripcion_fotogramas.html" class="btn menu-btn text-white" style="background-color: #198754;">🎬 Transcripción y Fotogramas</a>
+            <a href="generador_imagenes.html" class="btn menu-btn text-white" style="background-color: #d63384;">🎨 Generador de Imágenes IA</a>
+            <a href="editor_videos.html" class="btn menu-btn text-white" style="background-color: #0dcaf0;">✂️ Editor y Creador de Videos</a>
+            <a href="quitar_fondo.html" class="btn menu-btn text-white" style="background-color: #6f42c1;">🪄 Quitar Fondo a Imágenes</a>
+            <a href="tutor_ingles.html" class="btn menu-btn text-white" style="background-color: #fd7e14;">🗣️ Tutor de Inglés IA</a>
+            <a href="crear_musica.html" class="btn menu-btn text-white" style="background-color: #20c997;">🎵 Crear Música IA</a>
+            <a href="generador-automatico.html" class="btn menu-btn text-white" style="background-color: #6610f2;">🎬 Generador Automático de Videos</a>
+          </div>
         </div>
       </div>
     </div>
