@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+  <title>Herramientas de PDF Gratis en Línea - Plataforma Multimedia Online</title>
+  <meta name="description" content="Une, divide, gira y convierte imágenes a PDF gratis directamente desde tu navegador. Sin subir archivos a servidores ni registros.">
+  <meta name="author" content="Lic. Antonio Ramírez Bogantes">
+
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📄</text></svg>">
+
+  <!-- Bootstrap 5 & FontAwesome -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- pdf-lib (procesamiento 100% local en navegador) -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #f4f7fb;
+    }
+
+    .main-wrapper {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #navbar-placeholder,
+    #footer-placeholder {
+      flex-shrink: 0;
+    }
+
+    main {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 1.25rem 1rem 1.75rem 1rem;
+    }
+
+    /* Tarjetas estilo BodegaSE */
+    .pdf-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 1.6rem 1.25rem;
+      text-align: center;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+
+    .pdf-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 24px rgba(13, 110, 253, 0.14);
+      border-color: #93c5fd;
+    }
+
+    .pdf-icon-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.85rem;
+      margin: 0 auto 1rem auto;
+    }
+
+    .icon-merge { background: #e0f2fe; color: #0284c7; }
+    .icon-split { background: #dcfce7; color: #16a34a; }
+    .icon-img   { background: #fef3c7; color: #d97706; }
+    .icon-rotate { background: #ede9fe; color: #7c3aed; }
+
+    .pdf-card h5 {
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 0.45rem;
+    }
+
+    .pdf-card p {
+      font-size: 0.9rem;
+      color: #64748b;
+      margin-bottom: 1.1rem;
+    }
+
+    /* Zona Drag & Drop */
+    .drop-zone {
+      border: 2px dashed #93c5fd;
+      background-color: #f0f9ff;
+      border-radius: 12px;
+      padding: 2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      background-color: #e0f2fe;
+      border-color: #0d6efd;
+    }
+
+    .drop-zone i {
+      font-size: 2.2rem;
+      color: #0d6efd;
+      margin-bottom: 0.5rem;
+    }
+
+    .file-list {
+      max-height: 180px;
+      overflow-y: auto;
+      margin-top: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+<div class="main-wrapper">
+
+  <!-- NAVBAR -->
+  <div id="navbar-placeholder"></div>
+  <script src="navbar.js"></script>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="container">
+    <div class="text-center mb-4">
+      <h1 class="h3 fw-bold text-primary mb-1">Herramientas de PDF</h1>
+      <p class="text-muted mb-0">
+        Selecciona la herramienta que necesitas. Todo se procesa en tu propio dispositivo, de forma privada y sin subir tus archivos a internet.
+      </p>
+    </div>
+
+    <div class="row g-3 justify-content-center">
+      <!-- 1. Unir PDF -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="pdf-card" onclick="abrirHerramienta('merge')">
+          <div>
+            <div class="pdf-icon-circle icon-merge">
+              <i class="fa-solid fa-object-group"></i>
+            </div>
+            <h5>Unir PDF</h5>
+            <p>Combina dos o más archivos PDF en un solo documento en el orden que prefieras.</p>
+          </div>
+          <button type="button" class="btn btn-primary w-100 fw-semibold">
+            <i class="fa-solid fa-arrow-right-to-bracket me-1"></i> Abrir Unir PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Dividir / Extraer -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="pdf-card" onclick="abrirHerramienta('split')">
+          <div>
+            <div class="pdf-icon-circle icon-split">
+              <i class="fa-solid fa-scissors"></i>
+            </div>
+            <h5>Dividir / Extraer</h5>
+            <p>Extrae páginas específicas (ej. 1, 3, 5-8) de un PDF y crea un nuevo archivo.</p>
+          </div>
+          <button type="button" class="btn btn-success w-100 fw-semibold">
+            <i class="fa-solid fa-scissors me-1"></i> Abrir Dividir PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Imágenes a PDF -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="pdf-card" onclick="abrirHerramienta('img2pdf')">
+          <div>
+            <div class="pdf-icon-circle icon-img">
+              <i class="fa-solid fa-images"></i>
+            </div>
+            <h5>Imágenes a PDF</h5>
+            <p>Convierte una o varias fotos (JPG o PNG) en un documento PDF listo para compartir.</p>
+          </div>
+          <button type="button" class="btn btn-warning w-100 fw-semibold text-dark">
+            <i class="fa-solid fa-file-pdf me-1"></i> Convertir a PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. Rotar PDF -->
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="pdf-card" onclick="abrirHerramienta('rotate')">
+          <div>
+            <div class="pdf-icon-circle icon-rotate">
+              <i class="fa-solid fa-rotate-right"></i>
+            </div>
+            <h5>Rotar PDF</h5>
+            <p>Gira todas las páginas de un documento PDF escaneado de lado (90°, 180° o 270°).</p>
+          </div>
+          <button type="button" class="btn text-white w-100 fw-semibold" style="background-color:#7c3aed;">
+            <i class="fa-solid fa-rotate me-1"></i> Rotar Páginas
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <div id="footer-placeholder"></div>
+  <script src="footer.js"></script>
+</div>
+
+<!-- MODAL REUTILIZABLE PARA TODAS LAS HERRAMIENTAS PDF -->
+<div class="modal fade" id="pdfToolModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title fw-bold" id="pdfModalTitle">Herramienta PDF</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3" id="pdfModalDesc"></p>
+
+        <!-- Zona arrastrar o clic -->
+        <div id="dropZone" class="drop-zone">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <div class="fw-semibold">Arrastra tus archivos aquí o haz clic para seleccionarlos</div>
+          <div class="small text-muted mt-1" id="dropZoneHint">Formatos permitidos: PDF</div>
+          <input type="file" id="pdfFileInput" hidden />
+        </div>
+
+        <!-- Opciones extra (rango de páginas / rotación) -->
+        <div id="extraOptions" class="mt-3 d-none"></div>
+
+        <!-- Lista de archivos seleccionados -->
+        <ul id="selectedFilesList" class="list-group file-list"></ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+        <button type="button" class="btn btn-primary fw-semibold" id="btnProcessPdf" onclick="procesarPDF()">
+          <i class="fa-solid fa-download me-1"></i> Procesar y descargar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let herramientaActual = null;
+  let archivosSeleccionados = [];
+  let modalInstance = null;
+
+  const dropZone = document.getElementById("dropZone");
+  const fileInput = document.getElementById("pdfFileInput");
+  const filesListEl = document.getElementById("selectedFilesList");
+  const extraOptionsEl = document.getElementById("extraOptions");
+  const btnProcess = document.getElementById("btnProcessPdf");
+
+  const configHerramientas = {
+    merge: {
+      titulo: "Unir archivos PDF",
+      desc: "Agrega 2 o más archivos PDF. Se unirán en el orden que aparecen en la lista.",
+      hint: "Solo archivos .pdf (puedes seleccionar varios)",
+      accept: ".pdf,application/pdf",
+      multiple: true,
+      extraHtml: ""
+    },
+    split: {
+      titulo: "Dividir / Extraer páginas de un PDF",
+      desc: "Selecciona un archivo PDF y escribe las páginas que deseas extraer.",
+      hint: "Un solo archivo .pdf",
+      accept: ".pdf,application/pdf",
+      multiple: false,
+      extraHtml: `
+        <label class="form-label fw-semibold" for="pageRangeInput">Páginas a extraer (ej. <code>1, 3, 5-8</code>):</label>
+        <input type="text" id="pageRangeInput" class="form-control" placeholder="Ej: 1-3, 5" value="1" />
+      `
+    },
+    img2pdf: {
+      titulo: "Convertir imágenes (JPG / PNG) a PDF",
+      desc: "Selecciona una o varias imágenes para armar un solo archivo PDF.",
+      hint: "Archivos .jpg, .jpeg o .png",
+      accept: "image/jpeg,image/png,.jpg,.jpeg,.png",
+      multiple: true,
+      extraHtml: ""
+    },
+    rotate: {
+      titulo: "Rotar páginas de un PDF",
+      desc: "Selecciona un PDF y elige el ángulo de rotación para todas sus páginas.",
+      hint: "Un solo archivo .pdf",
+      accept: ".pdf,application/pdf",
+      multiple: false,
+      extraHtml: `
+        <label class="form-label fw-semibold" for="rotateAngle">Ángulo de rotación (sentido horario):</label>
+        <select id="rotateAngle" class="form-select">
+          <option value="90">90° (a la derecha)</option>
+          <option value="180">180° (invertir)</option>
+          <option value="270">270° (a la izquierda)</option>
+        </select>
+      `
+    }
+  };
+
+  function abrirHerramienta(tipo) {
+    herramientaActual = tipo;
+    archivosSeleccionados = [];
+    const cfg = configHerramientas[tipo];
+
+    document.getElementById("pdfModalTitle").textContent = cfg.titulo;
+    document.getElementById("pdfModalDesc").textContent = cfg.desc;
+    document.getElementById("dropZoneHint").textContent = cfg.hint;
+
+    fileInput.accept = cfg.accept;
+    fileInput.multiple = cfg.multiple;
+    fileInput.value = "";
+
+    if (cfg.extraHtml) {
+      extraOptionsEl.innerHTML = cfg.extraHtml;
+      extraOptionsEl.classList.remove("d-none");
+    } else {
+      extraOptionsEl.innerHTML = "";
+      extraOptionsEl.classList.add("d-none");
+    }
+
+    renderizarListaArchivos();
+
+    if (!modalInstance) {
+      modalInstance = new bootstrap.Modal(document.getElementById("pdfToolModal"));
+    }
+    modalInstance.show();
+  }
+
+  // Click y Drag & Drop en la zona
+  dropZone.addEventListener("click", () => fileInput.click());
+
+  dropZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropZone.classList.add("dragover");
+  });
+
+  dropZone.addEventListener("dragleave", () => {
+    dropZone.classList.remove("dragover");
+  });
+
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("dragover");
+    agregarArchivos(e.dataTransfer.files);
+  });
+
+  fileInput.addEventListener("change", (e) => {
+    agregarArchivos(e.target.files);
+    fileInput.value = "";
+  });
+
+  function agregarArchivos(fileList) {
+    const cfg = configHerramientas[herramientaActual];
+    const nuevos = Array.from(fileList || []);
+    if (nuevos.length === 0) return;
+
+    if (cfg.multiple) {
+      archivosSeleccionados.push(...nuevos);
+    } else {
+      archivosSeleccionados = [nuevos[0]];
+    }
+    renderizarListaArchivos();
+  }
+
+  function quitarArchivo(index) {
+    archivosSeleccionados.splice(index, 1);
+    renderizarListaArchivos();
+  }
+
+  function renderizarListaArchivos() {
+    filesListEl.innerHTML = "";
+    archivosSeleccionados.forEach((file, idx) => {
+      const li = document.createElement("li");
+      li.className = "list-group-item d-flex justify-content-between align-items-center py-2";
+      li.innerHTML = `
+        <span class="text-truncate me-2"><i class="fa-regular fa-file me-2 text-primary"></i>${file.name}</span>
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="quitarArchivo(${idx})" title="Quitar">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      `;
+      filesListEl.appendChild(li);
+    });
+  }
+
+  function descargarBytes(bytes, nombreArchivo) {
+    const blob = new Blob([bytes], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nombreArchivo;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function parsearRangos(texto, maxPaginas) {
+    const indices = [];
+    const partes = texto.split(",");
+    for (let p of partes) {
+      p = p.trim();
+      if (!p) continue;
+      if (p.includes("-")) {
+        const [iniStr, finStr] = p.split("-");
+        const ini = parseInt(iniStr, 10);
+        const fin = parseInt(finStr, 10);
+        if (!isNaN(ini) && !isNaN(fin) && ini >= 1 && fin <= maxPaginas && ini <= fin) {
+          for (let i = ini; i <= fin; i++) indices.push(i - 1);
+        }
+      } else {
+        const num = parseInt(p, 10);
+        if (!isNaN(num) && num >= 1 && num <= maxPaginas) {
+          indices.push(num - 1);
+        }
+      }
+    }
+    return indices;
+  }
+
+  async function procesarPDF() {
+    if (archivosSeleccionados.length === 0) {
+      Swal.fire({ icon: "warning", title: "Faltan archivos", text: "Selecciona o arrastra al menos un archivo primero." });
+      return;
+    }
+
+    btnProcess.disabled = true;
+    btnProcess.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Procesando...`;
+
+    try {
+      const { PDFDocument, degrees } = PDFLib;
+
+      if (herramientaActual === "merge") {
+        if (archivosSeleccionados.length < 2) {
+          throw new Error("Para unir PDF necesitas seleccionar al menos 2 archivos.");
+        }
+        const pdfFinal = await PDFDocument.create();
+        for (const file of archivosSeleccionados) {
+          const buffer = await file.arrayBuffer();
+          const pdf = await PDFDocument.load(buffer);
+          const paginas = await pdfFinal.copyPages(pdf, pdf.getPageIndices());
+          paginas.forEach((p) => pdfFinal.addPage(p));
+        }
+        const bytes = await pdfFinal.save();
+        descargarBytes(bytes, "pdf-unido-avm.pdf");
+
+      } else if (herramientaActual === "split") {
+        const buffer = await archivosSeleccionados[0].arrayBuffer();
+        const pdfOrigen = await PDFDocument.load(buffer);
+        const total = pdfOrigen.getPageCount();
+        const rangoStr = document.getElementById("pageRangeInput").value;
+        const indices = parsearRangos(rangoStr, total);
+
+        if (indices.length === 0) {
+          throw new Error(`Rango inválido. Este PDF tiene ${total} página(s).`);
+        }
+
+        const pdfNuevo = await PDFDocument.create();
+        const paginas = await pdfNuevo.copyPages(pdfOrigen, indices);
+        paginas.forEach((p) => pdfNuevo.addPage(p));
+        const bytes = await pdfNuevo.save();
+        descargarBytes(bytes, "pdf-extraido-avm.pdf");
+
+      } else if (herramientaActual === "img2pdf") {
+        const pdfDoc = await PDFDocument.create();
+        for (const file of archivosSeleccionados) {
+          const buffer = await file.arrayBuffer();
+          let img;
+          if (file.type === "image/png" || file.name.toLowerCase().endsWith(".png")) {
+            img = await pdfDoc.embedPng(buffer);
+          } else {
+            img = await pdfDoc.embedJpg(buffer);
+          }
+          const page = pdfDoc.addPage([img.width, img.height]);
+          page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+        }
+        const bytes = await pdfDoc.save();
+        descargarBytes(bytes, "imagenes-a-pdf-avm.pdf");
+
+      } else if (herramientaActual === "rotate") {
+        const buffer = await archivosSeleccionados[0].arrayBuffer();
+        const pdfDoc = await PDFDocument.load(buffer);
+        const angle = parseInt(document.getElementById("rotateAngle").value, 10) || 90;
+        pdfDoc.getPages().forEach((page) => {
+          const actual = page.getRotation().angle;
+          page.setRotation(degrees((actual + angle) % 360));
+        });
+        const bytes = await pdfDoc.save();
+        descargarBytes(bytes, "pdf-rotado-avm.pdf");
+      }
+
+      Swal.fire({
+        toast: true,
+        position: "top-end",
+        icon: "success",
+        title: "Archivo PDF descargado correctamente",
+        showConfirmButton: false,
+        timer: 3000
+      });
+    } catch (err) {
+      Swal.fire({ icon: "error", title: "No se pudo procesar", text: err.message || "Verifica que el archivo sea válido." });
+    } finally {
+      btnProcess.disabled = false;
+      btnProcess.innerHTML = `<i class="fa-solid fa-download me-1"></i> Procesar y descargar`;
+    }
+  }
+</script>
+</body>
+</html>
