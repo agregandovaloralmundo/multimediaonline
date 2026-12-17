@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
 <title>Videos desde tu dispositivo - Plataforma Multimedia Online</title>
 
 <!-- Metadatos SEO -->
@@ -60,7 +61,6 @@ visualizador de video, cargar videos locales, multimedia educativa, videos para 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
   <style>
-    /* --- CSS MANTENIDO CON max-width: 98% --- */
     html, body { height: 100%; margin: 0; }
     .main-wrapper { display: flex; flex-direction: column; min-height: 100vh; }
     main { flex: 1; }
@@ -68,9 +68,7 @@ visualizador de video, cargar videos locales, multimedia educativa, videos para 
     .video-header { display: inline-flex; align-items: center; gap: 1.5rem; margin-bottom: 0.5rem; max-width: 100%; }
     .video-header-image img { max-width: 120px; height: auto; display: block; }
     .video-header-content { text-align: left; }
-    /* Contenedor con ancho aumentado */
     .player-playlist-container { display: flex; gap: 1rem; max-width: 98%; margin: 1rem auto; }
-    /* Player y Lista con ancho igual */
     #video-player { flex: 1; min-width: 0; aspect-ratio: 16 / 9; background-color: #000; border-radius: 5px; }
     #video-list { flex: 1; min-width: 0; list-style: none; padding: 0; max-height: 500px; overflow-y: auto; background-color: #e7f5ff; border-radius: 5px; }
     #video-list li { display: flex; align-items: center; padding: 0.5rem; cursor: pointer; background-color: transparent; border-bottom: 1px solid #dee2e6; }
@@ -81,29 +79,24 @@ visualizador de video, cargar videos locales, multimedia educativa, videos para 
     #video-list li.active { background-color: #007bff; color: white; }
     #video-list li.active .video-name { color: white; }
 
-    /* <<< INICIO CSS AÑADIDO: Estilos Visualizer >>> */
     #visualizer {
       display: block;
-      /* Centrado debajo del contenedor player/lista */
-      /* Usamos el mismo ancho y margen que el contenedor para alinear */
       max-width: 98%;
-      margin: 2rem auto 1rem auto; /* Margen superior/inferior y centrado */
-      width: 100%; /* Ocupa el ancho del max-width */
+      margin: 2rem auto 1rem auto;
+      width: 100%;
       height: 80px;
-      background-color: #e7f5ff; /* Mismo azul claro que la lista */
+      background-color: #e7f5ff;
       border-radius: 5px;
     }
-     /* <<< FIN CSS AÑADIDO >>> */
 
     @media (max-width: 992px) {
         .player-playlist-container { flex-direction: column; max-width: 98%; }
         #video-player, #video-list { flex: none; width: 100%; }
         #video-list { margin-top: 1rem; max-height: 400px; }
-         /* Visualizer en móvil también ocupa ancho */
-         #visualizer {
-             max-width: 98%;
-             margin: 1.5rem auto 1rem auto; /* Menos margen en móvil */
-         }
+        #visualizer {
+            max-width: 98%;
+            margin: 1.5rem auto 1rem auto;
+        }
     }
   </style>
 </head>
@@ -114,13 +107,10 @@ visualizador de video, cargar videos locales, multimedia educativa, videos para 
   <div id="navbar-placeholder"></div>
   <script src="navbar.js"></script>
 
-  <!-- Contenedor principal fluido y centrado -->
   <main class="container-fluid text-center my-4">
 
-    <!-- Encabezado (Verifica ruta de imagen - SIN CAMBIOS) -->
     <div class="video-header">
         <div class="video-header-image">
-            <!-- MANTENIDA imagen de tu código anterior -->
             <img src="img/video-sinfondo.png" alt="Videos locales">
         </div>
         <div class="video-header-content">
@@ -134,15 +124,12 @@ visualizador de video, cargar videos locales, multimedia educativa, videos para 
         </div>
     </div>
 
-    <!-- Contenedor Player + Playlist -->
     <div class="player-playlist-container">
-        <video id="video-player" controls playsinline crossorigin="anonymous"></video> <!-- Añadido crossorigin -->
+        <video id="video-player" controls playsinline crossorigin="anonymous"></video>
         <ul id="video-list" class="list-group"></ul>
     </div>
 
-    <!-- <<< INICIO HTML AÑADIDO: Canvas para Visualizer >>> -->
     <canvas id="visualizer"></canvas>
-    <!-- <<< FIN HTML AÑADIDO >>> -->
 
   </main>
 
@@ -154,308 +141,527 @@ visualizador de video, cargar videos locales, multimedia educativa, videos para 
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+  // ============================================================
+  //  Elementos y estado
+  // ============================================================
   const videoFileInput = document.getElementById("video-file-input");
   const videoPlayer = document.getElementById("video-player");
   const videoList = document.getElementById("video-list");
-
-  let currentVideoIndex = 0;
-  let videos = [];
-  let videoURLs = new Map();
-
-  // <<< INICIO JS AÑADIDO: Variables para Visualizer >>>
   const visualizerCanvas = document.getElementById('visualizer');
-  // Obtener contexto solo si el canvas existe
   const visualizerCtx = visualizerCanvas ? visualizerCanvas.getContext('2d') : null;
-  let audioCtx; // Se inicializará al primer play
-  let analyser;
-  let source; // Fuente será el videoPlayer
-  // <<< FIN JS AÑADIDO >>>
+
+  // Si todavía nota cortes de audio, ponga esto en false para probar sin visualizador.
+  // Si con false desaparecen, el problema está en la ruta Web Audio.
+  const USAR_VISUALIZADOR = true;
 
   const PLACEHOLDER_SRC = 'img/placeholder_video.png';
   const PLACEHOLDER_ERROR_SRC = 'img/placeholder_error.png';
 
+  const MINI_W = 320;   // tamaño interno de la miniatura (se muestra a 80x45)
+  const MINI_H = 180;
+
+  let currentVideoIndex = 0;
+  let videos = [];
+  let miniaturas = [];        // miniatura (dataURL) por índice
+  let urlActual = null;       // URL blob del video que está en el reproductor
+  let generacionLista = 0;    // se incrementa al limpiar: cancela la cola de miniaturas
+
+  let audioCtx = null;
+  let analyser = null;
+  let source = null;
+  let dataArray = null;
+  let visualizadorActivo = false;
+  let canvasLimpio = false;
+
+  // ============================================================
+  //  Carga de archivos
+  // ============================================================
   videoFileInput.addEventListener("change", function (event) {
-    limpiarListaVideos(true);
-    videos = Array.from(event.target.files);
+    const archivos = Array.from(event.target.files);
+    limpiarListaVideos();
+    videos = archivos;
     console.log(`Cargados ${videos.length} videos.`);
     mostrarVideos(videos);
     if (videos.length > 0) {
       currentVideoIndex = 0;
-      reproducirVideo(videos[currentVideoIndex], currentVideoIndex);
+      reproducirVideo(videos[0], 0);
     }
+    videoFileInput.value = ''; // permite volver a elegir los mismos archivos
   });
 
   function mostrarVideos(videoFiles) {
     videoList.innerHTML = "";
-    let thumbnailDelay = 0;
-    const delayIncrement = 100;
 
     videoFiles.forEach((video, index) => {
       const li = document.createElement("li");
       li.id = `video-item-${index}`;
       li.classList.add("list-group-item", "list-group-item-action");
       li.style.cursor = "pointer";
+
       const thumbnail = document.createElement('img');
       thumbnail.classList.add('video-thumbnail');
       thumbnail.src = PLACEHOLDER_SRC;
       thumbnail.alt = 'Cargando...';
-      thumbnail.onerror = () => { thumbnail.alt = "Sin miniatura"; console.error(`Error al cargar: ${PLACEHOLDER_SRC}`);}
+
       const nameSpan = document.createElement('span');
       nameSpan.classList.add('video-name');
       nameSpan.textContent = video.name;
-      li.appendChild(thumbnail); li.appendChild(nameSpan);
-      li.addEventListener("click", () => { currentVideoIndex = index; reproducirVideo(video, index); });
+
+      li.appendChild(thumbnail);
+      li.appendChild(nameSpan);
+      li.addEventListener("click", () => {
+        currentVideoIndex = index;
+        reproducirVideo(video, index);
+      });
       videoList.appendChild(li);
-      setTimeout(() => { if (document.getElementById(`video-item-${index}`)) { generateThumbnail(video, thumbnail, index); } else { console.log(`[${index}] Li omitido.`); } }, thumbnailDelay);
-      thumbnailDelay += delayIncrement;
     });
+
     marcarVideoActivo();
+
+    // Las miniaturas se generan de una en una (no todas a la vez)
+    procesarColaMiniaturas(videoFiles, generacionLista);
   }
 
-  async function generateThumbnail(videoFile, imgElement, index) {
-      // --- Código de generateThumbnail (SIN CAMBIOS respecto a la última versión) ---
-       console.log(`[${index}] Iniciando thumbnail para: ${videoFile.name}`); if (!imgElement.isConnected) { console.log(`[${index}] Abortando: img no conectada.`); return; }
-       const video = document.createElement('video'); const canvas = document.createElement('canvas'); const context = canvas.getContext('2d', { alpha: false, desynchronized: true, powerPreference: "low-power" }); let url = null; let timeoutId = null; let didCleanup = false;
-       const cleanup = (reason = "Completado") => { if (didCleanup) return; didCleanup = true; console.log(`[${index}] Limpieza (${reason}). Revocando URL: ${url ? 'Sí' : 'No'}`); if (timeoutId) clearTimeout(timeoutId); video.onloadedmetadata = null; video.onseeked = null; video.onerror = null; if (url) { try { URL.revokeObjectURL(url); } catch(e){} url = null; } video.removeAttribute('src'); video.load(); try { video.remove(); } catch(e){} try { canvas.remove(); } catch(e){} };
-       timeoutId = setTimeout(() => { console.warn(`[${index}] ¡TIMEOUT GENERAL (20s) generando thumbnail!`); if (imgElement.isConnected) { imgElement.src = PLACEHOLDER_ERROR_SRC; imgElement.alt = "Error: Timeout"; imgElement.onerror = () => { imgElement.alt = "Sin miniatura"; console.error(`Error al cargar: ${PLACEHOLDER_ERROR_SRC}`);} } cleanup("Timeout General"); }, 20000);
-       try {
-           url = URL.createObjectURL(videoFile); video.src = url; video.muted = true; video.playsInline = true; video.preload = 'metadata';
-           console.log(`[${index}] Esperando metadatos...`);
-           await Promise.race([ new Promise((resolve, reject) => { video.onloadedmetadata = () => { console.log(`[${index}] Metadatos recibidos.`); resolve(); }; video.onerror = (e) => reject(new Error(`Error ${e.target?.error?.code}: Carga de metadatos`)); }), new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout (7s) esperando metadatos")), 7000)) ]);
-           console.log(`[${index}] Metadatos OK. Dur: ${video.duration}, Dim: ${video.videoWidth}x${video.videoHeight}`); if (!video.videoWidth || !video.videoHeight || isNaN(video.duration)) { throw new Error(`Metadatos inválidos/incompletos.`); }
-           const seekTime = 0; video.currentTime = seekTime; console.log(`[${index}] Buscando fotograma en ${video.currentTime}s...`);
-           await new Promise((resolve, reject) => { const seekTimeoutId = setTimeout(() => reject(new Error(`Timeout (7s) buscando fotograma ${seekTime}`)), 7000); video.onseeked = () => { clearTimeout(seekTimeoutId); console.log(`[${index}] Seek a ${seekTime} completado.`); resolve(); }; video.onerror = (e) => { clearTimeout(seekTimeoutId); reject(new Error(`Error durante seek a ${seekTime}`)); }; });
-           await new Promise(resolve => setTimeout(resolve, 50));
-           console.log(`[${index}] Fotograma listo para dibujar...`); const targetWidth = 80; const targetHeight = 45; canvas.width = targetWidth; canvas.height = targetHeight; let sourceX = 0, sourceY = 0, sourceWidth = video.videoWidth, sourceHeight = video.videoHeight; const videoRatio = video.videoWidth / video.videoHeight; const targetRatio = targetWidth / targetHeight;
-           if (videoRatio > targetRatio) { sourceWidth = video.videoHeight * targetRatio; sourceX = (video.videoWidth - sourceWidth) / 2; } else { sourceHeight = video.videoWidth / targetRatio; sourceY = (video.videoHeight - sourceHeight) / 2; }
-           context.drawImage(video, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, targetWidth, targetHeight);
-           if (imgElement.isConnected) { imgElement.src = canvas.toDataURL('image/jpeg', 0.7); imgElement.alt = `Previsualización de ${videoFile.name}`; console.log(`[${index}] Thumbnail generado con éxito.`); } else { console.log(`[${index}] Elemento img desapareció.`); }
-       } catch (error) { console.error(`Error final generando thumbnail para [${index}]: ${videoFile.name}`, error.message || error); if (imgElement.isConnected) { imgElement.src = PLACEHOLDER_ERROR_SRC; imgElement.alt = "Error al generar previsualización"; imgElement.onerror = () => { imgElement.alt = "Sin miniatura"; console.error(`Error al cargar: ${PLACEHOLDER_ERROR_SRC}`);}}
-       } finally { cleanup("Finally block"); }
+  // ============================================================
+  //  Miniaturas
+  // ============================================================
+
+  // Espera un evento del elemento, con tiempo máximo y detección de error
+  function esperarEvento(el, evento, ms) {
+    return new Promise((resolve, reject) => {
+      let temporizador = null;
+      const limpiar = () => {
+        clearTimeout(temporizador);
+        el.removeEventListener(evento, alExito);
+        el.removeEventListener('error', alError);
+      };
+      const alExito = () => { limpiar(); resolve(); };
+      const alError = () => {
+        limpiar();
+        reject(new Error(`Error del video (código ${el.error ? el.error.code : '?'})`));
+      };
+      temporizador = setTimeout(() => {
+        limpiar();
+        reject(new Error(`Tiempo agotado esperando "${evento}"`));
+      }, ms);
+      el.addEventListener(evento, alExito, { once: true });
+      el.addEventListener('error', alError, { once: true });
+    });
   }
 
+  // Deja pasar un momento de menor carga para no molestar la reproducción
+  function esperarMomentoTranquilo() {
+    return new Promise(resolve => {
+      setTimeout(() => {
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(() => resolve(), { timeout: 1000 });
+        } else {
+          resolve();
+        }
+      }, 150);
+    });
+  }
+
+  // Dibuja la fuente (video o imagen) en el canvas de la miniatura.
+  // Si la proporción es parecida a 16:9 recorta al centro; si no, la ajusta con barras negras.
+  function dibujarAjustado(ctx, fuente, sw, sh) {
+    const objetivo = MINI_W / MINI_H;
+    const ratio = sw / sh;
+
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, MINI_W, MINI_H);
+
+    if (Math.abs(ratio / objetivo - 1) < 0.25) {
+      let sx = 0, sy = 0, w = sw, h = sh;
+      if (ratio > objetivo) { w = sh * objetivo; sx = (sw - w) / 2; }
+      else { h = sw / objetivo; sy = (sh - h) / 2; }
+      ctx.drawImage(fuente, sx, sy, w, h, 0, 0, MINI_W, MINI_H);
+    } else {
+      let dw, dh;
+      if (ratio > objetivo) { dw = MINI_W; dh = MINI_W / ratio; }
+      else { dh = MINI_H; dw = MINI_H * ratio; }
+      ctx.drawImage(fuente, 0, 0, sw, sh, (MINI_W - dw) / 2, (MINI_H - dh) / 2, dw, dh);
+    }
+  }
+
+  // true si casi no hay píxeles claros (fotograma negro o casi negro)
+  function esFotogramaOscuro(ctx) {
+    const datos = ctx.getImageData(0, 0, MINI_W, MINI_H).data;
+    const total = datos.length / 4;
+    let claros = 0;
+    for (let i = 0; i < datos.length; i += 4) {
+      const luz = 0.2126 * datos[i] + 0.7152 * datos[i + 1] + 0.0722 * datos[i + 2];
+      if (luz > 40) claros++;
+    }
+    return (claros / total) < 0.015;
+  }
+
+  // ---- Carátula incrustada en MP4/M4V/MOV (la que Windows muestra) ----
+  function buscarCaratulaEnMoov(buffer) {
+    const view = new DataView(buffer);
+    const bytes = new Uint8Array(buffer);
+    const tipo = (o) => String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+
+    function buscar(inicio, fin) {
+      let o = inicio;
+      while (o + 8 <= fin) {
+        let tam = view.getUint32(o);
+        const t = tipo(o + 4);
+        if (tam === 0) tam = fin - o;
+        if (tam < 8 || o + tam > fin) break;
+        const cuerpo = o + 8;
+        const finCaja = o + tam;
+
+        if (t === 'covr') {
+          let d = cuerpo;
+          while (d + 16 <= finCaja) {
+            const tamData = view.getUint32(d);
+            if (tamData < 16 || d + tamData > finCaja) break;
+            if (tipo(d + 4) === 'data') {
+              const banderas = view.getUint32(d + 8) & 0xFFFFFF;
+              const mime = banderas === 14 ? 'image/png' : 'image/jpeg';
+              return new Blob([bytes.slice(d + 16, d + tamData)], { type: mime });
+            }
+            d += tamData;
+          }
+        } else if (t === 'udta' || t === 'ilst') {
+          const r = buscar(cuerpo, finCaja);
+          if (r) return r;
+        } else if (t === 'meta') {
+          const r = buscar(cuerpo + 4, finCaja); // 'meta' trae 4 bytes de versión/flags
+          if (r) return r;
+        }
+        o += tam;
+      }
+      return null;
+    }
+    return buscar(0, buffer.byteLength);
+  }
+
+  async function leerCaratulaMp4(archivo) {
+    const tam = archivo.size;
+    let pos = 0;
+    for (let n = 0; n < 200 && pos + 8 <= tam; n++) {
+      const cab = new DataView(await archivo.slice(pos, pos + 16).arrayBuffer());
+      if (cab.byteLength < 8) break;
+      let tamCaja = cab.getUint32(0);
+      const tipoCaja = String.fromCharCode(
+        cab.getUint8(4), cab.getUint8(5), cab.getUint8(6), cab.getUint8(7)
+      );
+      let tamCabecera = 8;
+      if (tamCaja === 1) {
+        if (cab.byteLength < 16) break;
+        tamCaja = Number(cab.getBigUint64(8));
+        tamCabecera = 16;
+      } else if (tamCaja === 0) {
+        tamCaja = tam - pos;
+      }
+      if (tamCaja < tamCabecera) break;
+
+      if (tipoCaja === 'moov') {
+        if (tamCaja > 32 * 1024 * 1024) return null; // demasiado grande, no vale la pena
+        const buf = await archivo.slice(pos + tamCabecera, pos + tamCaja).arrayBuffer();
+        return buscarCaratulaEnMoov(buf);
+      }
+      pos += tamCaja;
+    }
+    return null;
+  }
+
+  async function miniaturaDesdeBlob(blob) {
+    const imagen = await createImageBitmap(blob);
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = MINI_W;
+      canvas.height = MINI_H;
+      const ctx = canvas.getContext('2d');
+      dibujarAjustado(ctx, imagen, imagen.width, imagen.height);
+      return canvas.toDataURL('image/jpeg', 0.85);
+    } finally {
+      if (imagen.close) imagen.close();
+    }
+  }
+
+  // ---- Captura de un fotograma (omite los negros) ----
+  async function irAlTiempo(video, t) {
+    const espera = esperarEvento(video, 'seeked', 10000);
+    video.currentTime = t;
+    await espera;
+    if (video.readyState < 2) {
+      await esperarEvento(video, 'loadeddata', 10000);
+    }
+    await new Promise(r => setTimeout(r, 60)); // deja que el fotograma se pinte
+  }
+
+  async function capturarFotograma(archivo) {
+    const video = document.createElement('video');
+    const url = URL.createObjectURL(archivo);
+    const canvas = document.createElement('canvas');
+    canvas.width = MINI_W;
+    canvas.height = MINI_H;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+
+    try {
+      video.src = url;
+      await esperarEvento(video, 'loadedmetadata', 15000);
+
+      if (!video.videoWidth || !video.videoHeight) {
+        throw new Error('El navegador no puede decodificar la imagen de este video (códec no compatible, por ejemplo HEVC/H.265).');
+      }
+
+      const dur = isFinite(video.duration) ? video.duration : 0;
+      const tiempos = dur > 1
+        ? [0.10, 0.25, 0.50, 0.75, 0.02].map(p => Math.max(0.05, Math.min(dur * p, dur - 0.2)))
+        : [0.05];
+
+      let primera = null;
+      for (const t of tiempos) {
+        await irAlTiempo(video, t);
+        dibujarAjustado(ctx, video, video.videoWidth, video.videoHeight);
+        if (!primera) primera = canvas.toDataURL('image/jpeg', 0.8);
+        if (!esFotogramaOscuro(ctx)) {
+          return canvas.toDataURL('image/jpeg', 0.8);
+        }
+      }
+      return primera; // todos oscuros: se usa el primero
+    } finally {
+      try { video.removeAttribute('src'); video.load(); } catch (e) {}
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // Primero la carátula incrustada (como Windows); si no hay, un fotograma
+  async function obtenerMiniatura(archivo) {
+    const pareceMp4 = /\.(mp4|m4v|mov|m4a)$/i.test(archivo.name) || /mp4|quicktime/i.test(archivo.type);
+    if (pareceMp4) {
+      try {
+        const caratula = await leerCaratulaMp4(archivo);
+        if (caratula) {
+          return await miniaturaDesdeBlob(caratula);
+        }
+      } catch (e) {
+        console.warn(`No se pudo leer la carátula de ${archivo.name}:`, e.message || e);
+      }
+    }
+    return await capturarFotograma(archivo);
+  }
+
+  function aplicarPoster(index) {
+    if (index !== currentVideoIndex) return;
+    if (miniaturas[index]) {
+      videoPlayer.poster = miniaturas[index];
+    } else {
+      videoPlayer.removeAttribute('poster');
+    }
+  }
+
+  async function procesarColaMiniaturas(lista, generacion) {
+    for (let i = 0; i < lista.length; i++) {
+      if (generacion !== generacionLista) return; // la lista cambió: abortar
+
+      const li = document.getElementById(`video-item-${i}`);
+      const img = li ? li.querySelector('img.video-thumbnail') : null;
+      if (!img) continue;
+
+      await esperarMomentoTranquilo();
+      if (generacion !== generacionLista) return;
+
+      try {
+        const datos = await obtenerMiniatura(lista[i]);
+        if (generacion !== generacionLista) return;
+        miniaturas[i] = datos;
+        img.src = datos;
+        img.alt = `Previsualización de ${lista[i].name}`;
+        img.title = '';
+        aplicarPoster(i);
+      } catch (error) {
+        if (generacion !== generacionLista) return;
+        console.warn(`Sin miniatura para [${i}] ${lista[i].name}:`, error.message || error);
+        img.src = PLACEHOLDER_ERROR_SRC;
+        img.alt = 'Sin miniatura';
+        img.title = error.message || 'No se pudo generar la miniatura';
+      }
+    }
+  }
+
+  // ============================================================
+  //  Reproducción
+  // ============================================================
   function reproducirVideo(video, index) {
     if (!video) return;
     console.log(`Reproduciendo [${index}]: ${video.name}`);
-    const newUrl = URL.createObjectURL(video);
-    const oldPlayerSrc = videoPlayer.src;
-    // Revocar URLs anteriores de forma segura
-    if (oldPlayerSrc && oldPlayerSrc.startsWith('blob:') && oldPlayerSrc !== newUrl) { URL.revokeObjectURL(oldPlayerSrc); console.log(`URL anterior del player revocada: ${oldPlayerSrc}`); }
-    if (videoURLs.has(index) && videoURLs.get(index) !== newUrl) { URL.revokeObjectURL(videoURLs.get(index)); console.log(`URL anterior para índice ${index} revocada.`); }
 
-    videoURLs.set(index, newUrl);
-    videoPlayer.src = newUrl;
-    videoPlayer.load();
-    videoPlayer.play().catch(error => console.error(`Error play [${index}]`, error));
-    marcarVideoActivo();
+    const urlAnterior = urlActual;
+    urlActual = URL.createObjectURL(video);
 
-    // <<< JS MODIFICADO: Iniciar visualizador al reproducir video >>>
-    // Asegurarse que el contexto de audio se inicie/reanude al reproducir
-    try {
-        if (!audioCtx || audioCtx.state === 'closed') {
-            console.log("Visualizer: AudioContext cerrado o no inicializado. Iniciando...");
-            iniciarVisualizador(); // Llama a la función del visualizador
-        } else if (audioCtx.state === "suspended") {
-            console.log("Visualizer: AudioContext suspendido. Reanudando...");
-            audioCtx.resume().catch(e=>console.error("Error reanudando AudioContext", e));
-        } else {
-            console.log("Visualizer: AudioContext ya está corriendo.");
-        }
-    } catch (e) {
-        console.error("Error al intentar iniciar/reanudar AudioContext en play:", e);
+    if (miniaturas[index]) {
+      videoPlayer.poster = miniaturas[index];
+    } else {
+      videoPlayer.removeAttribute('poster');
     }
-    // <<< FIN JS MODIFICADO >>>
+
+    // Asignar src ya inicia la carga: NO se llama a load() otra vez (causaba un hueco extra)
+    videoPlayer.src = urlActual;
+
+    // El audio se prepara ANTES de reproducir, no a mitad de la reproducción
+    prepararAudio();
+
+    videoPlayer.play().catch(error => {
+      if (error && error.name !== 'AbortError') {
+        console.error(`Error play [${index}]`, error);
+      }
+    });
+
+    if (urlAnterior) {
+      URL.revokeObjectURL(urlAnterior);
+    }
+
+    marcarVideoActivo();
   }
 
   function marcarVideoActivo() {
     videoList.querySelectorAll("li").forEach((li, i) => {
-      if(li) li.classList.toggle("active", i === currentVideoIndex);
+      if (li) li.classList.toggle("active", i === currentVideoIndex);
     });
   }
 
-  function limpiarListaVideos(revokeOld = true) {
+  function limpiarListaVideos() {
     console.log("Limpiando lista...");
+    generacionLista++; // cancela cualquier miniatura pendiente
+
     videoList.innerHTML = "";
     videoPlayer.pause();
-    const oldSrc = videoPlayer.src;
-    videoPlayer.removeAttribute('src'); videoPlayer.load();
-    if (oldSrc && oldSrc.startsWith('blob:')) { URL.revokeObjectURL(oldSrc); console.log("Player URL revocado"); }
-    if (revokeOld) { videoURLs.forEach((url, index) => { if (url) URL.revokeObjectURL(url); }); console.log(`${videoURLs.size} URLs de lista revocadas.`); videoURLs.clear(); }
-    videos = []; currentVideoIndex = 0; console.log("Lista limpiada.");
+    videoPlayer.removeAttribute('poster');
+    videoPlayer.removeAttribute('src');
+    videoPlayer.load();
 
-    // <<< JS MODIFICADO: Limpiar canvas del visualizador >>>
-    if (visualizerCtx) {
-        visualizerCtx.fillStyle = '#e7f5ff'; // Usa el color de fondo correcto
-        visualizerCtx.fillRect(0, 0, visualizerCanvas.width, visualizerCanvas.height);
-        console.log("Visualizer canvas limpiado.");
+    if (urlActual) {
+      URL.revokeObjectURL(urlActual);
+      urlActual = null;
     }
-    // <<< FIN JS MODIFICADO >>>
+
+    videos = [];
+    miniaturas = [];
+    currentVideoIndex = 0;
+
+    limpiarVisualizador();
   }
 
   videoPlayer.addEventListener("ended", () => {
     console.log(`Video [${currentVideoIndex}] terminado.`);
     if (videos.length > 1) {
-        currentVideoIndex = (currentVideoIndex + 1) % videos.length;
-        if(videos[currentVideoIndex]){ console.log(`Siguiente [${currentVideoIndex}]`); reproducirVideo(videos[currentVideoIndex], currentVideoIndex); }
-        else { console.warn(`Video no encontrado en ${currentVideoIndex}`); }
-    } else { console.log("Fin de lista."); }
+      currentVideoIndex = (currentVideoIndex + 1) % videos.length;
+      if (videos[currentVideoIndex]) {
+        reproducirVideo(videos[currentVideoIndex], currentVideoIndex);
+      }
+    } else {
+      console.log("Fin de lista.");
+    }
   });
 
-
-  // --- INICIO FUNCIONES JS AÑADIDAS: Visualizer ---
-  function iniciarVisualizador() {
-    // Verificar si el canvas existe
-    if (!visualizerCanvas) {
-        console.error("Elemento canvas #visualizer no encontrado.");
-        return;
-    }
-    if (!visualizerCtx) {
-        console.error("Contexto 2D para #visualizer no pudo ser creado.");
-        return;
-    }
-
-    // Crear AudioContext solo si no existe o está cerrado
-    if (!audioCtx || audioCtx.state === 'closed') {
-      try {
-        console.log("Creando nuevo AudioContext...");
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      } catch (e) {
-        console.error("Error initializing AudioContext:", e);
-        alert("Tu navegador no soporta Web Audio API.");
-        return;
-      }
-    }
-
-    // Crear o recrear Analyser
-    // if (!analyser || analyser.context.state === 'closed') { // Comentado temporalmente para recrear siempre
-        console.log("Creando nuevo AnalyserNode...");
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 256; // Igual que en musica.html
-    // }
-
-    // Crear o recrear Source desde el videoPlayer
-    // Desconectar fuente anterior si existe
-    if (source) {
-        try {
-             source.disconnect();
-             console.log("Fuente de audio anterior desconectada.");
-         } catch(e) { console.warn("Error al desconectar fuente anterior:", e);}
-    }
+  // ============================================================
+  //  Visualizador de audio
+  // ============================================================
+  function ajustarCanvasVisualizador() {
+    if (!visualizerCanvas) return;
     try {
-        console.log("Creando MediaElementSourceNode desde videoPlayer...");
-        source = audioCtx.createMediaElementSource(videoPlayer);
-        console.log("Conectando source -> analyser -> destination...");
-        source.connect(analyser);
-        analyser.connect(audioCtx.destination); // Conectar al destino final (altavoces)
-        console.log("Nodos de audio conectados.");
+      visualizerCanvas.width = visualizerCanvas.clientWidth;
+      visualizerCanvas.height = visualizerCanvas.clientHeight;
     } catch (e) {
-        console.error("Error al crear o conectar MediaElementSourceNode:", e);
-        // Esto puede pasar si el elemento video no está listo o tiene problemas de CORS
-        // si se usaran fuentes externas, pero con archivos locales debería funcionar.
-        // Agregar el atributo crossorigin="anonymous" al tag <video> puede ayudar en algunos casos.
-         alert("Error al conectar el audio del video para el visualizador. ¿Quizás el video no está listo?");
+      console.warn("Error ajustando tamaño del visualizador:", e);
+    }
+  }
+
+  function limpiarVisualizador() {
+    if (!visualizerCtx) return;
+    visualizerCtx.fillStyle = '#e7f5ff';
+    visualizerCtx.fillRect(0, 0, visualizerCanvas.width, visualizerCanvas.height);
+    canvasLimpio = true;
+  }
+
+  // Se puede llamar muchas veces: crea el audio una sola vez
+  function prepararAudio() {
+    if (!USAR_VISUALIZADOR || !visualizerCanvas || !visualizerCtx) return;
+
+    if (!audioCtx) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        // 'playback' usa más buffer: menos cortes aunque la página esté ocupada
+        audioCtx = new AC({ latencyHint: 'playback' });
+      } catch (e) {
+        console.error("No se pudo crear el AudioContext:", e);
         return;
+      }
     }
 
-
-    // Ajustar tamaño del canvas del visualizador
-    try {
-        visualizerCanvas.width = visualizerCanvas.clientWidth;
-        visualizerCanvas.height = visualizerCanvas.clientHeight;
-        console.log(`Visualizer canvas size: ${visualizerCanvas.width}x${visualizerCanvas.height}`);
-    } catch(e){ console.warn("Error ajustando tamaño del visualizer canvas:", e);}
-
-
-    const bufferLength = analyser.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
-    console.log(`Visualizer bufferLength: ${bufferLength}`);
-
-    // Iniciar el bucle de dibujo
-    dibujarVisualizador(dataArray, bufferLength); // Llamar a la función de dibujo específica
-  }
-
-  // Función de dibujo renombrada para claridad
-  function dibujarVisualizador(dataArray, bufferLength) {
-      // Verificar si el contexto y el analyser siguen válidos
-      if (!visualizerCtx || !analyser || !audioCtx || audioCtx.state === 'closed') {
-          console.log("Deteniendo bucle de dibujo del visualizador (contexto/analyser inválido).");
-          return;
-      }
-
-      // Solicitar el siguiente cuadro de animación
-      requestAnimationFrame(() => dibujarVisualizador(dataArray, bufferLength)); // Llama a sí misma
-
+    if (!source) {
       try {
-          analyser.getByteFrequencyData(dataArray); // Obtener datos de frecuencia
-
-          // Limpiar el canvas con el color de fondo
-          visualizerCtx.fillStyle = '#e7f5ff'; // Azul claro
-          visualizerCtx.fillRect(0, 0, visualizerCanvas.width, visualizerCanvas.height);
-
-          const barGap = 1; // Mantenido de musica.html
-          const segmentWidth = visualizerCanvas.width / bufferLength;
-          let barWidth = Math.max(1, segmentWidth - barGap);
-
-          // Color de las barras
-          visualizerCtx.fillStyle = "#00aaff"; // Azul de las barras
-
-          for (let i = 0; i < bufferLength; i++) {
-              const x = i * segmentWidth;
-              // Escalar altura basada en el valor y altura del canvas
-              const barHeight = (dataArray[i] / 255) * visualizerCanvas.height * 1.0;
-              let currentBarWidth = barWidth;
-              // Ajustar última barra
-              if (i === bufferLength - 1) {
-                  currentBarWidth = Math.max(1, visualizerCanvas.width - x);
-              }
-              // Dibujar la barra desde abajo hacia arriba
-              visualizerCtx.fillRect(
-                  x,
-                  visualizerCanvas.height - barHeight, // y = altura total - altura barra
-                  currentBarWidth,
-                  barHeight
-              );
-          }
-      } catch(e) {
-          console.error("Error en el bucle de dibujo del visualizador:", e);
-          // Podrías detener el bucle aquí si hay errores continuos
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source = audioCtx.createMediaElementSource(videoPlayer);
+        source.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        dataArray = new Uint8Array(analyser.frequencyBinCount);
+      } catch (e) {
+        console.error("Error conectando el audio al visualizador:", e);
+        source = null;
+        return;
       }
+    }
+
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(e => console.error("Error reanudando AudioContext", e));
+    }
+
+    ajustarCanvasVisualizador();
+
+    if (!visualizadorActivo) {
+      visualizadorActivo = true;
+      requestAnimationFrame(dibujarVisualizador);
+    }
   }
 
-  // Listener para iniciar el visualizador en el primer play (y reanudar contexto si es necesario)
-  // Este listener ya estaba en tu código anterior, lo movemos aquí para agrupar
-  // videoPlayer.addEventListener("play", () => { // COMENTADO PORQUE YA SE LLAMA DESDE reproducirVideo
-  //   try {
-  //       if (!audioCtx || audioCtx.state === 'closed') {
-  //           iniciarVisualizador();
-  //       } else if (audioCtx.state === "suspended") {
-  //           audioCtx.resume().catch(e=>console.error("Resume error on play",e));
-  //       }
-  //       // Asegurar tamaño canvas si ya estaba inicializado
-  //       if (visualizerCtx && visualizerCanvas.isConnected) {
-  //           try {
-  //                visualizerCanvas.width = visualizerCanvas.clientWidth;
-  //                visualizerCanvas.height = visualizerCanvas.clientHeight;
-  //           } catch(e){console.warn("Resize visualizer error on play (running)", e);}
-  //       }
-  //   } catch (e) {
-  //       console.error("Error in visualizer play event handler:", e);
-  //   }
-  // });
+  function dibujarVisualizador() {
+    if (!analyser || !visualizerCtx) {
+      visualizadorActivo = false;
+      return;
+    }
+    requestAnimationFrame(dibujarVisualizador);
 
-  // Listener para ajustar tamaño del visualizer canvas si la ventana cambia
-  window.addEventListener('resize', () => {
-      if (visualizerCtx && visualizerCanvas.isConnected) {
-          try {
-              visualizerCanvas.width = visualizerCanvas.clientWidth;
-              visualizerCanvas.height = visualizerCanvas.clientHeight;
-              console.log(`Visualizer canvas redimensionado a: ${visualizerCanvas.width}x${visualizerCanvas.height}`);
-          } catch(e) {console.warn("Error al redimensionar visualizer canvas:", e);}
-      }
-  });
-  // --- FIN FUNCIONES JS AÑADIDAS: Visualizer ---
+    // En pausa o sin video no se dibuja (ahorra CPU)
+    if (videoPlayer.paused || videoPlayer.ended) {
+      if (!canvasLimpio) limpiarVisualizador();
+      return;
+    }
+    canvasLimpio = false;
 
+    analyser.getByteFrequencyData(dataArray);
 
+    const ancho = visualizerCanvas.width;
+    const alto = visualizerCanvas.height;
+    const cantidad = dataArray.length;
+
+    visualizerCtx.fillStyle = '#e7f5ff';
+    visualizerCtx.fillRect(0, 0, ancho, alto);
+
+    const separacion = 1;
+    const segmento = ancho / cantidad;
+    const anchoBarra = Math.max(1, segmento - separacion);
+
+    visualizerCtx.fillStyle = "#00aaff";
+    for (let i = 0; i < cantidad; i++) {
+      const x = i * segmento;
+      const altoBarra = (dataArray[i] / 255) * alto;
+      const anchoActual = (i === cantidad - 1) ? Math.max(1, ancho - x) : anchoBarra;
+      visualizerCtx.fillRect(x, alto - altoBarra, anchoActual, altoBarra);
+    }
+  }
+
+  window.addEventListener('resize', ajustarCanvasVisualizador);
 </script>
 </body>
 </html>
