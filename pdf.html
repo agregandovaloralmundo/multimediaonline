@@ -21,7 +21,7 @@
   <!-- pdf-lib (procesamiento 100% local en navegador) -->
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 
-  <!-- pdf.js (visor de páginas en navegador) -->
+  <!-- pdf.js (visor y miniaturas en navegador) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
   <style>
@@ -134,7 +134,7 @@
       border: 2px dashed #93c5fd;
       background-color: #f0f9ff;
       border-radius: 10px;
-      padding: 0.75rem 0.75rem;
+      padding: 0.7rem 0.75rem;
       text-align: center;
       cursor: pointer;
       transition: background-color 0.2s ease, border-color 0.2s ease;
@@ -147,13 +147,98 @@
     }
 
     .drop-zone i {
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       color: #0d6efd;
       margin-bottom: 0.15rem;
     }
 
+    /* Lista horizontal con miniaturas para Unir PDF */
+    .merge-horizontal-strip {
+      display: flex;
+      flex-direction: row;
+      gap: 0.6rem;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.45rem 0.2rem;
+      margin-top: 0.45rem;
+      -webkit-overflow-scrolling: touch;
+      align-items: stretch;
+    }
+
+    .merge-thumb-card {
+      flex: 0 0 112px;
+      width: 112px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 0.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .merge-thumb-card:active {
+      cursor: grabbing;
+    }
+
+    .merge-thumb-card.dragging {
+      opacity: 0.55;
+      transform: scale(0.97);
+      border-color: #0d6efd;
+    }
+
+    .merge-thumb-card.drag-target {
+      border: 2px solid #0d6efd;
+      background-color: #f0f9ff;
+    }
+
+    .merge-thumb-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.25rem;
+    }
+
+    .merge-thumb-preview {
+      width: 100%;
+      height: 82px;
+      background-color: #e2e8f0;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.3rem;
+    }
+
+    .merge-thumb-preview canvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+
+    .merge-thumb-name {
+      font-size: 0.72rem;
+      line-height: 1.15;
+      color: #334155;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Lista vertical estándar para otras herramientas */
     .file-list {
-      max-height: 95px;
+      max-height: 110px;
       overflow-y: auto;
       margin-top: 0.5rem;
     }
@@ -340,7 +425,10 @@
         <!-- Opciones extra (lector, rango de páginas o rotación) -->
         <div id="extraOptions" class="mt-2 d-none"></div>
 
-        <!-- Lista de archivos seleccionados -->
+        <!-- Lista horizontal con miniaturas (Unir PDF) -->
+        <div id="mergeHorizontalStrip" class="merge-horizontal-strip d-none"></div>
+
+        <!-- Lista vertical (otras herramientas) -->
         <ul id="selectedFilesList" class="list-group file-list"></ul>
       </div>
       <div class="modal-footer py-2">
@@ -363,6 +451,9 @@
   let herramientaActual = null;
   let archivosSeleccionados = [];
   let modalInstance = null;
+  let indiceArrastrado = null;
+  let indiceTactilOrigen = null;
+  let indiceTactilDestino = null;
 
   // Estado para Dividir / Extraer
   let totalPaginasSplit = 0;
@@ -382,6 +473,7 @@
 
   const dropZone = document.getElementById("dropZone");
   const fileInput = document.getElementById("pdfFileInput");
+  const mergeStripEl = document.getElementById("mergeHorizontalStrip");
   const filesListEl = document.getElementById("selectedFilesList");
   const extraOptionsEl = document.getElementById("extraOptions");
   const btnProcess = document.getElementById("btnProcessPdf");
@@ -433,7 +525,12 @@
       accept: ".pdf,application/pdf",
       multiple: true,
       ocultarBotonDescargar: false,
-      extraHtml: ""
+      extraHtml: `
+        <div class="small text-muted mb-1">
+          <i class="fa-solid fa-hand me-1 text-primary"></i>
+          Arrastrá con mouse o dedo para acomodar el orden.
+        </div>
+      `
     },
     split: {
       titulo: "Dividir / Extraer páginas de un PDF",
@@ -516,6 +613,9 @@
   function abrirHerramienta(tipo) {
     herramientaActual = tipo;
     archivosSeleccionados = [];
+    indiceArrastrado = null;
+    indiceTactilOrigen = null;
+    indiceTactilDestino = null;
 
     totalPaginasSplit = 0;
     paginaActualSplit = 1;
@@ -588,6 +688,20 @@
     } else if (herramientaActual === "read" && archivosSeleccionados[0]) {
       await prepararVisorContinuo("read", archivosSeleccionados[0]);
     }
+  }
+
+  function moverArchivo(fromIdx, toIdx) {
+    if (
+      fromIdx === null || toIdx === null ||
+      fromIdx === toIdx ||
+      fromIdx < 0 || toIdx < 0 ||
+      fromIdx >= archivosSeleccionados.length ||
+      toIdx >= archivosSeleccionados.length
+    ) return;
+
+    const [item] = archivosSeleccionados.splice(fromIdx, 1);
+    archivosSeleccionados.splice(toIdx, 0, item);
+    renderizarListaArchivos();
   }
 
   async function prepararVisorContinuo(modo, file) {
@@ -908,8 +1022,124 @@
     }
   }
 
+  async function renderizarMiniaturaMerge(file, canvasEl) {
+    if (!window.pdfjsLib || !canvasEl) return;
+    try {
+      const buf = await file.arrayBuffer();
+      const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+      const page = await doc.getPage(1);
+      const vp = page.getViewport({ scale: 0.18 });
+      canvasEl.width = vp.width;
+      canvasEl.height = vp.height;
+      const ctx = canvasEl.getContext("2d");
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    } catch (_) {}
+  }
+
   function renderizarListaArchivos() {
     filesListEl.innerHTML = "";
+    mergeStripEl.innerHTML = "";
+
+    const usarHorizontalMerge = herramientaActual === "merge" && archivosSeleccionados.length > 0;
+    mergeStripEl.classList.toggle("d-none", !usarHorizontalMerge);
+    filesListEl.classList.toggle("d-none", usarHorizontalMerge);
+
+    if (usarHorizontalMerge) {
+      archivosSeleccionados.forEach((file, idx) => {
+        const card = document.createElement("div");
+        card.className = "merge-thumb-card";
+        card.draggable = true;
+        card.dataset.index = String(idx);
+
+        card.innerHTML = `
+          <div>
+            <div class="merge-thumb-top">
+              <span class="badge bg-primary">${idx + 1}</span>
+              <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="event.stopPropagation(); quitarArchivo(${idx})" title="Quitar">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <div class="merge-thumb-preview">
+              <canvas id="mergeThumbCanvas_${idx}"></canvas>
+            </div>
+          </div>
+          <div class="merge-thumb-name" title="${file.name}">${file.name}</div>
+        `;
+
+        // Arrastre con mouse
+        card.addEventListener("dragstart", () => {
+          indiceArrastrado = idx;
+          card.classList.add("dragging");
+        });
+
+        card.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          if (indiceArrastrado !== null && indiceArrastrado !== idx) {
+            card.classList.add("drag-target");
+          }
+        });
+
+        card.addEventListener("dragleave", () => {
+          card.classList.remove("drag-target");
+        });
+
+        card.addEventListener("drop", (e) => {
+          e.preventDefault();
+          card.classList.remove("drag-target");
+          if (indiceArrastrado !== null && indiceArrastrado !== idx) {
+            moverArchivo(indiceArrastrado, idx);
+          }
+          indiceArrastrado = null;
+        });
+
+        card.addEventListener("dragend", () => {
+          card.classList.remove("dragging");
+          document.querySelectorAll(".drag-target").forEach((el) => el.classList.remove("drag-target"));
+          indiceArrastrado = null;
+        });
+
+        // Arrastre con dedo (táctil en teléfono)
+        card.addEventListener("touchstart", (e) => {
+          if (e.target.closest("button")) return;
+          indiceTactilOrigen = idx;
+          indiceTactilDestino = idx;
+          card.classList.add("dragging");
+        }, { passive: true });
+
+        card.addEventListener("touchmove", (e) => {
+          if (indiceTactilOrigen === null) return;
+          const touch = e.touches[0];
+          const elemDebajo = document.elementFromPoint(touch.clientX, touch.clientY);
+          const tarjetaDestino = elemDebajo?.closest(".merge-thumb-card");
+
+          document.querySelectorAll(".drag-target").forEach((el) => el.classList.remove("drag-target"));
+          if (tarjetaDestino) {
+            const destIdx = parseInt(tarjetaDestino.dataset.index, 10);
+            if (!isNaN(destIdx)) {
+              indiceTactilDestino = destIdx;
+              if (destIdx !== indiceTactilOrigen) {
+                tarjetaDestino.classList.add("drag-target");
+              }
+            }
+          }
+        }, { passive: true });
+
+        card.addEventListener("touchend", () => {
+          card.classList.remove("dragging");
+          document.querySelectorAll(".drag-target").forEach((el) => el.classList.remove("drag-target"));
+          if (indiceTactilOrigen !== null && indiceTactilDestino !== null && indiceTactilOrigen !== indiceTactilDestino) {
+            moverArchivo(indiceTactilOrigen, indiceTactilDestino);
+          }
+          indiceTactilOrigen = null;
+          indiceTactilDestino = null;
+        });
+
+        mergeStripEl.appendChild(card);
+        renderizarMiniaturaMerge(file, document.getElementById(`mergeThumbCanvas_${idx}`));
+      });
+      return;
+    }
+
     archivosSeleccionados.forEach((file, idx) => {
       const li = document.createElement("li");
       li.className = "list-group-item d-flex justify-content-between align-items-center py-1 px-2 small";
