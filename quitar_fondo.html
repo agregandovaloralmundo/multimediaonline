@@ -119,6 +119,13 @@
             display: inline-block;
             vertical-align: middle;
         }
+        #webcamVideo {
+            width: 100%;
+            max-height: 60vh;
+            border-radius: 10px;
+            background: #0f172a;
+            object-fit: cover;
+        }
     </style>
 </head>
 <body>
@@ -137,11 +144,30 @@
                     <!-- Columna izquierda: Controles y botones subidos con aire inferior -->
                     <div class="col-md-5 text-start left-col-panel">
                         <div>
-                            <label for="imageInput" id="dropZone" class="mb-2">
+                            <label for="imageInput" id="dropZone" class="mb-1">
                                 <div class="fw-bold text-primary small">📂 Arrastra tu imagen aquí o haz clic para seleccionarla</div>
                                 <div class="text-muted" style="font-size: 11px;">PNG, JPG, WEBP · Procesamiento privado en tu navegador</div>
                             </label>
                             <input type="file" id="imageInput" accept="image/*" style="display:none;">
+                            <input type="file" id="mobileCameraInput" accept="image/*" capture="environment" style="display:none;">
+
+                            <div class="row g-2 mb-2">
+                                <div class="col-6 col-sm-4">
+                                    <button type="button" id="openWebcamBtn" class="btn btn-outline-primary btn-sm w-100 fw-bold">
+                                        📷 Cámara
+                                    </button>
+                                </div>
+                                <div class="col-6 col-sm-4">
+                                    <button type="button" id="openMobileCameraBtn" class="btn btn-outline-warning btn-sm w-100 fw-bold text-dark">
+                                        📱 Móvil
+                                    </button>
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <button type="button" id="qualityCycleBtn" class="btn btn-outline-info btn-sm w-100 fw-bold text-dark" title="Cambiar calidad de IA">
+                                        ⚙️ Calidad: Alta
+                                    </button>
+                                </div>
+                            </div>
 
                             <!-- Selector de Método Base -->
                             <ul class="nav nav-pills nav-fill mb-2 bg-light p-1 rounded border">
@@ -161,7 +187,8 @@
                             <div id="panelAi" class="bg-light p-2 rounded border mb-2">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <span class="small fw-bold text-secondary">Calidad de recorte IA:</span>
-                                    <select id="aiModelQuality" class="form-select form-select-sm py-0" style="width: 175px;">
+                                    <select id="aiModelQuality" class="form-select form-select-sm py-0" style="width: 195px;">
+                                        <option value="isnet_quint8">Rápida (Menor consumo)</option>
                                         <option value="isnet_fp16" selected>Alta Precisión (Recomendado)</option>
                                         <option value="isnet">Ultra Detalle (Más lento)</option>
                                     </select>
@@ -268,7 +295,7 @@
                         <div class="checkerboard-stage" id="stageContainer">
                             <div id="emptyState" class="text-center bg-white bg-opacity-95 p-4 rounded-4 shadow-sm border mx-3">
                                 <div style="font-size: 3rem;">🪄</div>
-                                <div class="fw-bold text-dark">Sube una imagen para quitarle el fondo con IA</div>
+                                <div class="fw-bold text-dark">Sube o toma una foto para quitarle el fondo con IA</div>
                                 <div class="text-muted small mt-1">
                                     Usa la <b>rueda del mouse</b> para acercar o alejar y perfecciona detalles con los pinceles de <b>Borrar</b> o <b>Restaurar</b>.
                                 </div>
@@ -298,6 +325,33 @@
         <script src="footer.js"></script>
     </div>
 
+    <!-- MODAL DE CÁMARA EN VIVO (PC WEBCAM / TABLET / MÓVIL) -->
+    <div class="modal fade" id="webcamModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-primary text-white py-2">
+                    <h5 class="modal-title fw-bold fs-6">📷 Tomar fotografía con cámara</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <video id="webcamVideo" autoplay playsinline muted></video>
+                    <canvas id="webcamCaptureCanvas" style="display:none;"></canvas>
+                </div>
+                <div class="modal-footer py-2 justify-content-between">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="switchCameraBtn">
+                        🔄 Cambiar cámara
+                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-success fw-bold" id="capturePhotoBtn">
+                            📸 Capturar foto
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
     (() => {
@@ -307,6 +361,10 @@
         const stageContainer = document.getElementById('stageContainer');
         const canvasZoomWrap = document.getElementById('canvasZoomWrap');
         const imageInput = document.getElementById('imageInput');
+        const mobileCameraInput = document.getElementById('mobileCameraInput');
+        const openWebcamBtn = document.getElementById('openWebcamBtn');
+        const openMobileCameraBtn = document.getElementById('openMobileCameraBtn');
+        const qualityCycleBtn = document.getElementById('qualityCycleBtn');
         const tabAiMode = document.getElementById('tabAiMode');
         const tabColorMode = document.getElementById('tabColorMode');
         const panelAi = document.getElementById('panelAi');
@@ -344,6 +402,22 @@
         const previewCanvas = document.getElementById('previewCanvas');
         const ctx = previewCanvas.getContext('2d', { willReadFrequently: true });
 
+        const webcamModalEl = document.getElementById('webcamModal');
+        const webcamModal = new bootstrap.Modal(webcamModalEl);
+        const webcamVideo = document.getElementById('webcamVideo');
+        const webcamCaptureCanvas = document.getElementById('webcamCaptureCanvas');
+        const switchCameraBtn = document.getElementById('switchCameraBtn');
+        const capturePhotoBtn = document.getElementById('capturePhotoBtn');
+
+        const CALIDADES = [
+            { value: 'isnet_quint8', label: 'Rápida', desc: 'Rápida (Menor consumo)' },
+            { value: 'isnet_fp16', label: 'Alta', desc: 'Alta Precisión (Recomendado)' },
+            { value: 'isnet', label: 'Ultra', desc: 'Ultra Detalle (Más lento)' }
+        ];
+
+        let webcamStream = null;
+        let currentFacingMode = 'environment';
+
         let originalImage = null;
         let originalFileBlob = null;
         let originalFileName = 'imagen';
@@ -364,6 +438,85 @@
         const Toast = Swal.mixin({
             toast: true, position: 'top-end', showConfirmButton: false, timer: 2400, timerProgressBar: true
         });
+
+        function sincronizarEtiquetaCalidad() {
+            const actual = CALIDADES.find(c => c.value === aiModelQuality.value) || CALIDADES[1];
+            qualityCycleBtn.textContent = `⚙️ Calidad: ${actual.label}`;
+            Toast.fire({ icon: 'info', title: `Calidad IA: ${actual.desc}` });
+        }
+
+        qualityCycleBtn.addEventListener('click', () => {
+            const idx = CALIDADES.findIndex(c => c.value === aiModelQuality.value);
+            const next = CALIDADES[(idx + 1) % CALIDADES.length];
+            aiModelQuality.value = next.value;
+            sincronizarEtiquetaCalidad();
+        });
+
+        aiModelQuality.addEventListener('change', sincronizarEtiquetaCalidad);
+
+        function detenerCamaraVivo() {
+            if (webcamStream) {
+                webcamStream.getTracks().forEach(t => t.stop());
+                webcamStream = null;
+            }
+            webcamVideo.srcObject = null;
+        }
+
+        async function iniciarCamaraVivo(facingMode) {
+            detenerCamaraVivo();
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                mobileCameraInput.click();
+                return;
+            }
+            try {
+                webcamStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: facingMode } },
+                    audio: false
+                });
+                webcamVideo.srcObject = webcamStream;
+                webcamModal.show();
+            } catch (_) {
+                mobileCameraInput.click();
+            }
+        }
+
+        openWebcamBtn.addEventListener('click', () => {
+            currentFacingMode = 'user';
+            iniciarCamaraVivo('user');
+        });
+
+        openMobileCameraBtn.addEventListener('click', () => {
+            mobileCameraInput.value = '';
+            mobileCameraInput.click();
+        });
+
+        mobileCameraInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) cargarArchivoImagen(e.target.files[0]);
+        });
+
+        switchCameraBtn.addEventListener('click', () => {
+            currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+            iniciarCamaraVivo(currentFacingMode);
+        });
+
+        capturePhotoBtn.addEventListener('click', () => {
+            const w = webcamVideo.videoWidth;
+            const h = webcamVideo.videoHeight;
+            if (!w || !h) return;
+            webcamCaptureCanvas.width = w;
+            webcamCaptureCanvas.height = h;
+            const cCtx = webcamCaptureCanvas.getContext('2d');
+            cCtx.drawImage(webcamVideo, 0, 0, w, h);
+            webcamCaptureCanvas.toBlob((blob) => {
+                if (!blob) return;
+                const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+                const file = new File([blob], `foto_camara_${stamp}.jpg`, { type: 'image/jpeg' });
+                webcamModal.hide();
+                cargarArchivoImagen(file);
+            }, 'image/jpeg', 0.94);
+        });
+
+        webcamModalEl.addEventListener('hidden.bs.modal', detenerCamaraVivo);
 
         function actualizarBarraProgreso(pct, texto) {
             const p = Math.max(0, Math.min(100, Math.round(pct)));
@@ -503,9 +656,10 @@
         runAiBtn.addEventListener('click', async () => {
             if (!originalFileBlob) return;
             runAiBtn.disabled = true;
+            const calidadInfo = CALIDADES.find(c => c.value === aiModelQuality.value) || CALIDADES[1];
             statusBadge.className = 'badge bg-warning text-dark';
             statusBadge.textContent = '⏳ Ejecutando IA...';
-            actualizarBarraProgreso(8, 'Iniciando motor de Inteligencia Artificial...');
+            actualizarBarraProgreso(8, `Iniciando IA (${calidadInfo.label})...`);
 
             let segundos = 0;
             const timerId = setInterval(() => {
@@ -515,7 +669,7 @@
             }, 1000);
 
             Swal.fire({
-                title: 'Quitando fondo con IA',
+                title: `Quitando fondo con IA (${calidadInfo.label})`,
                 html: 'Espere un momento mientras la inteligencia artificial carga el removedor de fondo...<br><br><strong>Tiempo transcurrido: <span id="aiTimerSec">0</span>s</strong>',
                 allowOutsideClick: false,
                 allowEscapeKey: false,
@@ -775,6 +929,7 @@
             undoStack = [];
             aplicarZoomVista(1.0);
             imageInput.value = '';
+            mobileCameraInput.value = '';
             previewCanvas.style.display = 'none';
             emptyState.style.display = 'block';
             runAiBtn.disabled = true;
