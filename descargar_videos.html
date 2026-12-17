@@ -263,8 +263,6 @@
 
       let currentVideoId = "";
       let currentVideoTitle = "";
-      let archivosDescargados = false;
-      let instalacionMarcada = false;
       let servidorVerde = false;
 
       function setSemaforo(estado) {
@@ -284,6 +282,12 @@
         }
       }
 
+      function habilitarBoton(btn, activo, estiloActivo = 'btn-light') {
+        btn.disabled = !activo;
+        btn.classList.remove('btn-outline-light', 'btn-light', 'btn-success');
+        btn.classList.add(activo ? estiloActivo : 'btn-outline-light');
+      }
+
       function dispararDescargaArchivo(urlArchivo, nombreSugerido) {
         const enlace = document.createElement('a');
         enlace.href = urlArchivo;
@@ -295,64 +299,33 @@
       }
 
       function iniciarDescargaTresArchivos() {
+        setSemaforo('amarillo');
         ARCHIVOS_BACKEND.forEach((item, idx) => {
           setTimeout(() => {
             dispararDescargaArchivo(item.url, item.nombre);
           }, idx * 350);
         });
 
-        archivosDescargados = true;
-        btnPasoInstalar.disabled = false;
-        btnPasoInstalar.classList.remove('btn-outline-light');
-        btnPasoInstalar.classList.add('btn-light');
-
-        Swal.fire({
-          icon: 'info',
-          title: 'Descarga de los 3 archivos iniciada',
-          html: `
-            <div style="text-align:left; font-size:0.93rem;">
-              <p>Se enviaron a descargar: <code>avm_multimediaonline.py</code>, <code>instalar_y_arrancar.bat</code> y <code>arrancar_backend.bat</code>.</p>
-              <p class="mb-0">El navegador los guarda en tu carpeta <b>Descargas</b>. Ahora ya podés pulsar el botón <b>2. Instalar</b>.</p>
-            </div>
-          `
-        });
+        habilitarBoton(btnPasoInstalar, true, 'btn-light');
+        if (!servidorVerde) {
+          setSemaforo('rojo');
+        }
       }
 
-      function abrirPasoInstalar() {
+      function ejecutarPasoInstalar() {
         setSemaforo('amarillo');
+        // El navegador no puede ejecutar .bat ni mover archivos directo a C:\, pero sí descarga el instalador y habilita el Paso 3
+        dispararDescargaArchivo("instalar_y_arrancar.bat", "instalar_y_arrancar.bat");
+        habilitarBoton(btnPasoEncender, true, 'btn-light');
+
         Swal.fire({
           icon: 'info',
-          title: 'Paso 2: Instalar y preparar C:\\AVM_MultimediaOnline',
-          width: 540,
-          html: `
-            <div style="text-align:left; font-size:0.93rem; color:#1e293b;">
-              <div class="swal-step-box">
-                <div class="fw-bold mb-1">¿Qué hace el navegador y qué hace el .bat?</div>
-                <div class="small">
-                  Por seguridad del navegador, los archivos bajan a <b>Descargas</b>. Al ejecutar <b>instalar_y_arrancar.bat</b>, él crea <code>C:\\AVM_MultimediaOnline</code>, copia/sobrescribe los 3 archivos desde <b>Descargas</b>, instala dependencias y deja el servidor listo.
-                </div>
-              </div>
-              <div class="swal-step-box mb-0">
-                <div class="fw-bold mb-1">Instrucción:</div>
-                <div class="small">
-                  Ejecutá <b>instalar_y_arrancar.bat</b> en tu PC. Cuando termine de instalar y encender, pulsá <b>Ya instalé, habilitar Paso 3</b>.
-                </div>
-              </div>
-            </div>
-          `,
-          confirmButtonText: 'Ya instalé, habilitar Paso 3',
-          showCancelButton: true,
-          cancelButtonText: 'Cerrar'
-        }).then((res) => {
-          if (res.isConfirmed) {
-            instalacionMarcada = true;
-            btnPasoEncender.disabled = false;
-            btnPasoEncender.classList.remove('btn-outline-light');
-            btnPasoEncender.classList.add('btn-light');
-            verificarServidor(true);
-          } else if (!servidorVerde) {
-            setSemaforo('rojo');
-          }
+          title: 'Instalador listo en Descargas',
+          toast: true,
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 3500,
+          text: 'Abrí instalar_y_arrancar.bat para armar C:\\AVM_MultimediaOnline y luego pulsá 3. Encender servidor.'
         });
       }
 
@@ -362,27 +335,32 @@
           const resp = await fetch(`${BACKEND_DOWNLOAD_URL}/ping`, { method: 'GET' });
           if (resp.ok) {
             setSemaforo('verde');
-            btnPasoEncender.disabled = false;
-            btnPasoEncender.classList.remove('btn-outline-light');
-            btnPasoEncender.classList.add('btn-success');
+            habilitarBoton(btnPasoEncender, true, 'btn-success');
             if (mostrarAlertaSiApagado) {
-              Swal.fire('Servidor en VERDE', 'El servidor local está encendido y listo. Ya podés darle a CONFIRMAR DESCARGA.', 'success');
+              Swal.fire({
+                icon: 'success',
+                title: 'Servidor en VERDE',
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 2500,
+                text: 'Listo para descargar.'
+              });
             }
             return true;
           }
         } catch {}
 
         setSemaforo('rojo');
-        btnPasoEncender.classList.remove('btn-success');
         if (mostrarAlertaSiApagado) {
           Swal.fire({
             icon: 'warning',
             title: 'Servidor en ROJO (Apagado)',
-            width: 540,
+            width: 520,
             html: `
               <div style="text-align:left; font-size:0.93rem; color:#1e293b;">
-                <p>No se detecta el servidor activo en <code>127.0.0.1:5000</code>.</p>
-                <p class="mb-0">Si aún no descargaste los archivos, usá <b>1. Descargar archivos</b>. Si ya están en <code>C:\\AVM_MultimediaOnline</code>, ejecutá <b>instalar_y_arrancar.bat</b> o <b>arrancar_backend.bat</b> para que abra la ventana negra del servidor Python y volvé a pulsar <b>3. Encender servidor</b>.</p>
+                <p>El servidor local en <code>127.0.0.1:5000</code> aún no está encendido.</p>
+                <p class="mb-0">Ejecutá <b>instalar_y_arrancar.bat</b> (o <b>arrancar_backend.bat</b>) para abrir la ventana negra del servidor Python y volvé a pulsar <b>3. Encender servidor</b>.</p>
               </div>
             `
           });
@@ -393,28 +371,20 @@
       function mostrarAyudaCompleta() {
         Swal.fire({
           icon: 'info',
-          title: 'Ayuda — Semáforo, pasos y ventana negra',
-          width: 560,
+          title: 'Ayuda — Flujo rápido y ventana negra',
+          width: 550,
           html: `
             <div style="text-align:left; font-size:0.93rem; color:#1e293b;">
               <div class="swal-step-box">
-                <div class="fw-bold mb-1">Semáforo de estado:</div>
+                <div class="fw-bold mb-1">1. Descargar archivos / 2. Instalar / 3. Encender servidor:</div>
                 <div class="small">
-                  <b>Rojo:</b> servidor apagado.<br>
-                  <b>Amarillo:</b> verificando o instalando.<br>
-                  <b>Verde:</b> servidor encendido y listo para descargar.
-                </div>
-              </div>
-              <div class="swal-step-box">
-                <div class="fw-bold mb-1">Carpeta y archivos:</div>
-                <div class="small">
-                  Se descargan <code>avm_multimediaonline.py</code>, <code>instalar_y_arrancar.bat</code> y <code>arrancar_backend.bat</code>. Al ejecutar <b>instalar_y_arrancar.bat</b>, crea <code>C:\\AVM_MultimediaOnline</code> y copia/sobrescribe los archivos desde <b>Descargas</b>.
+                  Bajá los archivos y ejecutá <b>instalar_y_arrancar.bat</b>: él crea <code>C:\\AVM_MultimediaOnline</code>, pasa los archivos desde <b>Descargas</b>, instala dependencias y arranca el servidor. Luego <b>3. Encender servidor</b> comprueba el semáforo (<b>Rojo</b> apagado, <b>Amarillo</b> verificando, <b>Verde</b> listo).
                 </div>
               </div>
               <div class="swal-step-box mb-0">
                 <div class="fw-bold mb-1">Ventana negra (servidor Python):</div>
                 <div class="small">
-                  Al cerrar el navegador, la <b>ventana negra</b> queda encendida: es la ejecución del servidor Python para poder descargar. Cuando terminés de hacer la descarga de los videos, podés cerrar esa ventana; si necesitás volver a entrar después, tenés que volver a encenderla.
+                  Al cerrar el navegador, la <b>ventana negra</b> queda encendida porque es el servidor Python ejecutándose. Cuando terminés de descargar los videos podés cerrarla, y si volvés a entrar después tenés que volver a encenderla.
                 </div>
               </div>
             </div>
@@ -480,14 +450,8 @@
         if (!estaVerde) {
           Swal.fire({
             icon: 'warning',
-            title: 'No se puede descargar: servidor no está en VERDE',
-            width: 540,
-            html: `
-              <div style="text-align:left; font-size:0.93rem; color:#1e293b;">
-                <p>Para descargar necesitás primero los 3 archivos (<code>avm_multimediaonline.py</code>, <code>instalar_y_arrancar.bat</code> y <code>arrancar_backend.bat</code>), ejecutar <b>instalar_y_arrancar.bat</b> para armar <code>C:\\AVM_MultimediaOnline</code> e instalar, y tener el servidor encendido en <b>VERDE</b>.</p>
-                <p class="mb-0">Podés empezar con <b>1. Descargar archivos</b> o tocar <b>? Ayuda</b>.</p>
-              </div>
-            `
+            title: 'Servidor no está en VERDE',
+            text: 'Asegurate de tener ejecutando instalar_y_arrancar.bat o arrancar_backend.bat y pulsá 3. Encender servidor.'
           });
           return;
         }
@@ -523,7 +487,7 @@
       }
 
       btnPasoDescargar.addEventListener('click', iniciarDescargaTresArchivos);
-      btnPasoInstalar.addEventListener('click', abrirPasoInstalar);
+      btnPasoInstalar.addEventListener('click', ejecutarPasoInstalar);
       btnPasoEncender.addEventListener('click', () => verificarServidor(true));
       btnAyudaBackend.addEventListener('click', mostrarAyudaCompleta);
       btnCargar.addEventListener('click', () => cargarReproductor(true));
@@ -550,18 +514,11 @@
         urlInput.focus();
       });
 
-      // Comprobación inicial silenciosa: si el servidor ya está arriba, habilita pasos y pone VERDE
       (async () => {
         const activo = await verificarServidor(false);
         if (activo) {
-          archivosDescargados = true;
-          instalacionMarcada = true;
-          btnPasoInstalar.disabled = false;
-          btnPasoInstalar.classList.remove('btn-outline-light');
-          btnPasoInstalar.classList.add('btn-light');
-          btnPasoEncender.disabled = false;
-          btnPasoEncender.classList.remove('btn-outline-light');
-          btnPasoEncender.classList.add('btn-success');
+          habilitarBoton(btnPasoInstalar, true, 'btn-light');
+          habilitarBoton(btnPasoEncender, true, 'btn-success');
         } else {
           setSemaforo('rojo');
         }
