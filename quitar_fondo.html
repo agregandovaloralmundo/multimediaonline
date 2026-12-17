@@ -2,34 +2,38 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <script>
         if (localStorage.getItem("grabando") === "true") {
             alert("⛔ Esta función está deshabilitada temporalmente porque hay una grabación en curso. Detén la grabación o espera a que finalice.");
             window.history.back();
         }
     </script>
-    <title>Multimedia Online - Quitar Fondo con IA de Alta Precisión</title>
-    <meta name="description" content="Elimina el fondo de tus fotos, productos y logos con Inteligencia Artificial de alta precisión, barra de progreso, zoom con rueda del mouse y retoque manual gratis." />
+    <title>Multimedia Online - Quitar Fondo con IA</title>
+    <meta name="description" content="Elimina el fondo de tus fotos, productos y logos con Inteligencia Artificial, zoom y retoque manual gratis." />
     <meta name="author" content="Lic. Antonio Ramírez Bogantes" />
     <link rel="icon" type="image/x-icon" href="img/principal.ico" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
-        html, body { height: 100%; margin: 0; }
-        .main-wrapper { min-height: 100vh; display: flex; flex-direction: column; }
+        html, body { height: 100%; margin: 0; overflow: hidden; }
+        .main-wrapper { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+        #navbar-placeholder, #footer-placeholder { flex-shrink: 0; }
         .main-content {
-            flex: 1;
+            flex: 1 1 auto;
+            min-height: 0;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             padding: 8px 18px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
         }
         .tool-box {
             width: 98%;
             max-width: 1460px;
-            height: calc(100vh - 182px);
+            height: calc(100dvh - 182px);
             min-height: 540px;
             background: #ffffff;
             border: 3px solid #0d6efd;
@@ -105,7 +109,7 @@
         }
         #previewCanvas {
             max-width: 100%;
-            max-height: calc(100vh - 300px);
+            max-height: calc(100dvh - 300px);
             border-radius: 6px;
             display: none;
             touch-action: none;
@@ -118,6 +122,18 @@
             border: 1.5px solid #94a3b8;
             display: inline-block;
             vertical-align: middle;
+        }
+        .wand-icon {
+            width: 18px;
+            height: 18px;
+            display: inline-block;
+            vertical-align: -3px;
+            flex-shrink: 0;
+        }
+        .wand-icon-lg {
+            width: 44px;
+            height: 44px;
+            display: inline-block;
         }
         #webcamVideo {
             width: 100%;
@@ -142,11 +158,14 @@
             .content-grid {
                 flex-direction: column;
             }
+            .desktop-only-sub {
+                display: none !important;
+            }
             #dropZone {
                 padding: 7px;
             }
             .checkerboard-stage {
-                min-height: 220px;
+                min-height: 210px;
             }
             #previewCanvas {
                 max-height: 42vh;
@@ -162,22 +181,33 @@
         <div class="main-content">
             <div class="tool-box">
                 <div class="mb-2">
-                    <h4 class="mb-0 fw-bold text-dark text-center">🪄 Quitar Fondo con IA y Retoque Manual (Estilo Pixlr)</h4>
-                    <p class="text-muted small mb-0 text-center">Elimina el fondo con Inteligencia Artificial de alta precisión, haz zoom con la rueda del mouse y perfecciona bordes con pincel</p>
+                    <h4 class="mb-0 fw-bold text-dark text-center">
+                        <svg class="wand-icon me-1" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M4 20L15 9" stroke="#0d6efd" stroke-width="2.5" stroke-linecap="round"/>
+                            <path d="M14 5L15.5 8L18.5 9.5L15.5 11L14 14L12.5 11L9.5 9.5L12.5 8L14 5Z" fill="#f59e0b"/>
+                            <circle cx="19" cy="5" r="1.5" fill="#0ea5e9"/>
+                        </svg>
+                        <span class="desktop-only-sub">Quitar Fondo con IA y Retoque Manual</span>
+                        <span class="d-md-none">Quitar Fondo con IA</span>
+                    </h4>
+                    <p class="text-muted small mb-0 text-center desktop-only-sub">Elimina el fondo con Inteligencia Artificial de alta precisión, haz zoom con la rueda del mouse y perfecciona bordes con pincel</p>
                 </div>
 
                 <div class="row g-3 content-grid">
-                    <!-- Columna izquierda: Controles y botones subidos con aire inferior -->
+                    <!-- Columna izquierda -->
                     <div class="col-md-5 text-start left-col-panel">
                         <div>
                             <label for="imageInput" id="dropZone" class="mb-1">
-                                <div class="fw-bold text-primary small">📂 Arrastra tu imagen aquí o haz clic para seleccionarla</div>
-                                <div class="text-muted" style="font-size: 11px;">PNG, JPG, WEBP · Procesamiento privado en tu navegador</div>
+                                <div class="fw-bold text-primary small">
+                                    <span class="desktop-only-sub">📂 Arrastra tu imagen aquí o haz clic para seleccionarla</span>
+                                    <span class="d-md-none">👆 Toca aquí para seleccionar una imagen</span>
+                                </div>
+                                <div class="text-muted desktop-only-sub" style="font-size: 11px;">PNG, JPG, WEBP · Procesamiento privado en tu navegador</div>
                             </label>
                             <input type="file" id="imageInput" accept="image/*" style="display:none;">
                             <input type="file" id="mobileCameraInput" accept="image/*" capture="environment" style="display:none;">
 
-                            <!-- Una sola línea: Cámara (PC/Tablet/Móvil) + Calidad -->
+                            <!-- Una sola línea: Cámara + Calidad -->
                             <div class="row g-2 mb-2">
                                 <div class="col-6">
                                     <button type="button" id="openWebcamBtn" class="btn btn-outline-primary btn-sm w-100 fw-bold text-nowrap">
@@ -241,10 +271,10 @@
                                 </div>
                             </div>
 
-                            <!-- HERRAMIENTAS DE RETOQUE MANUAL ESTILO PIXLR -->
+                            <!-- HERRAMIENTAS DE RETOQUE MANUAL -->
                             <div class="bg-light p-2 rounded border mb-2">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="fw-bold small text-dark">🖌️ Retoque Manual (pasa el mouse):</span>
+                                    <span class="fw-bold small text-dark">🖌️ Retoque Manual:</span>
                                     <button type="button" id="undoBrushBtn" class="btn btn-outline-secondary btn-sm py-0 px-2" disabled>
                                         ↩️ Deshacer
                                     </button>
@@ -279,7 +309,7 @@
                                 </div>
                             </div>
 
-                            <!-- Botones de acción subidos justo debajo de los controles -->
+                            <!-- Botones de acción -->
                             <div class="d-grid gap-1">
                                 <div class="row g-2">
                                     <div class="col-6">
@@ -300,10 +330,10 @@
                         </div>
                     </div>
 
-                    <!-- Columna derecha: Visor completo arriba + Barra de progreso separada del borde inferior -->
+                    <!-- Columna derecha -->
                     <div class="col-md-7 text-start right-col-panel">
                         <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
-                            <span class="fw-bold small text-primary">🖼️ Lienzo (usa la rueda del mouse para hacer Zoom):</span>
+                            <span class="fw-bold small text-primary">🖼️ Lienzo:</span>
                             <div class="d-flex align-items-center gap-1">
                                 <div class="btn-group btn-group-sm" role="group" title="Zoom de vista">
                                     <button type="button" id="zoomOutBtn" class="btn btn-outline-secondary py-0 px-2">➖</button>
@@ -316,9 +346,15 @@
 
                         <div class="checkerboard-stage" id="stageContainer">
                             <div id="emptyState" class="text-center bg-white bg-opacity-95 p-4 rounded-4 shadow-sm border mx-3">
-                                <div style="font-size: 3rem;">🪄</div>
+                                <div class="mb-2">
+                                    <svg class="wand-icon-lg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <path d="M4 20L15 9" stroke="#0d6efd" stroke-width="2.5" stroke-linecap="round"/>
+                                        <path d="M14 5L15.5 8L18.5 9.5L15.5 11L14 14L12.5 11L9.5 9.5L12.5 8L14 5Z" fill="#f59e0b"/>
+                                        <circle cx="19" cy="5" r="1.5" fill="#0ea5e9"/>
+                                    </svg>
+                                </div>
                                 <div class="fw-bold text-dark">Sube o toma una foto para quitarle el fondo con IA</div>
-                                <div class="text-muted small mt-1">
+                                <div class="text-muted small mt-1 desktop-only-sub">
                                     Usa la <b>rueda del mouse</b> para acercar o alejar y perfecciona detalles con los pinceles de <b>Borrar</b> o <b>Restaurar</b>.
                                 </div>
                             </div>
@@ -328,14 +364,14 @@
                             </div>
                         </div>
 
-                        <!-- Barra de progreso inferior con margen holgado -->
+                        <!-- Barra de progreso inferior -->
                         <div class="mt-2 mb-1 bg-light px-3 py-1 rounded border">
                             <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 11px;">
                                 <span class="fw-bold text-secondary" id="progressText">Listo para procesar imagen</span>
                                 <span class="fw-bold text-primary font-monospace" id="progressPctLabel">0%</span>
                             </div>
                             <div class="progress" style="height: 8px;">
-                                <div id="aiProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: 0%;"></div>
+                                <div id="aiProgressBar" class="progress-bar bg-primary" style="width: 0%;"></div>
                             </div>
                         </div>
                     </div>
@@ -347,7 +383,7 @@
         <script src="footer.js"></script>
     </div>
 
-    <!-- MODAL DE CÁMARA EN VIVO (PC WEBCAM / TABLET / MÓVIL) -->
+    <!-- MODAL DE CÁMARA EN VIVO -->
     <div class="modal fade" id="webcamModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content border-0 shadow">
@@ -378,6 +414,8 @@
     <script>
     (() => {
         'use strict';
+
+        const WAND_BTN_HTML = `<svg class="wand-icon me-1" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20L15 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14 5L15.4 8L18.4 9.4L15.4 10.8L14 13.8L12.6 10.8L9.6 9.4L12.6 8L14 5Z" fill="#f59e0b"/></svg>`;
 
         const dropZone = document.getElementById('dropZone');
         const stageContainer = document.getElementById('stageContainer');
@@ -536,9 +574,11 @@
 
         webcamModalEl.addEventListener('hidden.bs.modal', detenerCamaraVivo);
 
-        function actualizarBarraProgreso(pct, texto) {
+        function actualizarBarraProgreso(pct, texto, animar = false) {
             const p = Math.max(0, Math.min(100, Math.round(pct)));
             aiProgressBar.style.width = `${p}%`;
+            aiProgressBar.classList.toggle('progress-bar-animated', animar);
+            aiProgressBar.classList.toggle('progress-bar-striped', animar);
             progressPctLabel.textContent = `${p}%`;
             if (texto) progressText.textContent = texto;
         }
@@ -653,7 +693,8 @@
                 resetBtn.disabled = false;
                 downloadPngBtn.disabled = false;
                 toggleCompareBtn.disabled = true;
-                actualizarBarraProgreso(0, `Imagen cargada (${img.width}x${img.height} px) · Lista para quitar fondo`);
+                toggleCompareBtn.textContent = '👁️ Ver Original';
+                actualizarBarraProgreso(0, `Imagen cargada (${img.width}x${img.height} px)`, false);
 
                 if (activeMode === 'color') aplicarRecortePorColor();
                 else {
@@ -677,7 +718,7 @@
             const calidadInfo = CALIDADES.find(c => c.value === aiModelQuality.value) || CALIDADES[1];
             statusBadge.className = 'badge bg-warning text-dark';
             statusBadge.textContent = '⏳ Ejecutando IA...';
-            actualizarBarraProgreso(8, `Iniciando IA (${calidadInfo.label})...`);
+            actualizarBarraProgreso(8, `Iniciando IA (${calidadInfo.label})...`, true);
 
             let segundos = 0;
             const timerId = setInterval(() => {
@@ -710,13 +751,13 @@
                             const fase = key.includes('fetch')
                                 ? `Descargando modelo IA (${segundos}s)...`
                                 : `Segmentando silueta (${segundos}s)...`;
-                            actualizarBarraProgreso(pct, fase);
+                            actualizarBarraProgreso(pct, fase, true);
                         }
                     }
                 };
 
                 const resultBlob = await removeBackground(originalFileBlob, config);
-                actualizarBarraProgreso(98, 'Aplicando transparencia al lienzo...');
+                actualizarBarraProgreso(98, 'Aplicando transparencia al lienzo...', true);
 
                 const resultUrl = URL.createObjectURL(resultBlob);
                 const cleanImg = new Image();
@@ -735,7 +776,7 @@
                     downloadPngBtn.disabled = false;
                     statusBadge.className = 'badge bg-success';
                     statusBadge.textContent = '✅ Fondo eliminado';
-                    actualizarBarraProgreso(100, `¡Listo en ${segundos}s! Usa la rueda del mouse para hacer zoom y retocar`);
+                    actualizarBarraProgreso(100, `Listo en ${segundos}s`, false);
                     clearInterval(timerId);
                     Swal.close();
                     Toast.fire({ icon: 'success', title: `¡Fondo eliminado en ${segundos}s!` });
@@ -747,7 +788,7 @@
                 clearInterval(timerId);
                 statusBadge.className = 'badge bg-danger';
                 statusBadge.textContent = '⚠️ Error IA';
-                actualizarBarraProgreso(0, 'No se pudo cargar el modelo IA · Usa Color/Gotero o Pincel');
+                actualizarBarraProgreso(0, 'No se pudo cargar el modelo IA · Usa Color/Gotero o Pincel', false);
                 Swal.fire('Aviso', 'No se pudo conectar con la CDN del modelo IA. Puedes usar "🎨 Color / Gotero" o los pinceles manuales.', 'info');
             } finally {
                 runAiBtn.disabled = false;
@@ -785,7 +826,7 @@
             downloadPngBtn.disabled = false;
             statusBadge.className = 'badge bg-success';
             statusBadge.textContent = '✅ Recortado por color';
-            actualizarBarraProgreso(100, 'Fondo recortado por color · Puedes afinar con los pinceles');
+            actualizarBarraProgreso(100, 'Fondo recortado por color', false);
         }
 
         targetColorPicker.addEventListener('input', (e) => {
@@ -858,6 +899,7 @@
             const pt = obtenerPuntoCanvas(e);
 
             if (brushMode === 'none') {
+                if (e.pointerType === 'touch') return;
                 if (activeMode !== 'color') tabColorMode.click();
                 const tempC = document.createElement('canvas');
                 tempC.width = originalImage.width;
@@ -892,6 +934,16 @@
             }
         });
 
+        function actualizarTextoComparar() {
+            if (!hasCutout) {
+                toggleCompareBtn.textContent = '👁️ Ver Original';
+                return;
+            }
+            toggleCompareBtn.innerHTML = showingOriginal
+                ? `${WAND_BTN_HTML}Ver Sin Fondo`
+                : '👁️ Ver Original';
+        }
+
         function renderizarCanvasFinal() {
             if (!originalImage) return;
             previewCanvas.width = originalImage.width;
@@ -918,13 +970,14 @@
         toggleCompareBtn.addEventListener('click', () => {
             if (!hasCutout) return;
             showingOriginal = !showingOriginal;
-            toggleCompareBtn.textContent = showingOriginal ? '🪄 Ver Sin Fondo' : '👁️ Ver Original';
+            actualizarTextoComparar();
             renderizarCanvasFinal();
         });
 
         downloadPngBtn.addEventListener('click', () => {
             if (!originalImage) return;
             showingOriginal = false;
+            actualizarTextoComparar();
             renderizarCanvasFinal();
             previewCanvas.toBlob((blob) => {
                 const url = URL.createObjectURL(blob);
@@ -958,7 +1011,7 @@
             downloadPngBtn.disabled = true;
             statusBadge.className = 'badge bg-light text-secondary border';
             statusBadge.textContent = 'Esperando imagen...';
-            actualizarBarraProgreso(0, 'Listo para procesar imagen');
+            actualizarBarraProgreso(0, 'Listo para procesar imagen', false);
         });
     })();
     </script>
