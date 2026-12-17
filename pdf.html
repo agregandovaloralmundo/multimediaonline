@@ -21,6 +21,9 @@
   <!-- pdf-lib (procesamiento 100% local en navegador) -->
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 
+  <!-- pdf.js (visor miniatura de páginas en navegador) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
   <style>
     html, body {
       height: 100%;
@@ -48,7 +51,15 @@
       min-height: 0;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 1.25rem 1rem 1.75rem 1rem;
+      padding: 1.5rem 1rem 1.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .pdf-header-block {
+      margin-top: 0.65rem;
+      margin-bottom: 1.5rem;
     }
 
     /* Tarjetas estilo BodegaSE */
@@ -56,7 +67,7 @@
       background: #ffffff;
       border: 1px solid #e2e8f0;
       border-radius: 14px;
-      padding: 1.6rem 1.25rem;
+      padding: 1.85rem 1.35rem;
       text-align: center;
       height: 100%;
       display: flex;
@@ -74,14 +85,14 @@
     }
 
     .pdf-icon-circle {
-      width: 68px;
-      height: 68px;
+      width: 72px;
+      height: 72px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.85rem;
-      margin: 0 auto 1rem auto;
+      font-size: 1.95rem;
+      margin: 0 auto 1.1rem auto;
     }
 
     .icon-merge { background: #e0f2fe; color: #0284c7; }
@@ -92,13 +103,29 @@
     .pdf-card h5 {
       font-weight: 700;
       color: #1e293b;
-      margin-bottom: 0.45rem;
+      margin-bottom: 0.5rem;
     }
 
     .pdf-card p {
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       color: #64748b;
-      margin-bottom: 1.1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 767.98px) {
+      main {
+        justify-content: flex-start;
+        padding: 1rem 0.85rem 1.5rem 0.85rem;
+      }
+
+      .pdf-header-block {
+        margin-top: 0.5rem;
+        margin-bottom: 1.1rem;
+      }
+
+      .pdf-card {
+        padding: 1.35rem 1.1rem;
+      }
     }
 
     /* Zona Drag & Drop */
@@ -106,7 +133,7 @@
       border: 2px dashed #93c5fd;
       background-color: #f0f9ff;
       border-radius: 12px;
-      padding: 2rem 1rem;
+      padding: 1.45rem 1rem;
       text-align: center;
       cursor: pointer;
       transition: background-color 0.2s ease, border-color 0.2s ease;
@@ -119,15 +146,42 @@
     }
 
     .drop-zone i {
-      font-size: 2.2rem;
+      font-size: 2rem;
       color: #0d6efd;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.4rem;
     }
 
     .file-list {
-      max-height: 180px;
+      max-height: 150px;
       overflow-y: auto;
-      margin-top: 0.85rem;
+      margin-top: 0.75rem;
+    }
+
+    /* Visor pequeño de páginas para Dividir / Extraer */
+    .split-preview-box {
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 0.75rem;
+      margin-top: 0.75rem;
+    }
+
+    .split-canvas-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #e2e8f0;
+      border-radius: 8px;
+      padding: 0.5rem;
+      max-height: 220px;
+      overflow: auto;
+    }
+
+    .split-canvas-wrap canvas {
+      max-width: 100%;
+      height: auto;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      background: #ffffff;
     }
   </style>
 </head>
@@ -140,14 +194,14 @@
 
   <!-- CONTENIDO PRINCIPAL -->
   <main class="container">
-    <div class="text-center mb-4">
+    <div class="text-center pdf-header-block">
       <h1 class="h3 fw-bold text-primary mb-1">Herramientas de PDF</h1>
       <p class="text-muted mb-0">
         Selecciona la herramienta que necesitas. Todo se procesa en tu propio dispositivo, de forma privada y sin subir tus archivos a internet.
       </p>
     </div>
 
-    <div class="row g-3 justify-content-center">
+    <div class="row g-3 justify-content-center align-items-stretch">
       <!-- 1. Unir PDF -->
       <div class="col-12 col-sm-6 col-lg-3">
         <div class="pdf-card" onclick="abrirHerramienta('merge')">
@@ -172,7 +226,7 @@
               <i class="fa-solid fa-scissors"></i>
             </div>
             <h5>Dividir / Extraer</h5>
-            <p>Extrae páginas específicas (ej. 1, 3, 5-8) de un PDF y crea un nuevo archivo.</p>
+            <p>Extrae un rango de páginas (de cuál a cuál) viendo cuántas páginas tiene y su vista previa.</p>
           </div>
           <button type="button" class="btn btn-success w-100 fw-semibold">
             <i class="fa-solid fa-scissors me-1"></i> Abrir Dividir PDF
@@ -221,7 +275,7 @@
 
 <!-- MODAL REUTILIZABLE PARA TODAS LAS HERRAMIENTAS PDF -->
 <div class="modal fade" id="pdfToolModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
     <div class="modal-content border-0 shadow">
       <div class="modal-header bg-primary text-white">
         <h5 class="modal-title fw-bold" id="pdfModalTitle">Herramienta PDF</h5>
@@ -256,9 +310,19 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+
   let herramientaActual = null;
   let archivosSeleccionados = [];
   let modalInstance = null;
+
+  // Estado del visor y rango para Dividir / Extraer
+  let totalPaginasSplit = 0;
+  let paginaVistaPrevia = 1;
+  let pdfJsDocActual = null;
 
   const dropZone = document.getElementById("dropZone");
   const fileInput = document.getElementById("pdfFileInput");
@@ -277,13 +341,54 @@
     },
     split: {
       titulo: "Dividir / Extraer páginas de un PDF",
-      desc: "Selecciona un archivo PDF y escribe las páginas que deseas extraer.",
+      desc: "Carga un PDF para ver cuántas páginas tiene, revisar una vista previa y elegir de cuál a cuál página extraer.",
       hint: "Un solo archivo .pdf",
       accept: ".pdf,application/pdf",
       multiple: false,
       extraHtml: `
-        <label class="form-label fw-semibold" for="pageRangeInput">Páginas a extraer (ej. <code>1, 3, 5-8</code>):</label>
-        <input type="text" id="pageRangeInput" class="form-control" placeholder="Ej: 1-3, 5" value="1" />
+        <div id="splitInfoPanel" class="alert alert-info py-2 px-3 mb-2 small">
+          <i class="fa-solid fa-circle-info me-1"></i>
+          Carga o arrastra un PDF para detectar cuántas páginas contiene y elegir el rango.
+        </div>
+
+        <div id="splitControlsBox" class="d-none">
+          <div class="row g-2 align-items-end">
+            <div class="col-6">
+              <label class="form-label fw-semibold small mb-1" for="pageFromInput">
+                <i class="fa-solid fa-file-export me-1 text-success"></i> Inicia en página:
+              </label>
+              <input type="number" id="pageFromInput" class="form-control" min="1" step="1" value="1" />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small mb-1" for="pageToInput">
+                <i class="fa-solid fa-file-import me-1 text-success"></i> Termina en página:
+              </label>
+              <input type="number" id="pageToInput" class="form-control" min="1" step="1" value="1" />
+            </div>
+          </div>
+
+          <div class="split-preview-box">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+              <span class="small fw-semibold text-secondary">
+                <i class="fa-regular fa-eye me-1"></i> Visor rápido de páginas
+              </span>
+              <div class="btn-group btn-group-sm" role="group" aria-label="Navegar páginas">
+                <button type="button" class="btn btn-outline-secondary" id="btnPrevPage" onclick="cambiarPaginaPreview(-1)">
+                  <i class="fa-solid fa-chevron-left"></i> Anterior
+                </button>
+                <span class="btn btn-light border disabled text-dark fw-semibold" id="previewPageLabel">
+                  Página 0 / 0
+                </span>
+                <button type="button" class="btn btn-outline-secondary" id="btnNextPage" onclick="cambiarPaginaPreview(1)">
+                  Siguiente <i class="fa-solid fa-chevron-right"></i>
+                </button>
+              </div>
+            </div>
+            <div class="split-canvas-wrap">
+              <canvas id="splitPreviewCanvas"></canvas>
+            </div>
+          </div>
+        </div>
       `
     },
     img2pdf: {
@@ -314,6 +419,10 @@
   function abrirHerramienta(tipo) {
     herramientaActual = tipo;
     archivosSeleccionados = [];
+    totalPaginasSplit = 0;
+    paginaVistaPrevia = 1;
+    pdfJsDocActual = null;
+
     const cfg = configHerramientas[tipo];
 
     document.getElementById("pdfModalTitle").textContent = cfg.titulo;
@@ -363,7 +472,7 @@
     fileInput.value = "";
   });
 
-  function agregarArchivos(fileList) {
+  async function agregarArchivos(fileList) {
     const cfg = configHerramientas[herramientaActual];
     const nuevos = Array.from(fileList || []);
     if (nuevos.length === 0) return;
@@ -374,11 +483,143 @@
       archivosSeleccionados = [nuevos[0]];
     }
     renderizarListaArchivos();
+
+    if (herramientaActual === "split" && archivosSeleccionados[0]) {
+      await prepararVistaSplit(archivosSeleccionados[0]);
+    }
+  }
+
+  function validarYNormalizarRango(origenCambio) {
+    const pageFromInput = document.getElementById("pageFromInput");
+    const pageToInput = document.getElementById("pageToInput");
+    if (!pageFromInput || !pageToInput || totalPaginasSplit < 1) return;
+
+    let desde = parseInt(pageFromInput.value, 10);
+    let hasta = parseInt(pageToInput.value, 10);
+
+    if (isNaN(desde) || desde < 1) desde = 1;
+    if (desde > totalPaginasSplit) desde = totalPaginasSplit;
+
+    if (isNaN(hasta) || hasta < 1) hasta = 1;
+    if (hasta > totalPaginasSplit) hasta = totalPaginasSplit;
+
+    if (origenCambio === "from") {
+      if (hasta < desde) hasta = desde;
+      paginaVistaPrevia = desde;
+    } else if (origenCambio === "to") {
+      if (desde > hasta) desde = hasta;
+      paginaVistaPrevia = hasta;
+    }
+
+    pageFromInput.value = desde;
+    pageToInput.value = hasta;
+    renderizarPaginaPreview();
+  }
+
+  async function prepararVistaSplit(file) {
+    const infoPanel = document.getElementById("splitInfoPanel");
+    const controlsBox = document.getElementById("splitControlsBox");
+    const pageFromInput = document.getElementById("pageFromInput");
+    const pageToInput = document.getElementById("pageToInput");
+
+    if (!infoPanel || !controlsBox) return;
+
+    infoPanel.className = "alert alert-secondary py-2 px-3 mb-2 small";
+    infoPanel.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Analizando documento y páginas...`;
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+
+      // Conteo exacto con pdf-lib (copia segura del buffer porque pdf.js puede transferir/mutar el ArrayBuffer)
+      const { PDFDocument } = PDFLib;
+      const pdfDoc = await PDFDocument.load(arrayBuffer.slice(0));
+      totalPaginasSplit = pdfDoc.getPageCount();
+
+      pageFromInput.min = 1;
+      pageFromInput.max = totalPaginasSplit;
+      pageFromInput.value = 1;
+
+      pageToInput.min = 1;
+      pageToInput.max = totalPaginasSplit;
+      pageToInput.value = totalPaginasSplit;
+
+      pageFromInput.addEventListener("input", () => validarYNormalizarRango("from"));
+      pageFromInput.addEventListener("change", () => validarYNormalizarRango("from"));
+      pageToInput.addEventListener("input", () => validarYNormalizarRango("to"));
+      pageToInput.addEventListener("change", () => validarYNormalizarRango("to"));
+
+      infoPanel.className = "alert alert-success py-2 px-3 mb-2 small";
+      infoPanel.innerHTML = `
+        <i class="fa-solid fa-file-lines me-1"></i>
+        Este archivo contiene <strong>${totalPaginasSplit}</strong> ${totalPaginasSplit === 1 ? "página" : "páginas"}.
+        Usa los controles para elegir <strong>desde cuál página</strong> hasta <strong>cuál página</strong> extraer (si quieres solo una, pon el mismo número en ambas).
+      `;
+
+      controlsBox.classList.remove("d-none");
+
+      if (window.pdfjsLib) {
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) });
+        pdfJsDocActual = await loadingTask.promise;
+        paginaVistaPrevia = 1;
+        await renderizarPaginaPreview();
+      }
+    } catch (err) {
+      totalPaginasSplit = 0;
+      pdfJsDocActual = null;
+      controlsBox.classList.add("d-none");
+      infoPanel.className = "alert alert-danger py-2 px-3 mb-2 small";
+      infoPanel.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-1"></i> No se pudo leer el PDF para contar páginas.`;
+    }
+  }
+
+  async function renderizarPaginaPreview() {
+    const labelEl = document.getElementById("previewPageLabel");
+    const btnPrev = document.getElementById("btnPrevPage");
+    const btnNext = document.getElementById("btnNextPage");
+    const canvasEl = document.getElementById("splitPreviewCanvas");
+
+    if (!pdfJsDocActual || !canvasEl || totalPaginasSplit === 0) return;
+
+    if (paginaVistaPrevia < 1) paginaVistaPrevia = 1;
+    if (paginaVistaPrevia > totalPaginasSplit) paginaVistaPrevia = totalPaginasSplit;
+
+    if (labelEl) labelEl.textContent = `Página ${paginaVistaPrevia} / ${totalPaginasSplit}`;
+    if (btnPrev) btnPrev.disabled = paginaVistaPrevia <= 1;
+    if (btnNext) btnNext.disabled = paginaVistaPrevia >= totalPaginasSplit;
+
+    try {
+      const page = await pdfJsDocActual.getPage(paginaVistaPrevia);
+      const viewport = page.getViewport({ scale: 0.55 });
+      const ctx = canvasEl.getContext("2d");
+      canvasEl.width = viewport.width;
+      canvasEl.height = viewport.height;
+      await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+    } catch (e) {
+      console.warn("No se pudo renderizar vista previa:", e);
+    }
+  }
+
+  function cambiarPaginaPreview(delta) {
+    paginaVistaPrevia += delta;
+    renderizarPaginaPreview();
   }
 
   function quitarArchivo(index) {
     archivosSeleccionados.splice(index, 1);
     renderizarListaArchivos();
+
+    if (herramientaActual === "split") {
+      totalPaginasSplit = 0;
+      paginaVistaPrevia = 1;
+      pdfJsDocActual = null;
+      const infoPanel = document.getElementById("splitInfoPanel");
+      const controlsBox = document.getElementById("splitControlsBox");
+      if (controlsBox) controlsBox.classList.add("d-none");
+      if (infoPanel) {
+        infoPanel.className = "alert alert-info py-2 px-3 mb-2 small";
+        infoPanel.innerHTML = `<i class="fa-solid fa-circle-info me-1"></i> Carga o arrastra un PDF para detectar cuántas páginas contiene y elegir el rango.`;
+      }
+    }
   }
 
   function renderizarListaArchivos() {
@@ -408,29 +649,6 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function parsearRangos(texto, maxPaginas) {
-    const indices = [];
-    const partes = texto.split(",");
-    for (let p of partes) {
-      p = p.trim();
-      if (!p) continue;
-      if (p.includes("-")) {
-        const [iniStr, finStr] = p.split("-");
-        const ini = parseInt(iniStr, 10);
-        const fin = parseInt(finStr, 10);
-        if (!isNaN(ini) && !isNaN(fin) && ini >= 1 && fin <= maxPaginas && ini <= fin) {
-          for (let i = ini; i <= fin; i++) indices.push(i - 1);
-        }
-      } else {
-        const num = parseInt(p, 10);
-        if (!isNaN(num) && num >= 1 && num <= maxPaginas) {
-          indices.push(num - 1);
-        }
-      }
-    }
-    return indices;
-  }
-
   async function procesarPDF() {
     if (archivosSeleccionados.length === 0) {
       Swal.fire({ icon: "warning", title: "Faltan archivos", text: "Selecciona o arrastra al menos un archivo primero." });
@@ -458,21 +676,28 @@
         descargarBytes(bytes, "pdf-unido-avm.pdf");
 
       } else if (herramientaActual === "split") {
+        validarYNormalizarRango("from");
         const buffer = await archivosSeleccionados[0].arrayBuffer();
         const pdfOrigen = await PDFDocument.load(buffer);
         const total = pdfOrigen.getPageCount();
-        const rangoStr = document.getElementById("pageRangeInput").value;
-        const indices = parsearRangos(rangoStr, total);
 
-        if (indices.length === 0) {
+        const desde = parseInt(document.getElementById("pageFromInput").value, 10);
+        const hasta = parseInt(document.getElementById("pageToInput").value, 10);
+
+        if (isNaN(desde) || isNaN(hasta) || desde < 1 || hasta < 1 || desde > total || hasta > total || desde > hasta) {
           throw new Error(`Rango inválido. Este PDF tiene ${total} página(s).`);
+        }
+
+        const indices = [];
+        for (let p = desde; p <= hasta; p++) {
+          indices.push(p - 1);
         }
 
         const pdfNuevo = await PDFDocument.create();
         const paginas = await pdfNuevo.copyPages(pdfOrigen, indices);
         paginas.forEach((p) => pdfNuevo.addPage(p));
         const bytes = await pdfNuevo.save();
-        descargarBytes(bytes, "pdf-extraido-avm.pdf");
+        descargarBytes(bytes, `pdf-paginas-${desde}-a-${hasta}-avm.pdf`);
 
       } else if (herramientaActual === "img2pdf") {
         const pdfDoc = await PDFDocument.create();
