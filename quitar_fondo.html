@@ -126,6 +126,32 @@
             background: #0f172a;
             object-fit: cover;
         }
+        @media (max-width: 767.98px) {
+            .main-content {
+                justify-content: flex-start;
+                padding: 6px 8px 10px 8px;
+            }
+            .tool-box {
+                width: 100%;
+                height: auto;
+                min-height: 0;
+                padding: 10px 12px 12px 12px;
+                border-radius: 14px;
+                overflow: visible;
+            }
+            .content-grid {
+                flex-direction: column;
+            }
+            #dropZone {
+                padding: 7px;
+            }
+            .checkerboard-stage {
+                min-height: 220px;
+            }
+            #previewCanvas {
+                max-height: 42vh;
+            }
+        }
     </style>
 </head>
 <body>
@@ -151,19 +177,15 @@
                             <input type="file" id="imageInput" accept="image/*" style="display:none;">
                             <input type="file" id="mobileCameraInput" accept="image/*" capture="environment" style="display:none;">
 
+                            <!-- Una sola línea: Cámara (PC/Tablet/Móvil) + Calidad -->
                             <div class="row g-2 mb-2">
-                                <div class="col-6 col-sm-4">
-                                    <button type="button" id="openWebcamBtn" class="btn btn-outline-primary btn-sm w-100 fw-bold">
-                                        📷 Cámara
+                                <div class="col-6">
+                                    <button type="button" id="openWebcamBtn" class="btn btn-outline-primary btn-sm w-100 fw-bold text-nowrap">
+                                        📷 Tomar foto
                                     </button>
                                 </div>
-                                <div class="col-6 col-sm-4">
-                                    <button type="button" id="openMobileCameraBtn" class="btn btn-outline-warning btn-sm w-100 fw-bold text-dark">
-                                        📱 Móvil
-                                    </button>
-                                </div>
-                                <div class="col-12 col-sm-4">
-                                    <button type="button" id="qualityCycleBtn" class="btn btn-outline-info btn-sm w-100 fw-bold text-dark" title="Cambiar calidad de IA">
+                                <div class="col-6">
+                                    <button type="button" id="qualityCycleBtn" class="btn btn-outline-info btn-sm w-100 fw-bold text-dark text-nowrap" title="Cambiar calidad de IA">
                                         ⚙️ Calidad: Alta
                                     </button>
                                 </div>
@@ -185,7 +207,7 @@
 
                             <!-- PANEL MODO IA -->
                             <div id="panelAi" class="bg-light p-2 rounded border mb-2">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
                                     <span class="small fw-bold text-secondary">Calidad de recorte IA:</span>
                                     <select id="aiModelQuality" class="form-select form-select-sm py-0" style="width: 195px;">
                                         <option value="isnet_quint8">Rápida (Menor consumo)</option>
@@ -280,7 +302,7 @@
 
                     <!-- Columna derecha: Visor completo arriba + Barra de progreso separada del borde inferior -->
                     <div class="col-md-7 text-start right-col-panel">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
                             <span class="fw-bold small text-primary">🖼️ Lienzo (usa la rueda del mouse para hacer Zoom):</span>
                             <div class="d-flex align-items-center gap-1">
                                 <div class="btn-group btn-group-sm" role="group" title="Zoom de vista">
@@ -363,7 +385,6 @@
         const imageInput = document.getElementById('imageInput');
         const mobileCameraInput = document.getElementById('mobileCameraInput');
         const openWebcamBtn = document.getElementById('openWebcamBtn');
-        const openMobileCameraBtn = document.getElementById('openMobileCameraBtn');
         const qualityCycleBtn = document.getElementById('qualityCycleBtn');
         const tabAiMode = document.getElementById('tabAiMode');
         const tabColorMode = document.getElementById('tabColorMode');
@@ -476,18 +497,15 @@
                 webcamVideo.srcObject = webcamStream;
                 webcamModal.show();
             } catch (_) {
+                mobileCameraInput.value = '';
                 mobileCameraInput.click();
             }
         }
 
         openWebcamBtn.addEventListener('click', () => {
-            currentFacingMode = 'user';
-            iniciarCamaraVivo('user');
-        });
-
-        openMobileCameraBtn.addEventListener('click', () => {
-            mobileCameraInput.value = '';
-            mobileCameraInput.click();
+            const esMovil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+            currentFacingMode = esMovil ? 'environment' : 'user';
+            iniciarCamaraVivo(currentFacingMode);
         });
 
         mobileCameraInput.addEventListener('change', (e) => {
