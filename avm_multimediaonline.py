@@ -1,98 +1,130 @@
 import os
-import uuid
-from flask import Flask, request, jsonify, send_from_directory
+import re
+import time
+import urllib.parse
+from pathlib import Path
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 import yt_dlp
 
 app = Flask(__name__)
 CORS(app)
 
-DOWNLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "descargas")
-os.makedirs(DOWNLOAD_DIR, exist_ok=True)
+BASE_DIR = Path(__file__).resolve().parent
+DOWNLOAD_DIR = BASE_DIR / "descargas_videos"
+DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+ANSI_ESCAPE_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
+
+
+def limpiar_texto_error(texto: str) -> str:
+    if not texto:
+        return "No se pudo completar la descarga del video."
+    limpio = ANSI_ESCAPE_RE.sub("", str(texto))
+    limpio = re.sub(r"\s+", " ", limpio).strip()
+    return limpio or "No se pudo completar la descarga del video."
+
+
+def construir_ydl_opts(modo_flexible: bool = False) -> dict:
+    outtmpl = str(DOWNLOAD_DIR / "%(title).120s [%(id)s].%(ext)s")
+    opts = {
+        "outtmpl": outtmpl,
+        "noplaylist": True,
+        "quiet": True,
+        "no_warnings": True,
+        "noprogress": True,
+        "retries": 3,
+        "fragment_retries": 3,
+    }
+    if modo_flexible:
+        opts["format"] = "best/bestvideo+bestaudio"
+    else:
+        opts["format"] = "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best"
+    return opts
+
+
+def ejecutar_yt_dlp(url: str, modo_flexible: bool = False) -> tuple[bool, str, str]:
+    opts = construir_ydl_opts(modo_flexible=modo_flexible)
+    antes = {p.name for p in DOWNLOAD_DIR.iterdir() if p.is_file()}
+
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            if not info:
+                return False, "", "No se pudo obtener información del video."
+
+            candidatos = []
+            if isinstance(info, dict):
+                if "requested_downloads" in info and isinstance(info["requested_downloads"], list):
+                    for item in info["requested_downloads"]:
+                        fp = item.get("filepath")
+                        if fp:
+                            candidatos.append(Path(fp))
+                if info.get("_filename"):
+                    candidatos.append(Path(info["_filename"]))
+
+            for c in candidatos:
+                if c.exists() and c.is_file():
+                    return True, c.name, ""
+
+            despues = [
+                p for p in DOWNLOAD_DIR.iterdir()
+                if p.is_file() and p.name not in antes and not p.name.endswith(".part")
+            ]
+            if despues:
+                despues.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+                return True, despues[0].name, ""
+
+            return False, "", "El archivo de video no se encontró tras finalizar el proceso."
+
+    except Exception as ex:
+        msg = limpiar_texto_error(str(ex))
+        return False, "", msg
 
 
 @app.route("/ping", methods=["GET"])
 def ping():
-    return jsonify({"ok": True, "mensaje": "AVM_MultimediaOnline backend activo"}), 200
-
-
-@app.route("/get_info", methods=["POST"])
-def get_info():
-    data = request.get_json(silent=True) or {}
-    url = (data.get("url") or "").strip()
-    if not url:
-        return jsonify({"error": "Falta el enlace"}), 400
-
-    try:
-        ydl_opts = {"quiet": True, "no_warnings": True, "noplaylist": True}
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=False)
-            return jsonify({
-                "title": info.get("title", "Video"),
-                "thumbnail": info.get("thumbnail", "")
-            })
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    return jsonify({"status": "ok", "service": "AVM_MultimediaOnline"}), 200
 
 
 @app.route("/download", methods=["POST"])
-def download():
+def download_video():
     data = request.get_json(silent=True) or {}
-    url = (data.get("url") or "").strip()
-    if not url:
-        return jsonify({"success": False, "error": "No se recibió un enlace válido."}), 400
+    raw_url = str(data.get("url") or "").strip()
 
-    token = uuid.uuid4().hex[:8]
-    salida_plantilla = os.path.join(DOWNLOAD_DIR, f"{token}_%(title)s.%(ext)s")
+    if not raw_url:
+        return jsonify({"success": False, "error": "Debe enviar un enlace válido de YouTube."}), 400
 
-    ydl_opts = {
-        "outtmpl": salida_plantilla,
-        "noplaylist": True,
-        "quiet": True,
-        "no_warnings": True,
-        "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
-        "merge_output_format": "mp4",
-    }
+    ok, filename, err = ejecutar_yt_dlp(raw_url, modo_flexible=False)
 
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            archivo_generado = ydl.prepare_filename(info)
+    if not ok and ("403" in err or "Forbidden" in err or "unable to download" in err.lower()):
+        time.sleep(1)
+        ok, filename, err = ejecutar_yt_dlp(raw_url, modo_flexible=True)
 
-            base_sin_ext, _ = os.path.splitext(archivo_generado)
-            if os.path.exists(base_sin_ext + ".mp4"):
-                archivo_generado = base_sin_ext + ".mp4"
-
-            if not os.path.exists(archivo_generado):
-                candidatos = [
-                    f for f in os.listdir(DOWNLOAD_DIR) if f.startswith(token + "_")
-                ]
-                if not candidatos:
-                    return jsonify({"success": False, "error": "No se generó el archivo final."}), 500
-                nombre_archivo = candidatos[0]
-            else:
-                nombre_archivo = os.path.basename(archivo_generado)
-
-            return jsonify({"success": True, "filename": nombre_archivo})
-    except Exception as e:
+    if ok and filename:
         return jsonify({
-            "success": False,
-            "error": f"No se pudo descargar desde este equipo: {str(e)}"
-        }), 500
+            "success": True,
+            "filename": filename,
+            "download_url": f"http://127.0.0.1:5000/get_file/{urllib.parse.quote(filename)}"
+        }), 200
+
+    return jsonify({
+        "success": False,
+        "error": f"No se pudo descargar desde este equipo: {err}"
+    }), 400
 
 
 @app.route("/get_file/<path:filename>", methods=["GET"])
 def get_file(filename):
-    seguro = os.path.basename(filename)
-    ruta = os.path.join(DOWNLOAD_DIR, seguro)
-    if not os.path.exists(ruta):
-        return jsonify({"error": "Archivo no encontrado"}), 404
-    return send_from_directory(DOWNLOAD_DIR, seguro, as_attachment=True)
+    safe_path = (DOWNLOAD_DIR / filename).resolve()
+    if not str(safe_path).startswith(str(DOWNLOAD_DIR.resolve())) or not safe_path.exists():
+        return jsonify({"error": "Archivo no encontrado."}), 404
+    return send_from_directory(DOWNLOAD_DIR, safe_path.name, as_attachment=True)
 
 
 if __name__ == "__main__":
-    print("====================================================")
-    print("  AVM_MultimediaOnline ACTIVO EN http://127.0.0.1:5000")
-    print("  No cierres esta ventana mientras descargues.")
-    print("====================================================")
+    print("==========================================================")
+    print(" AVM_MultimediaOnline ACTIVO EN http://127.0.0.1:5000")
+    print(" No cierres esta ventana mientras descargues.")
+    print("==========================================================")
     app.run(host="127.0.0.1", port=5000, debug=False)
