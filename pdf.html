@@ -275,20 +275,20 @@
       border-radius: 8px;
       padding: 0.45rem;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
-      max-height: 210px;
-      overflow: hidden;
+      max-height: 260px;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
       margin-bottom: 0.5rem;
     }
 
     .scan-preview-stage canvas {
       max-width: 100%;
-      max-height: 195px;
-      width: auto;
       height: auto;
       display: block;
       background: #ffffff;
+      margin: auto;
     }
 
     /* Cuadrícula de miniaturas seleccionables para Rotar PDF */
@@ -535,7 +535,7 @@
         <h5 class="modal-title fw-bold fs-6" id="pdfModalTitle">Herramienta PDF</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
-      <div class="modal-body py-2 px-3">
+      <div class="modal-body py-2 px-3" style="max-height:74dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;">
         <!-- Zona arrastrar o clic -->
         <div id="dropZone" class="drop-zone">
           <i class="fa-solid fa-cloud-arrow-up"></i>
@@ -569,6 +569,9 @@
               <button type="button" class="btn btn-outline-secondary" onclick="girarFotoActiva(90)" title="Girar derecha">
                 <i class="fa-solid fa-rotate-right"></i>
               </button>
+              <button type="button" class="btn btn-outline-dark" onclick="resetearAjustesFoto()" title="Resetear ajustes">
+                <i class="fa-solid fa-rotate"></i>
+              </button>
               <button type="button" class="btn btn-outline-primary" id="btnScanModeToggle" onclick="alternarModoEscannerFoto()">
                 <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Modo Escáner: OFF
               </button>
@@ -590,19 +593,19 @@
 
           <div class="row g-2 small">
             <div class="col-6 col-sm-3">
-              <label class="form-label mb-0" for="cropTop">Arriba (%)</label>
+              <label class="form-label mb-0" for="cropTop">Arriba: <strong id="cropTopVal">0%</strong></label>
               <input type="range" class="form-range" id="cropTop" min="0" max="40" value="0" oninput="actualizarRecorteFoto()" />
             </div>
             <div class="col-6 col-sm-3">
-              <label class="form-label mb-0" for="cropBottom">Abajo (%)</label>
+              <label class="form-label mb-0" for="cropBottom">Abajo: <strong id="cropBottomVal">0%</strong></label>
               <input type="range" class="form-range" id="cropBottom" min="0" max="40" value="0" oninput="actualizarRecorteFoto()" />
             </div>
             <div class="col-6 col-sm-3">
-              <label class="form-label mb-0" for="cropLeft">Izq (%)</label>
+              <label class="form-label mb-0" for="cropLeft">Izq: <strong id="cropLeftVal">0%</strong></label>
               <input type="range" class="form-range" id="cropLeft" min="0" max="40" value="0" oninput="actualizarRecorteFoto()" />
             </div>
             <div class="col-6 col-sm-3">
-              <label class="form-label mb-0" for="cropRight">Der (%)</label>
+              <label class="form-label mb-0" for="cropRight">Der: <strong id="cropRightVal">0%</strong></label>
               <input type="range" class="form-range" id="cropRight" min="0" max="40" value="0" oninput="actualizarRecorteFoto()" />
             </div>
           </div>
@@ -967,6 +970,10 @@
     document.getElementById("cropBottom").value = aj.bottom;
     document.getElementById("cropLeft").value = aj.left;
     document.getElementById("cropRight").value = aj.right;
+    document.getElementById("cropTopVal").textContent = `${aj.top}%`;
+    document.getElementById("cropBottomVal").textContent = `${aj.bottom}%`;
+    document.getElementById("cropLeftVal").textContent = `${aj.left}%`;
+    document.getElementById("cropRightVal").textContent = `${aj.right}%`;
 
     const btnScan = document.getElementById("btnScanModeToggle");
     if (btnScan) {
@@ -975,6 +982,13 @@
         : `<i class="fa-solid fa-wand-magic-sparkles me-1"></i> Modo Escáner: OFF`;
       btnScan.className = aj.scanMode ? "btn btn-success" : "btn btn-outline-primary";
     }
+  }
+
+  function resetearAjustesFoto() {
+    if (!ajustesFotos[fotoActivaIdx]) return;
+    ajustesFotos[fotoActivaIdx] = crearAjusteFotoPorDefecto();
+    cargarControlesFotoActiva();
+    renderizarVistaPreviaFotoActiva();
   }
 
   function seleccionarFotoParaEditar(idx) {
@@ -1008,10 +1022,18 @@
 
   function actualizarRecorteFoto() {
     if (!ajustesFotos[fotoActivaIdx]) return;
-    ajustesFotos[fotoActivaIdx].top = parseInt(document.getElementById("cropTop").value, 10) || 0;
-    ajustesFotos[fotoActivaIdx].bottom = parseInt(document.getElementById("cropBottom").value, 10) || 0;
-    ajustesFotos[fotoActivaIdx].left = parseInt(document.getElementById("cropLeft").value, 10) || 0;
-    ajustesFotos[fotoActivaIdx].right = parseInt(document.getElementById("cropRight").value, 10) || 0;
+    const t = parseInt(document.getElementById("cropTop").value, 10) || 0;
+    const b = parseInt(document.getElementById("cropBottom").value, 10) || 0;
+    const l = parseInt(document.getElementById("cropLeft").value, 10) || 0;
+    const r = parseInt(document.getElementById("cropRight").value, 10) || 0;
+    ajustesFotos[fotoActivaIdx].top = t;
+    ajustesFotos[fotoActivaIdx].bottom = b;
+    ajustesFotos[fotoActivaIdx].left = l;
+    ajustesFotos[fotoActivaIdx].right = r;
+    document.getElementById("cropTopVal").textContent = `${t}%`;
+    document.getElementById("cropBottomVal").textContent = `${b}%`;
+    document.getElementById("cropLeftVal").textContent = `${l}%`;
+    document.getElementById("cropRightVal").textContent = `${r}%`;
     renderizarVistaPreviaFotoActiva();
   }
 
