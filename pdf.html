@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
-  <title>Herramientas de PDF Gratis en Línea - Plataforma Multimedia Online</title>
-  <meta name="description" content="Lee, une, divide, gira y convierte imágenes a PDF gratis directamente desde tu navegador. Sin subir archivos a servidores ni registros.">
+  <title>Imágenes a PDF y Escanear Documentos Gratis - Plataforma Multimedia Online</title>
+  <meta name="description" content="Lee, une, divide, gira, convierte imágenes a PDF y escanea documentos con cámara gratis en tu navegador. Sin subir archivos a servidores ni registros.">
   <meta name="author" content="Lic. Antonio Ramírez Bogantes">
 
   <!-- Favicon -->
@@ -95,6 +95,24 @@
       margin: 0 auto 1rem auto;
     }
 
+    .pdf-icon-pair {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      margin: 0 auto 1rem auto;
+    }
+
+    .pdf-icon-mini {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+    }
+
     .icon-read   { background: #e0f7fa; color: #0891b2; }
     .icon-merge  { background: #e0f2fe; color: #0284c7; }
     .icon-split  { background: #dcfce7; color: #16a34a; }
@@ -152,7 +170,7 @@
       margin-bottom: 0.15rem;
     }
 
-    /* Lista horizontal con miniaturas para Unir PDF */
+    /* Lista horizontal con miniaturas para Unir PDF / Imágenes a PDF */
     .merge-horizontal-strip {
       display: flex;
       flex-direction: row;
@@ -216,13 +234,15 @@
       margin-bottom: 0.3rem;
     }
 
-    .merge-thumb-preview canvas {
+    .merge-thumb-preview canvas,
+    .merge-thumb-preview img {
       max-width: 100%;
       max-height: 100%;
       width: auto;
       height: auto;
       display: block;
       background: #ffffff;
+      object-fit: contain;
     }
 
     .merge-thumb-name {
@@ -428,18 +448,23 @@
         </div>
       </div>
 
-      <!-- 3. Imágenes a PDF -->
+      <!-- 3. Imágenes a PDF / Escanear documentos -->
       <div class="col-12 col-sm-6 col-lg-6 col-xl">
         <div class="pdf-card" onclick="abrirHerramienta('img2pdf')">
           <div>
-            <div class="pdf-icon-circle icon-img">
-              <i class="fa-solid fa-images"></i>
+            <div class="pdf-icon-pair">
+              <div class="pdf-icon-mini icon-img" title="Imágenes a PDF">
+                <i class="fa-solid fa-images"></i>
+              </div>
+              <div class="pdf-icon-mini icon-img" title="Escanear documentos">
+                <i class="fa-solid fa-camera"></i>
+              </div>
             </div>
-            <h5>Imágenes a PDF</h5>
-            <p>Convierte fotos JPG o PNG en un solo archivo PDF.</p>
+            <h5>Imágenes a PDF / Escanear documentos</h5>
+            <p>Convierte fotos JPG/PNG o escanea hojas con cámara a un PDF.</p>
           </div>
           <button type="button" class="btn btn-warning w-100 fw-semibold text-dark">
-            <i class="fa-solid fa-file-pdf me-1"></i> Convertir a PDF
+            <i class="fa-solid fa-file-pdf me-1"></i> Imágenes / Escanear
           </button>
         </div>
       </div>
@@ -483,10 +508,19 @@
           <input type="file" id="pdfFileInput" hidden />
         </div>
 
+        <!-- Botón de cámara para Imágenes a PDF / Escanear documentos -->
+        <div id="cameraCaptureWrap" class="d-none mt-2 text-center">
+          <input type="file" id="cameraFileInput" accept="image/*" capture="environment" hidden />
+          <button type="button" class="btn btn-sm btn-warning fw-semibold text-dark" onclick="abrirCamaraFoto()">
+            <i class="fa-solid fa-camera me-1"></i> Escanear / Tomar foto
+          </button>
+          <span class="small text-muted ms-2" id="imgCountBadge">0 fotos</span>
+        </div>
+
         <!-- Opciones extra (lector, rango de páginas o rotación) -->
         <div id="extraOptions" class="mt-2 d-none"></div>
 
-        <!-- Lista horizontal con miniaturas (Unir PDF) -->
+        <!-- Lista horizontal con miniaturas (Unir PDF / Imágenes a PDF) -->
         <div id="mergeHorizontalStrip" class="merge-horizontal-strip d-none"></div>
 
         <!-- Lista vertical (otras herramientas) -->
@@ -539,6 +573,9 @@
 
   const dropZone = document.getElementById("dropZone");
   const fileInput = document.getElementById("pdfFileInput");
+  const cameraCaptureWrap = document.getElementById("cameraCaptureWrap");
+  const cameraFileInput = document.getElementById("cameraFileInput");
+  const imgCountBadge = document.getElementById("imgCountBadge");
   const mergeStripEl = document.getElementById("mergeHorizontalStrip");
   const filesListEl = document.getElementById("selectedFilesList");
   const extraOptionsEl = document.getElementById("extraOptions");
@@ -652,9 +689,9 @@
       `
     },
     img2pdf: {
-      titulo: "Convertir imágenes a PDF",
+      titulo: "Imágenes a PDF / Escanear documentos",
       dropText: "Arrastra o haz clic para elegir imágenes",
-      accept: "image/jpeg,image/png,.jpg,.jpeg,.png",
+      accept: "image/*,.jpg,.jpeg,.png,.webp",
       multiple: true,
       ocultarBotonDescargar: false,
       extraHtml: ""
@@ -700,6 +737,17 @@
     }
   };
 
+  function abrirCamaraFoto() {
+    cameraFileInput.value = "";
+    cameraFileInput.click();
+  }
+
+  function actualizarContadorFotos() {
+    if (!imgCountBadge) return;
+    const n = archivosSeleccionados.length;
+    imgCountBadge.textContent = `${n} ${n === 1 ? "foto" : "fotos"}`;
+  }
+
   function abrirHerramienta(tipo) {
     herramientaActual = tipo;
     archivosSeleccionados = [];
@@ -731,10 +779,12 @@
     document.getElementById("dropZoneText").textContent = cfg.dropText;
 
     btnProcess.classList.toggle("d-none", Boolean(cfg.ocultarBotonDescargar));
+    cameraCaptureWrap.classList.toggle("d-none", tipo !== "img2pdf");
 
     fileInput.accept = cfg.accept;
     fileInput.multiple = cfg.multiple;
     fileInput.value = "";
+    cameraFileInput.value = "";
 
     if (cfg.extraHtml) {
       extraOptionsEl.innerHTML = cfg.extraHtml;
@@ -744,6 +794,7 @@
       extraOptionsEl.classList.add("d-none");
     }
 
+    actualizarContadorFotos();
     renderizarListaArchivos();
 
     if (!modalInstance) {
@@ -764,6 +815,10 @@
     agregarArchivos(e.target.files);
     fileInput.value = "";
   });
+  cameraFileInput.addEventListener("change", (e) => {
+    agregarArchivos(e.target.files);
+    cameraFileInput.value = "";
+  });
 
   async function agregarArchivos(fileList) {
     const cfg = configHerramientas[herramientaActual];
@@ -775,6 +830,7 @@
     } else {
       archivosSeleccionados = [nuevos[0]];
     }
+    actualizarContadorFotos();
     renderizarListaArchivos();
 
     if (herramientaActual === "split" && archivosSeleccionados[0]) {
@@ -916,7 +972,7 @@
     });
   }
 
-  // --- REORDENAR EN UNIR PDF ---
+  // --- REORDENAR EN UNIR PDF / IMÁGENES A PDF ---
   function moverArchivo(fromIdx, toIdx) {
     if (
       fromIdx === null || toIdx === null ||
@@ -1225,6 +1281,7 @@
 
   function quitarArchivo(index) {
     archivosSeleccionados.splice(index, 1);
+    actualizarContadorFotos();
     renderizarListaArchivos();
 
     if (herramientaActual === "split") {
@@ -1274,16 +1331,23 @@
     filesListEl.innerHTML = "";
     mergeStripEl.innerHTML = "";
 
-    const usarHorizontalMerge = herramientaActual === "merge" && archivosSeleccionados.length > 0;
-    mergeStripEl.classList.toggle("d-none", !usarHorizontalMerge);
-    filesListEl.classList.toggle("d-none", usarHorizontalMerge);
+    const usarHorizontal =
+      (herramientaActual === "merge" || herramientaActual === "img2pdf") &&
+      archivosSeleccionados.length > 0;
 
-    if (usarHorizontalMerge) {
+    mergeStripEl.classList.toggle("d-none", !usarHorizontal);
+    filesListEl.classList.toggle("d-none", usarHorizontal);
+
+    if (usarHorizontal) {
       archivosSeleccionados.forEach((file, idx) => {
         const card = document.createElement("div");
         card.className = "merge-thumb-card";
         card.draggable = true;
         card.dataset.index = String(idx);
+
+        const previewHtml = herramientaActual === "img2pdf"
+          ? `<img id="imgThumb_${idx}" alt="${file.name}" />`
+          : `<canvas id="mergeThumbCanvas_${idx}"></canvas>`;
 
         card.innerHTML = `
           <div>
@@ -1293,9 +1357,7 @@
                 <i class="fa-solid fa-xmark"></i>
               </button>
             </div>
-            <div class="merge-thumb-preview">
-              <canvas id="mergeThumbCanvas_${idx}"></canvas>
-            </div>
+            <div class="merge-thumb-preview">${previewHtml}</div>
           </div>
           <div class="merge-thumb-name" title="${file.name}">${file.name}</div>
         `;
@@ -1367,7 +1429,17 @@
         });
 
         mergeStripEl.appendChild(card);
-        renderizarMiniaturaMerge(file, document.getElementById(`mergeThumbCanvas_${idx}`));
+
+        if (herramientaActual === "img2pdf") {
+          const imgEl = document.getElementById(`imgThumb_${idx}`);
+          if (imgEl) {
+            const objUrl = URL.createObjectURL(file);
+            imgEl.onload = () => URL.revokeObjectURL(objUrl);
+            imgEl.src = objUrl;
+          }
+        } else {
+          renderizarMiniaturaMerge(file, document.getElementById(`mergeThumbCanvas_${idx}`));
+        }
       });
       return;
     }
@@ -1382,6 +1454,32 @@
         </button>
       `;
       filesListEl.appendChild(li);
+    });
+  }
+
+  async function convertirImagenAJpegBytes(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(async (blob) => {
+          if (!blob) return reject(new Error("No se pudo convertir la imagen."));
+          resolve(await blob.arrayBuffer());
+        }, "image/jpeg", 0.92);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("No se pudo leer la imagen."));
+      };
+      img.src = url;
     });
   }
 
@@ -1450,13 +1548,21 @@
       } else if (herramientaActual === "img2pdf") {
         const pdfDoc = await PDFDocument.create();
         for (const file of archivosSeleccionados) {
-          const buffer = await file.arrayBuffer();
+          const type = (file.type || "").toLowerCase();
+          const name = (file.name || "").toLowerCase();
           let img;
-          if (file.type === "image/png" || file.name.toLowerCase().endsWith(".png")) {
+
+          if (type === "image/png" || name.endsWith(".png")) {
+            const buffer = await file.arrayBuffer();
             img = await pdfDoc.embedPng(buffer);
-          } else {
+          } else if (type === "image/jpeg" || type === "image/jpg" || name.endsWith(".jpg") || name.endsWith(".jpeg")) {
+            const buffer = await file.arrayBuffer();
             img = await pdfDoc.embedJpg(buffer);
+          } else {
+            const jpegBuf = await convertirImagenAJpegBytes(file);
+            img = await pdfDoc.embedJpg(jpegBuf);
           }
+
           const page = pdfDoc.addPage([img.width, img.height]);
           page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
         }
