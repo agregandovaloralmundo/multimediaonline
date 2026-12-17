@@ -507,6 +507,22 @@
             statusBadge.textContent = '⏳ Ejecutando IA...';
             actualizarBarraProgreso(8, 'Iniciando motor de Inteligencia Artificial...');
 
+            let segundos = 0;
+            const timerId = setInterval(() => {
+                segundos += 1;
+                const el = document.getElementById('aiTimerSec');
+                if (el) el.textContent = String(segundos);
+            }, 1000);
+
+            Swal.fire({
+                title: 'Quitando fondo con IA',
+                html: 'Espere un momento mientras la inteligencia artificial carga el removedor de fondo...<br><br><strong>Tiempo transcurrido: <span id="aiTimerSec">0</span>s</strong>',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: () => Swal.showLoading()
+            });
+
             try {
                 const mod = await import('https://esm.sh/@imgly/background-removal@1.5.5');
                 const removeBackground = mod.removeBackground || mod.default;
@@ -520,8 +536,8 @@
                             const ratio = current / total;
                             const pct = key.includes('fetch') ? (10 + ratio * 50) : (60 + ratio * 35);
                             const fase = key.includes('fetch')
-                                ? 'Descargando modelo IA de alta precisión...'
-                                : 'Segmentando silueta y conservando detalles...';
+                                ? `Descargando modelo IA (${segundos}s)...`
+                                : `Segmentando silueta (${segundos}s)...`;
                             actualizarBarraProgreso(pct, fase);
                         }
                     }
@@ -547,13 +563,16 @@
                     downloadPngBtn.disabled = false;
                     statusBadge.className = 'badge bg-success';
                     statusBadge.textContent = '✅ Fondo eliminado';
-                    actualizarBarraProgreso(100, '¡Listo! Usa la rueda del mouse para hacer zoom y retocar si hace falta');
-                    Toast.fire({ icon: 'success', title: '¡Fondo eliminado con alta precisión!' });
+                    actualizarBarraProgreso(100, `¡Listo en ${segundos}s! Usa la rueda del mouse para hacer zoom y retocar`);
+                    clearInterval(timerId);
+                    Swal.close();
+                    Toast.fire({ icon: 'success', title: `¡Fondo eliminado en ${segundos}s!` });
                     URL.revokeObjectURL(resultUrl);
                 };
                 cleanImg.src = resultUrl;
             } catch (err) {
                 console.error(err);
+                clearInterval(timerId);
                 statusBadge.className = 'badge bg-danger';
                 statusBadge.textContent = '⚠️ Error IA';
                 actualizarBarraProgreso(0, 'No se pudo cargar el modelo IA · Usa Color/Gotero o Pincel');
