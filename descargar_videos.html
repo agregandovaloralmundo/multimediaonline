@@ -314,18 +314,19 @@
 
       function ejecutarPasoInstalar() {
         setSemaforo('amarillo');
-        // El navegador no puede ejecutar .bat ni mover archivos directo a C:\, pero sí descarga el instalador y habilita el Paso 3
         dispararDescargaArchivo("instalar_y_arrancar.bat", "instalar_y_arrancar.bat");
         habilitarBoton(btnPasoEncender, true, 'btn-light');
 
         Swal.fire({
           icon: 'info',
           title: 'Instalador listo en Descargas',
-          toast: true,
-          position: 'top-end',
-          showConfirmButton: false,
-          timer: 3500,
-          text: 'Abrí instalar_y_arrancar.bat para armar C:\\AVM_MultimediaOnline y luego pulsá 3. Encender servidor.'
+          html: `
+            <div style="text-align:left; font-size:0.95rem; color:#1e293b;">
+              <p>Se descargó <b>instalar_y_arrancar.bat</b> en tu carpeta <b>Descargas</b>.</p>
+              <p class="mb-0">Abrilo para armar <code>C:\\AVM_MultimediaOnline</code>, copiar los archivos e instalar lo necesario, y luego pulsá <b>3. Encender servidor</b>.</p>
+            </div>
+          `,
+          confirmButtonText: 'Entendido'
         });
       }
 
@@ -340,11 +341,8 @@
               Swal.fire({
                 icon: 'success',
                 title: 'Servidor en VERDE',
-                toast: true,
-                position: 'top-end',
-                showConfirmButton: false,
-                timer: 2500,
-                text: 'Listo para descargar.'
+                text: 'El servidor local está encendido y listo para descargar.',
+                confirmButtonText: 'Entendido'
               });
             }
             return true;
@@ -362,7 +360,8 @@
                 <p>El servidor local en <code>127.0.0.1:5000</code> aún no está encendido.</p>
                 <p class="mb-0">Ejecutá <b>instalar_y_arrancar.bat</b> (o <b>arrancar_backend.bat</b>) para abrir la ventana negra del servidor Python y volvé a pulsar <b>3. Encender servidor</b>.</p>
               </div>
-            `
+            `,
+            confirmButtonText: 'Entendido'
           });
         }
         return false;
@@ -451,7 +450,8 @@
           Swal.fire({
             icon: 'warning',
             title: 'Servidor no está en VERDE',
-            text: 'Asegurate de tener ejecutando instalar_y_arrancar.bat o arrancar_backend.bat y pulsá 3. Encender servidor.'
+            text: 'Asegurate de tener ejecutando instalar_y_arrancar.bat o arrancar_backend.bat y pulsá 3. Encender servidor.',
+            confirmButtonText: 'Entendido'
           });
           return;
         }
