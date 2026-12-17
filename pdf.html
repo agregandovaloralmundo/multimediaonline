@@ -236,6 +236,67 @@
       overflow: hidden;
     }
 
+    /* Cuadrícula de miniaturas seleccionables para Rotar PDF */
+    .rotate-pages-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 0.65rem;
+      max-height: 265px;
+      overflow-y: auto;
+      background-color: #e2e8f0;
+      border-radius: 8px;
+      padding: 0.65rem;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .rotate-page-card {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 0.35rem;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .rotate-page-card.selected {
+      border-color: #7c3aed;
+      background-color: #f5f3ff;
+      box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.22);
+    }
+
+    .rotate-canvas-box {
+      width: 100%;
+      height: 108px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #f8fafc;
+      border-radius: 6px;
+      margin-bottom: 0.3rem;
+    }
+
+    .rotate-canvas-box canvas {
+      max-width: 92%;
+      max-height: 92%;
+      width: auto;
+      height: auto;
+      transition: transform 0.2s ease;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+      background: #ffffff;
+    }
+
+    .rotate-page-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
     /* Lista vertical estándar para otras herramientas */
     .file-list {
       max-height: 110px;
@@ -391,7 +452,7 @@
               <i class="fa-solid fa-rotate-right"></i>
             </div>
             <h5>Rotar PDF</h5>
-            <p>Gira las páginas de un PDF (90°, 180° o 270°).</p>
+            <p>Gira una página específica, varias seleccionadas o todo el documento.</p>
           </div>
           <button type="button" class="btn text-white w-100 fw-semibold" style="background-color:#7c3aed;">
             <i class="fa-solid fa-rotate me-1"></i> Rotar Páginas
@@ -470,6 +531,11 @@
   let pdfJsDocRead = null;
   let modoGrandeRead = false;
   let paginasRenderizadasRead = new Set();
+
+  // Estado para Rotar PDF (selección individual o múltiple)
+  let totalPaginasRotate = 0;
+  let rotacionesPorPagina = [];
+  let paginasSeleccionadasRotate = new Set();
 
   const dropZone = document.getElementById("dropZone");
   const fileInput = document.getElementById("pdfFileInput");
@@ -600,12 +666,36 @@
       multiple: false,
       ocultarBotonDescargar: false,
       extraHtml: `
-        <label class="form-label fw-semibold small mb-1" for="rotateAngle">Ángulo de rotación:</label>
-        <select id="rotateAngle" class="form-select form-select-sm">
-          <option value="90">90° (derecha)</option>
-          <option value="180">180° (invertir)</option>
-          <option value="270">270° (izquierda)</option>
-        </select>
+        <div id="rotateInfoPanel" class="alert alert-secondary py-1 px-2 mb-1 small d-none"></div>
+
+        <div id="rotateControlsBox" class="d-none">
+          <div class="small text-muted mb-1">
+            <i class="fa-regular fa-hand-pointer me-1 text-primary"></i>
+            En PC: usá <strong>Ctrl + clic</strong> para marcar varias páginas separadas. En teléfono: tocá cada miniatura.
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-2">
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn btn-outline-secondary" onclick="seleccionarTodasRotate(true)">Todas</button>
+              <button type="button" class="btn btn-outline-secondary" onclick="seleccionarTodasRotate(false)">Ninguna</button>
+              <span class="btn btn-light border disabled text-dark fw-semibold" id="rotateSelectedBadge">0 marcadas</span>
+            </div>
+
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn text-white" style="background-color:#7c3aed;" onclick="aplicarGiroSeleccion(-90)" title="Girar a la izquierda">
+                <i class="fa-solid fa-rotate-left me-1"></i> Izq
+              </button>
+              <button type="button" class="btn text-white" style="background-color:#7c3aed;" onclick="aplicarGiroSeleccion(90)" title="Girar a la derecha">
+                <i class="fa-solid fa-rotate-right me-1"></i> Der
+              </button>
+              <button type="button" class="btn btn-outline-dark" onclick="aplicarGiroSeleccion(180)" title="Voltear 180°">
+                180°
+              </button>
+            </div>
+          </div>
+
+          <div id="rotatePagesGrid" class="rotate-pages-grid"></div>
+        </div>
       `
     }
   };
@@ -630,6 +720,10 @@
     pdfJsDocRead = null;
     modoGrandeRead = false;
     paginasRenderizadasRead.clear();
+
+    totalPaginasRotate = 0;
+    rotacionesPorPagina = [];
+    paginasSeleccionadasRotate.clear();
 
     const cfg = configHerramientas[tipo];
 
@@ -687,9 +781,142 @@
       await prepararVisorContinuo("split", archivosSeleccionados[0]);
     } else if (herramientaActual === "read" && archivosSeleccionados[0]) {
       await prepararVisorContinuo("read", archivosSeleccionados[0]);
+    } else if (herramientaActual === "rotate" && archivosSeleccionados[0]) {
+      await prepararCuadriculaRotate(archivosSeleccionados[0]);
     }
   }
 
+  // --- ROTAR PDF CON SELECCIÓN DE PÁGINAS ---
+  async function prepararCuadriculaRotate(file) {
+    const infoPanel = document.getElementById("rotateInfoPanel");
+    const controlsBox = document.getElementById("rotateControlsBox");
+    const grid = document.getElementById("rotatePagesGrid");
+    if (!infoPanel || !controlsBox || !grid) return;
+
+    infoPanel.classList.remove("d-none");
+    infoPanel.className = "alert alert-secondary py-1 px-2 mb-1 small";
+    infoPanel.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Cargando miniaturas...`;
+    grid.innerHTML = "";
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const { PDFDocument } = PDFLib;
+      const pdfDoc = await PDFDocument.load(arrayBuffer.slice(0));
+      totalPaginasRotate = pdfDoc.getPageCount();
+      rotacionesPorPagina = new Array(totalPaginasRotate).fill(0);
+      paginasSeleccionadasRotate.clear();
+
+      infoPanel.className = "alert alert-success py-1 px-2 mb-1 small";
+      infoPanel.textContent = `${totalPaginasRotate} ${totalPaginasRotate === 1 ? "página" : "páginas"}.`;
+
+      controlsBox.classList.remove("d-none");
+      actualizarBadgeRotate();
+
+      if (window.pdfjsLib) {
+        const doc = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+        for (let p = 1; p <= totalPaginasRotate; p++) {
+          const idx = p - 1;
+          const card = document.createElement("div");
+          card.className = "rotate-page-card";
+          card.dataset.index = String(idx);
+          card.innerHTML = `
+            <div class="rotate-canvas-box">
+              <canvas id="rotateThumb_${idx}"></canvas>
+            </div>
+            <div class="rotate-page-meta">
+              <span>Pág. ${p}</span>
+              <span class="badge bg-secondary" id="rotateAngleBadge_${idx}">0°</span>
+            </div>
+          `;
+
+          card.addEventListener("click", (e) => {
+            if (e.ctrlKey || e.metaKey || ("ontouchstart" in window)) {
+              if (paginasSeleccionadasRotate.has(idx)) {
+                paginasSeleccionadasRotate.delete(idx);
+              } else {
+                paginasSeleccionadasRotate.add(idx);
+              }
+            } else {
+              if (paginasSeleccionadasRotate.has(idx) && paginasSeleccionadasRotate.size === 1) {
+                paginasSeleccionadasRotate.clear();
+              } else {
+                paginasSeleccionadasRotate.clear();
+                paginasSeleccionadasRotate.add(idx);
+              }
+            }
+            refrescarEstilosSeleccionRotate();
+          });
+
+          grid.appendChild(card);
+
+          const page = await doc.getPage(p);
+          const vp = page.getViewport({ scale: 0.25 });
+          const canvas = document.getElementById(`rotateThumb_${idx}`);
+          if (canvas) {
+            canvas.width = vp.width;
+            canvas.height = vp.height;
+            await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+          }
+        }
+      }
+    } catch (err) {
+      totalPaginasRotate = 0;
+      controlsBox.classList.add("d-none");
+      infoPanel.className = "alert alert-danger py-1 px-2 mb-1 small";
+      infoPanel.textContent = "No se pudo abrir el PDF.";
+    }
+  }
+
+  function refrescarEstilosSeleccionRotate() {
+    document.querySelectorAll(".rotate-page-card").forEach((card) => {
+      const idx = parseInt(card.dataset.index, 10);
+      card.classList.toggle("selected", paginasSeleccionadasRotate.has(idx));
+    });
+    actualizarBadgeRotate();
+  }
+
+  function actualizarBadgeRotate() {
+    const badge = document.getElementById("rotateSelectedBadge");
+    if (!badge) return;
+    const n = paginasSeleccionadasRotate.size;
+    badge.textContent = n === 0 ? "0 marcadas (gira todas)" : `${n} ${n === 1 ? "marcada" : "marcadas"}`;
+  }
+
+  function seleccionarTodasRotate(marcar) {
+    paginasSeleccionadasRotate.clear();
+    if (marcar) {
+      for (let i = 0; i < totalPaginasRotate; i++) {
+        paginasSeleccionadasRotate.add(i);
+      }
+    }
+    refrescarEstilosSeleccionRotate();
+  }
+
+  function aplicarGiroSeleccion(deltaGrados) {
+    if (totalPaginasRotate === 0) return;
+
+    const objetivos =
+      paginasSeleccionadasRotate.size > 0
+        ? Array.from(paginasSeleccionadasRotate)
+        : Array.from({ length: totalPaginasRotate }, (_, i) => i);
+
+    objetivos.forEach((idx) => {
+      const nuevo = (rotacionesPorPagina[idx] + deltaGrados + 360) % 360;
+      rotacionesPorPagina[idx] = nuevo;
+
+      const canvas = document.getElementById(`rotateThumb_${idx}`);
+      if (canvas) {
+        canvas.style.transform = `rotate(${nuevo}deg)`;
+      }
+      const badge = document.getElementById(`rotateAngleBadge_${idx}`);
+      if (badge) {
+        badge.textContent = `${nuevo}°`;
+        badge.className = nuevo === 0 ? "badge bg-secondary" : "badge bg-primary";
+      }
+    });
+  }
+
+  // --- REORDENAR EN UNIR PDF ---
   function moverArchivo(fromIdx, toIdx) {
     if (
       fromIdx === null || toIdx === null ||
@@ -704,6 +931,7 @@
     renderizarListaArchivos();
   }
 
+  // --- VISOR CONTINUO (LEER Y DIVIDIR) ---
   async function prepararVisorContinuo(modo, file) {
     const isRead = modo === "read";
     const infoPanel = document.getElementById(isRead ? "readInfoPanel" : "splitInfoPanel");
@@ -1019,6 +1247,12 @@
         box.classList.add("d-none");
       }
       document.getElementById("readInfoPanel")?.classList.add("d-none");
+    } else if (herramientaActual === "rotate") {
+      totalPaginasRotate = 0;
+      rotacionesPorPagina = [];
+      paginasSeleccionadasRotate.clear();
+      document.getElementById("rotateControlsBox")?.classList.add("d-none");
+      document.getElementById("rotateInfoPanel")?.classList.add("d-none");
     }
   }
 
@@ -1066,7 +1300,6 @@
           <div class="merge-thumb-name" title="${file.name}">${file.name}</div>
         `;
 
-        // Arrastre con mouse
         card.addEventListener("dragstart", () => {
           indiceArrastrado = idx;
           card.classList.add("dragging");
@@ -1098,7 +1331,6 @@
           indiceArrastrado = null;
         });
 
-        // Arrastre con dedo (táctil en teléfono)
         card.addEventListener("touchstart", (e) => {
           if (e.target.closest("button")) return;
           indiceTactilOrigen = idx;
@@ -1234,10 +1466,12 @@
       } else if (herramientaActual === "rotate") {
         const buffer = await archivosSeleccionados[0].arrayBuffer();
         const pdfDoc = await PDFDocument.load(buffer);
-        const angle = parseInt(document.getElementById("rotateAngle").value, 10) || 90;
-        pdfDoc.getPages().forEach((page) => {
-          const actual = page.getRotation().angle;
-          page.setRotation(degrees((actual + angle) % 360));
+        pdfDoc.getPages().forEach((page, idx) => {
+          const giroExtra = rotacionesPorPagina[idx] || 0;
+          if (giroExtra !== 0) {
+            const actual = page.getRotation().angle;
+            page.setRotation(degrees((actual + giroExtra) % 360));
+          }
         });
         const bytes = await pdfDoc.save();
         descargarBytes(bytes, "pdf-rotado-avm.pdf");
