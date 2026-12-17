@@ -558,7 +558,7 @@
         <!-- Lista horizontal con miniaturas (Unir PDF / Imágenes a PDF) -->
         <div id="mergeHorizontalStrip" class="merge-horizontal-strip d-none"></div>
 
-        <!-- Editor de recorte / giro / modo escáner para Imágenes a PDF -->
+        <!-- Editor de recorte / giro / claridad / modo escáner para Imágenes a PDF -->
         <div id="scanEditorBox" class="scan-editor-box d-none">
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
             <span class="small fw-bold text-dark" id="scanEditTitle">Ajustar foto #1</span>
@@ -577,6 +577,15 @@
 
           <div class="scan-preview-stage">
             <canvas id="scanPreviewCanvas"></canvas>
+          </div>
+
+          <div class="row g-2 small mb-1">
+            <div class="col-12">
+              <label class="form-label mb-0" for="brightnessSlider">
+                Claridad / Brillo: <strong id="brightnessValueLabel">100%</strong>
+              </label>
+              <input type="range" class="form-range" id="brightnessSlider" min="60" max="150" value="100" oninput="actualizarClaridadFoto()" />
+            </div>
           </div>
 
           <div class="row g-2 small">
@@ -816,8 +825,19 @@
     }
   };
 
+  function obtenerSelloFechaHoraMilitar() {
+    const ahora = new Date();
+    const yyyy = String(ahora.getFullYear());
+    const mm = String(ahora.getMonth() + 1).padStart(2, "0");
+    const dd = String(ahora.getDate()).padStart(2, "0");
+    const hh = String(ahora.getHours()).padStart(2, "0");
+    const mi = String(ahora.getMinutes()).padStart(2, "0");
+    const ss = String(ahora.getSeconds()).padStart(2, "0");
+    return `${yyyy}${mm}${dd}_${hh}${mi}${ss}`;
+  }
+
   function crearAjusteFotoPorDefecto() {
-    return { rotate: 0, top: 0, bottom: 0, left: 0, right: 0, scanMode: false };
+    return { rotate: 0, top: 0, bottom: 0, left: 0, right: 0, scanMode: false, brightness: 100 };
   }
 
   function abrirCamaraFoto() {
@@ -939,7 +959,10 @@
 
   function cargarControlesFotoActiva() {
     const aj = ajustesFotos[fotoActivaIdx] || crearAjusteFotoPorDefecto();
+    const br = typeof aj.brightness === "number" ? aj.brightness : 100;
     document.getElementById("scanEditTitle").textContent = `Ajustar foto #${fotoActivaIdx + 1}`;
+    document.getElementById("brightnessSlider").value = br;
+    document.getElementById("brightnessValueLabel").textContent = `${br}%`;
     document.getElementById("cropTop").value = aj.top;
     document.getElementById("cropBottom").value = aj.bottom;
     document.getElementById("cropLeft").value = aj.left;
@@ -972,6 +995,14 @@
     if (!ajustesFotos[fotoActivaIdx]) return;
     ajustesFotos[fotoActivaIdx].scanMode = !ajustesFotos[fotoActivaIdx].scanMode;
     cargarControlesFotoActiva();
+    renderizarVistaPreviaFotoActiva();
+  }
+
+  function actualizarClaridadFoto() {
+    if (!ajustesFotos[fotoActivaIdx]) return;
+    const val = parseInt(document.getElementById("brightnessSlider").value, 10) || 100;
+    ajustesFotos[fotoActivaIdx].brightness = val;
+    document.getElementById("brightnessValueLabel").textContent = `${val}%`;
     renderizarVistaPreviaFotoActiva();
   }
 
@@ -1051,10 +1082,11 @@
     oCtx.fillStyle = "#ffffff";
     oCtx.fillRect(0, 0, outW, outH);
 
+    const brFactor = (typeof ajuste.brightness === "number" ? ajuste.brightness : 100) / 100;
     if (ajuste.scanMode) {
-      oCtx.filter = "contrast(1.45) brightness(1.12)";
+      oCtx.filter = `contrast(1.45) brightness(${(1.12 * brFactor).toFixed(3)})`;
     } else {
-      oCtx.filter = "none";
+      oCtx.filter = `brightness(${brFactor.toFixed(3)})`;
     }
     oCtx.drawImage(rotCanvas, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
     oCtx.filter = "none";
@@ -1742,6 +1774,7 @@
 
     try {
       const { PDFDocument, degrees } = PDFLib;
+      const sello = obtenerSelloFechaHoraMilitar();
 
       if (herramientaActual === "merge") {
         if (archivosSeleccionados.length < 2) {
@@ -1755,7 +1788,7 @@
           paginas.forEach((p) => pdfFinal.addPage(p));
         }
         const bytes = await pdfFinal.save();
-        descargarBytes(bytes, "pdf-unido-avm.pdf");
+        descargarBytes(bytes, `pdf-unido-avm_${sello}.pdf`);
 
       } else if (herramientaActual === "split") {
         validarYNormalizarRango("from");
@@ -1779,7 +1812,7 @@
         const paginas = await pdfNuevo.copyPages(pdfOrigen, indices);
         paginas.forEach((p) => pdfNuevo.addPage(p));
         const bytes = await pdfNuevo.save();
-        descargarBytes(bytes, `pdf-paginas-${desde}-a-${hasta}-avm.pdf`);
+        descargarBytes(bytes, `pdf-paginas-${desde}-a-${hasta}-avm_${sello}.pdf`);
 
       } else if (herramientaActual === "img2pdf") {
         const pdfDoc = await PDFDocument.create();
@@ -1792,7 +1825,7 @@
           page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
         }
         const bytes = await pdfDoc.save();
-        descargarBytes(bytes, "imagenes-a-pdf-avm.pdf");
+        descargarBytes(bytes, `imagenes-a-pdf-avm_${sello}.pdf`);
 
       } else if (herramientaActual === "rotate") {
         const buffer = await archivosSeleccionados[0].arrayBuffer();
@@ -1805,7 +1838,7 @@
           }
         });
         const bytes = await pdfDoc.save();
-        descargarBytes(bytes, "pdf-rotado-avm.pdf");
+        descargarBytes(bytes, `pdf-rotado-avm_${sello}.pdf`);
       }
 
       Swal.fire({
