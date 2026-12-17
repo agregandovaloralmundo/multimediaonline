@@ -558,7 +558,7 @@
         <!-- Lista horizontal con miniaturas (Unir PDF / Imágenes a PDF) -->
         <div id="mergeHorizontalStrip" class="merge-horizontal-strip d-none"></div>
 
-        <!-- Editor de recorte / giro / claridad / modo escáner / modos Documento vs Lienzo -->
+        <!-- Editor de recorte / giro / claridad / modo escáner / quitar fondo / modos Documento vs Lienzo -->
         <div id="scanEditorBox" class="scan-editor-box d-none">
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
             <span class="small fw-bold text-dark" id="scanEditTitle">Ajustar foto #1</span>
@@ -571,6 +571,9 @@
               </button>
               <button type="button" class="btn btn-outline-dark" onclick="resetearAjustesFoto()" title="Resetear ajustes">
                 <i class="fa-solid fa-rotate"></i>
+              </button>
+              <button type="button" class="btn btn-outline-danger" id="btnRemoveBg" onclick="quitarFondoFotoActiva()" title="Quitar fondo con IA">
+                <i class="fa-solid fa-eraser me-1"></i> Quitar fondo
               </button>
               <button type="button" class="btn btn-outline-primary" id="btnScanModeToggle" onclick="alternarModoEscannerFoto()">
                 <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Modo Escáner: OFF
@@ -683,6 +686,7 @@
   let indiceArrastrado = null;
   let indiceTactilOrigen = null;
   let indiceTactilDestino = null;
+  let removeBackgroundFn = null;
 
   // Estado para Dividir / Extraer
   let totalPaginasSplit = 0;
@@ -1142,6 +1146,83 @@
     document.getElementById("cropLeftVal").textContent = `${l}%`;
     document.getElementById("cropRightVal").textContent = `${r}%`;
     renderizarVistaPreviaFotoActiva();
+  }
+
+  async function quitarFondoFotoActiva() {
+    const file = archivosSeleccionados[fotoActivaIdx];
+    if (!file) return;
+
+    let segundos = 0;
+    let timerId = null;
+
+    Swal.fire({
+      title: "Quitando fondo con IA",
+      html: `Espere un momento mientras la inteligencia artificial carga el removedor de fondo...<br><br><strong>Tiempo transcurrido: <span id="bgTimerSec">0</span>s</strong>`,
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      showConfirmButton: false,
+      didOpen: () => {
+        Swal.showLoading();
+        timerId = setInterval(() => {
+          segundos += 1;
+          const el = document.getElementById("bgTimerSec");
+          if (el) el.textContent = String(segundos);
+        }, 1000);
+      }
+    });
+
+    try {
+      if (!removeBackgroundFn) {
+        const mod = await import("https://esm.sh/@imgly/background-removal@1.4.5");
+        removeBackgroundFn = mod.removeBackground || mod.default;
+      }
+
+      if (typeof removeBackgroundFn !== "function") {
+        throw new Error("No se pudo inicializar el removedor de fondo.");
+      }
+
+      const blobSinFondo = await removeBackgroundFn(file);
+      const imgBitmap = await createImageBitmap(blobSinFondo);
+
+      // Pintar sobre fondo blanco para que imprima limpio en PDF
+      const c = document.createElement("canvas");
+      c.width = imgBitmap.width;
+      c.height = imgBitmap.height;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(imgBitmap, 0, 0);
+      if (typeof imgBitmap.close === "function") imgBitmap.close();
+
+      const jpegBlob = await new Promise((resolve, reject) => {
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error("No se pudo exportar la imagen sin fondo."))), "image/jpeg", 0.94);
+      });
+
+      const baseName = file.name.replace(/\.[^.]+$/, "");
+      archivosSeleccionados[fotoActivaIdx] = new File([jpegBlob], `${baseName}_sinfondo.jpg`, { type: "image/jpeg" });
+
+      clearInterval(timerId);
+      Swal.close();
+
+      renderizarListaArchivos();
+      await renderizarVistaPreviaFotoActiva();
+
+      Swal.fire({
+        toast: true,
+        position: "top-end",
+        icon: "success",
+        title: `Fondo removido en ${segundos}s`,
+        showConfirmButton: false,
+        timer: 3000
+      });
+    } catch (err) {
+      clearInterval(timerId);
+      Swal.fire({
+        icon: "error",
+        title: "No se pudo quitar el fondo",
+        text: err.message || "El dispositivo no tuvo memoria suficiente o falló la descarga del modelo."
+      });
+    }
   }
 
   async function cargarImagenRespetandoOrientacion(file) {
