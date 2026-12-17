@@ -277,7 +277,7 @@
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      max-height: 260px;
+      max-height: 300px;
       overflow: auto;
       -webkit-overflow-scrolling: touch;
       margin-bottom: 0.5rem;
@@ -581,10 +581,10 @@
           <!-- Selector de los 2 modos: Foto a Documento (completa) vs Lienzo Carta -->
           <div class="btn-group btn-group-sm w-100 mb-2" role="group">
             <button type="button" class="btn btn-warning text-dark fw-semibold active" id="btnModoDocumento" onclick="cambiarModoSalidaImg2Pdf('doc')">
-              <i class="fa-solid fa-file-lines me-1"></i> Modo Foto a Documento (completa)
+              <i class="fa-solid fa-file-lines me-1"></i> Documento (completa)
             </button>
             <button type="button" class="btn btn-outline-secondary fw-semibold" id="btnModoLienzo" onclick="cambiarModoSalidaImg2Pdf('canvas')">
-              <i class="fa-solid fa-vector-square me-1"></i> Modo Lienzo Carta
+              <i class="fa-solid fa-vector-square me-1"></i> Carta
             </button>
           </div>
 
@@ -597,7 +597,7 @@
             <div class="row g-2 small mb-1 align-items-center">
               <div class="col-12 col-sm-7">
                 <label class="form-label mb-0" for="pdfPageLayout">Formato de hoja Carta:</label>
-                <select id="pdfPageLayout" class="form-select form-select-sm">
+                <select id="pdfPageLayout" class="form-select form-select-sm" onchange="renderizarVistaPreviaFotoActiva()">
                   <option value="letter1">Hoja Carta Vertical (1 por página)</option>
                   <option value="letter1_land">Hoja Carta Horizontal (1 por página)</option>
                   <option value="letter2" selected>Hoja Carta Vertical (2 por página — ideal Cédula)</option>
@@ -904,6 +904,9 @@
     if (lienzoControlsWrap) {
       lienzoControlsWrap.classList.toggle("d-none", modoSalidaImg2Pdf !== "canvas");
     }
+    if (archivosSeleccionados.length > 0) {
+      renderizarVistaPreviaFotoActiva();
+    }
   }
 
   function abrirCamaraFoto() {
@@ -1077,6 +1080,7 @@
     if (!ajustesFotos[fotoActivaIdx]) return;
     ajustesFotos[fotoActivaIdx].align = align;
     cargarControlesFotoActiva();
+    renderizarVistaPreviaFotoActiva();
   }
 
   function actualizarEscalaFoto() {
@@ -1084,6 +1088,7 @@
     const val = parseInt(document.getElementById("scaleSlider").value, 10) || 60;
     ajustesFotos[fotoActivaIdx].scale = val;
     document.getElementById("scaleValueLabel").textContent = `${val}%`;
+    renderizarVistaPreviaFotoActiva();
   }
 
   function resetearAjustesFoto() {
@@ -1160,7 +1165,7 @@
     });
   }
 
-  async function renderizarFotoProcesadaEnCanvas(file, ajuste, canvasEl, maxSide = 1600) {
+  async function construirCanvasFotoProcesada(file, ajuste, maxSide = 1600) {
     const source = await cargarImagenRespetandoOrientacion(file);
     const srcW = source.width;
     const srcH = source.height;
@@ -1200,9 +1205,10 @@
       outH = Math.round(outH * factor);
     }
 
-    canvasEl.width = outW;
-    canvasEl.height = outH;
-    const oCtx = canvasEl.getContext("2d");
+    const outCanvas = document.createElement("canvas");
+    outCanvas.width = outW;
+    outCanvas.height = outH;
+    const oCtx = outCanvas.getContext("2d");
     oCtx.fillStyle = "#ffffff";
     oCtx.fillRect(0, 0, outW, outH);
 
@@ -1214,6 +1220,13 @@
     }
     oCtx.drawImage(rotCanvas, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
     oCtx.filter = "none";
+    return outCanvas;
+  }
+
+  function calcularXEnHoja(pageW, drawW, margin, align) {
+    if (align === "left") return margin;
+    if (align === "right") return pageW - margin - drawW;
+    return (pageW - drawW) / 2;
   }
 
   async function renderizarVistaPreviaFotoActiva() {
@@ -1221,7 +1234,98 @@
     const aj = ajustesFotos[fotoActivaIdx] || crearAjusteFotoPorDefecto();
     const prevCanvas = document.getElementById("scanPreviewCanvas");
     if (!file || !prevCanvas) return;
-    await renderizarFotoProcesadaEnCanvas(file, aj, prevCanvas, 900);
+
+    const fotoCanvas = await construirCanvasFotoProcesada(file, aj, 900);
+
+    if (modoSalidaImg2Pdf !== "canvas") {
+      prevCanvas.width = fotoCanvas.width;
+      prevCanvas.height = fotoCanvas.height;
+      const ctx = prevCanvas.getContext("2d");
+      ctx.drawImage(fotoCanvas, 0, 0);
+      return;
+    }
+
+    const layout = document.getElementById("pdfPageLayout")?.value || "letter2";
+    const isLand = layout === "letter1_land" || layout === "letter2_land";
+    const pageW = isLand ? 792 : 612;
+    const pageH = isLand ? 612 : 792;
+    const margin = 36;
+    const previewScale = 0.42;
+
+    prevCanvas.width = Math.round(pageW * previewScale);
+    prevCanvas.height = Math.round(pageH * previewScale);
+    const ctx = prevCanvas.getContext("2d");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, prevCanvas.width, prevCanvas.height);
+
+    const scalePct = (typeof aj.scale === "number" ? aj.scale : 60) / 100;
+
+    if (layout === "letter2" || layout === "letter2_land") {
+      const slotH = (pageH - margin * 3) / 2;
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.strokeRect(
+        margin * previewScale,
+        margin * previewScale,
+        (pageW - margin * 2) * previewScale,
+        slotH * previewScale
+      );
+      ctx.strokeRect(
+        margin * previewScale,
+        (margin * 2 + slotH) * previewScale,
+        (pageW - margin * 2) * previewScale,
+        slotH * previewScale
+      );
+      ctx.restore();
+
+      const maxW = (pageW - margin * 2) * scalePct;
+      const maxH = slotH * scalePct;
+      const fit = Math.min(maxW / fotoCanvas.width, maxH / fotoCanvas.height);
+      const drawW = fotoCanvas.width * fit;
+      const drawH = fotoCanvas.height * fit;
+      const x = calcularXEnHoja(pageW, drawW, margin, aj.align);
+      const y = margin + (slotH - drawH) / 2;
+
+      ctx.drawImage(
+        fotoCanvas,
+        x * previewScale,
+        y * previewScale,
+        drawW * previewScale,
+        drawH * previewScale
+      );
+    } else if (layout === "letter_flow") {
+      const maxW = (pageW - margin * 2) * scalePct;
+      const fit = maxW / fotoCanvas.width;
+      const drawW = fotoCanvas.width * fit;
+      const drawH = Math.min(fotoCanvas.height * fit, pageH - margin * 2);
+      const x = calcularXEnHoja(pageW, drawW, margin, aj.align);
+
+      ctx.drawImage(
+        fotoCanvas,
+        x * previewScale,
+        margin * previewScale,
+        drawW * previewScale,
+        drawH * previewScale
+      );
+    } else {
+      const maxW = (pageW - margin * 2) * scalePct;
+      const maxH = (pageH - margin * 2) * scalePct;
+      const fit = Math.min(maxW / fotoCanvas.width, maxH / fotoCanvas.height);
+      const drawW = fotoCanvas.width * fit;
+      const drawH = fotoCanvas.height * fit;
+      const x = calcularXEnHoja(pageW, drawW, margin, aj.align);
+      const y = (pageH - drawH) / 2;
+
+      ctx.drawImage(
+        fotoCanvas,
+        x * previewScale,
+        y * previewScale,
+        drawW * previewScale,
+        drawH * previewScale
+      );
+    }
   }
 
   // --- ROTAR PDF CON SELECCIÓN DE PÁGINAS ---
@@ -1865,20 +1969,13 @@
   }
 
   async function exportarFotoAJpegBytes(file, ajuste) {
-    const tempCanvas = document.createElement("canvas");
-    await renderizarFotoProcesadaEnCanvas(file, ajuste || crearAjusteFotoPorDefecto(), tempCanvas, 2200);
+    const tempCanvas = await construirCanvasFotoProcesada(file, ajuste || crearAjusteFotoPorDefecto(), 2200);
     return new Promise((resolve, reject) => {
       tempCanvas.toBlob(async (blob) => {
         if (!blob) return reject(new Error("No se pudo procesar la foto."));
         resolve(await blob.arrayBuffer());
       }, "image/jpeg", 0.92);
     });
-  }
-
-  function calcularXEnHoja(pageW, drawW, margin, align) {
-    if (align === "left") return margin;
-    if (align === "right") return pageW - margin - drawW;
-    return (pageW - drawW) / 2;
   }
 
   function descargarBytes(bytes, nombreArchivo) {
@@ -1949,7 +2046,6 @@
         const MARGIN = 36;
 
         if (modoSalidaImg2Pdf === "doc") {
-          // Modo Foto a Documento (completa): agarra el documento completo a su tamaño
           for (let i = 0; i < archivosSeleccionados.length; i++) {
             const file = archivosSeleccionados[i];
             const ajuste = ajustesFotos[i] || crearAjusteFotoPorDefecto();
@@ -1959,7 +2055,6 @@
             page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
           }
         } else {
-          // Modo Lienzo Carta
           const layout = document.getElementById("pdfPageLayout")?.value || "letter2";
           const isLand = layout === "letter1_land" || layout === "letter2_land";
           const PAGE_W = isLand ? 792 : 612;
