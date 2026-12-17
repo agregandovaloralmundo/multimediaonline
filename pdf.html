@@ -129,12 +129,12 @@
       }
     }
 
-    /* Zona Drag & Drop */
+    /* Zona Drag & Drop compacta */
     .drop-zone {
       border: 2px dashed #93c5fd;
       background-color: #f0f9ff;
-      border-radius: 12px;
-      padding: 1.35rem 1rem;
+      border-radius: 10px;
+      padding: 0.75rem 0.75rem;
       text-align: center;
       cursor: pointer;
       transition: background-color 0.2s ease, border-color 0.2s ease;
@@ -147,82 +147,73 @@
     }
 
     .drop-zone i {
-      font-size: 1.9rem;
+      font-size: 1.35rem;
       color: #0d6efd;
-      margin-bottom: 0.35rem;
+      margin-bottom: 0.15rem;
     }
 
     .file-list {
-      max-height: 130px;
+      max-height: 95px;
       overflow-y: auto;
-      margin-top: 0.7rem;
+      margin-top: 0.5rem;
     }
 
-    /* Visor de páginas (modo chiquitito y modo ampliado / pantalla completa) */
-    .split-preview-box {
+    /* Visor continuo (ruedita o dedo) + modo grande */
+    .viewer-box {
       background-color: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
-      padding: 0.75rem;
-      margin-top: 0.75rem;
+      padding: 0.55rem;
+      margin-top: 0.5rem;
     }
 
-    .split-canvas-wrap {
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      background-color: #e2e8f0;
-      border-radius: 8px;
-      padding: 0.6rem;
-      max-height: 230px;
-      overflow: auto;
-    }
-
-    .reader-box {
-      background-color: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 0.75rem;
-      margin-top: 0.75rem;
-    }
-
-    .reader-box.expanded-mode {
+    .viewer-box.expanded-mode {
       position: fixed;
-      inset: 0.75rem;
-      z-index: 2000;
+      inset: 0.5rem;
+      z-index: 2050;
       margin-top: 0;
       background-color: #1e293b;
       color: #f8fafc;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
     }
 
-    .reader-canvas-wrap {
+    .viewer-stream-wrap {
       display: flex;
-      justify-content: center;
-      align-items: flex-start;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.7rem;
       background-color: #e2e8f0;
       border-radius: 8px;
-      padding: 0.6rem;
-      max-height: 240px;
-      overflow: auto;
+      padding: 0.55rem;
+      max-height: 270px;
+      overflow-y: auto;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
-    .reader-box.expanded-mode .reader-canvas-wrap {
+    .viewer-box.expanded-mode .viewer-stream-wrap {
       flex: 1;
       min-height: 0;
       max-height: none;
       background-color: #0f172a;
-      align-items: center;
     }
 
-    .split-canvas-wrap canvas,
-    .reader-canvas-wrap canvas {
+    .pdf-page-slot {
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .pdf-page-slot canvas {
+      display: block;
       max-width: none;
       height: auto;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
-      background: #ffffff;
     }
   </style>
 </head>
@@ -238,7 +229,7 @@
     <div class="text-center pdf-header-block">
       <h1 class="h3 fw-bold text-primary mb-1">Herramientas de PDF</h1>
       <p class="text-muted mb-0">
-        Selecciona la herramienta que necesitas. Todo se procesa en tu propio dispositivo, de forma privada y sin subir tus archivos a internet.
+        Todo se procesa en tu dispositivo, de forma privada y sin subir archivos a internet.
       </p>
     </div>
 
@@ -251,7 +242,7 @@
               <i class="fa-solid fa-book-open-reader"></i>
             </div>
             <h5>Leer PDF</h5>
-            <p>Abre el PDF en un visor rápido en chiquitito o en grande para leerlo sin que otros programas lo capturen.</p>
+            <p>Lee el PDF con desplazamiento continuo o en grande sin que otros programas lo capturen.</p>
           </div>
           <button type="button" class="btn text-white w-100 fw-semibold" style="background-color:#0891b2;">
             <i class="fa-solid fa-eye me-1"></i> Leer PDF
@@ -267,7 +258,7 @@
               <i class="fa-solid fa-object-group"></i>
             </div>
             <h5>Unir PDF</h5>
-            <p>Combina dos o más archivos PDF en un solo documento en el orden que prefieras.</p>
+            <p>Combina dos o más archivos PDF en un solo documento.</p>
           </div>
           <button type="button" class="btn btn-primary w-100 fw-semibold">
             <i class="fa-solid fa-arrow-right-to-bracket me-1"></i> Abrir Unir PDF
@@ -283,7 +274,7 @@
               <i class="fa-solid fa-scissors"></i>
             </div>
             <h5>Dividir / Extraer</h5>
-            <p>Extrae un rango de páginas (de cuál a cuál) viendo cuántas páginas tiene y su vista previa.</p>
+            <p>Extrae un rango de páginas revisando el documento en el visor.</p>
           </div>
           <button type="button" class="btn btn-success w-100 fw-semibold">
             <i class="fa-solid fa-scissors me-1"></i> Abrir Dividir PDF
@@ -299,7 +290,7 @@
               <i class="fa-solid fa-images"></i>
             </div>
             <h5>Imágenes a PDF</h5>
-            <p>Convierte una o varias fotos (JPG o PNG) en un documento PDF listo para compartir.</p>
+            <p>Convierte fotos JPG o PNG en un solo archivo PDF.</p>
           </div>
           <button type="button" class="btn btn-warning w-100 fw-semibold text-dark">
             <i class="fa-solid fa-file-pdf me-1"></i> Convertir a PDF
@@ -315,7 +306,7 @@
               <i class="fa-solid fa-rotate-right"></i>
             </div>
             <h5>Rotar PDF</h5>
-            <p>Gira todas las páginas de un documento PDF escaneado de lado (90°, 180° o 270°).</p>
+            <p>Gira las páginas de un PDF (90°, 180° o 270°).</p>
           </div>
           <button type="button" class="btn text-white w-100 fw-semibold" style="background-color:#7c3aed;">
             <i class="fa-solid fa-rotate me-1"></i> Rotar Páginas
@@ -334,30 +325,27 @@
 <div class="modal fade" id="pdfToolModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
     <div class="modal-content border-0 shadow">
-      <div class="modal-header bg-primary text-white">
-        <h5 class="modal-title fw-bold" id="pdfModalTitle">Herramienta PDF</h5>
+      <div class="modal-header bg-primary text-white py-2">
+        <h5 class="modal-title fw-bold fs-6" id="pdfModalTitle">Herramienta PDF</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
-      <div class="modal-body">
-        <p class="text-muted small mb-3" id="pdfModalDesc"></p>
-
+      <div class="modal-body py-2 px-3">
         <!-- Zona arrastrar o clic -->
         <div id="dropZone" class="drop-zone">
           <i class="fa-solid fa-cloud-arrow-up"></i>
-          <div class="fw-semibold">Arrastra tus archivos aquí o haz clic para seleccionarlos</div>
-          <div class="small text-muted mt-1" id="dropZoneHint">Formatos permitidos: PDF</div>
+          <div class="fw-semibold small" id="dropZoneText">Arrastra aquí o haz clic para elegir</div>
           <input type="file" id="pdfFileInput" hidden />
         </div>
 
         <!-- Opciones extra (lector, rango de páginas o rotación) -->
-        <div id="extraOptions" class="mt-3 d-none"></div>
+        <div id="extraOptions" class="mt-2 d-none"></div>
 
         <!-- Lista de archivos seleccionados -->
         <ul id="selectedFilesList" class="list-group file-list"></ul>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
-        <button type="button" class="btn btn-primary fw-semibold" id="btnProcessPdf" onclick="procesarPDF()">
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+        <button type="button" class="btn btn-sm btn-primary fw-semibold" id="btnProcessPdf" onclick="procesarPDF()">
           <i class="fa-solid fa-download me-1"></i> Procesar y descargar
         </button>
       </div>
@@ -378,15 +366,19 @@
 
   // Estado para Dividir / Extraer
   let totalPaginasSplit = 0;
-  let paginaVistaPrevia = 1;
+  let paginaActualSplit = 1;
+  let zoomSplit = 0.6;
   let pdfJsDocSplit = null;
+  let modoGrandeSplit = false;
+  let paginasRenderizadasSplit = new Set();
 
   // Estado para Leer PDF
   let totalPaginasRead = 0;
   let paginaActualRead = 1;
   let zoomRead = 0.65;
   let pdfJsDocRead = null;
-  let modoPantallaCompletaRead = false;
+  let modoGrandeRead = false;
+  let paginasRenderizadasRead = new Set();
 
   const dropZone = document.getElementById("dropZone");
   const fileInput = document.getElementById("pdfFileInput");
@@ -397,54 +389,47 @@
   const configHerramientas = {
     read: {
       titulo: "Leer PDF en el navegador",
-      desc: "Carga o arrastra un PDF para verlo aquí mismo en tamaño reducido o ampliado / pantalla completa, sin que otros programas lo intercepten.",
-      hint: "Un solo archivo .pdf",
+      dropText: "Arrastra o haz clic para abrir PDF",
       accept: ".pdf,application/pdf",
       multiple: false,
       ocultarBotonDescargar: true,
       extraHtml: `
-        <div id="readInfoPanel" class="alert alert-info py-2 px-3 mb-2 small">
-          <i class="fa-solid fa-circle-info me-1"></i>
-          Selecciona o arrastra un archivo PDF para comenzar a leerlo.
-        </div>
+        <div id="readInfoPanel" class="alert alert-info py-1 px-2 mb-1 small d-none"></div>
 
-        <div id="readViewerBox" class="reader-box d-none">
-          <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-            <div class="btn-group btn-group-sm" role="group" aria-label="Navegar páginas del lector">
-              <button type="button" class="btn btn-outline-secondary" id="btnReadPrev" onclick="cambiarPaginaRead(-1)">
-                <i class="fa-solid fa-chevron-left"></i> Anterior
+        <div id="readViewerBox" class="viewer-box d-none">
+          <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn btn-outline-secondary" id="btnReadPrev" onclick="saltarPagina('read', -1)">
+                <i class="fa-solid fa-chevron-left"></i>
               </button>
               <span class="btn btn-light border disabled text-dark fw-semibold" id="readPageLabel">
-                Página 0 / 0
+                0 / 0
               </span>
-              <button type="button" class="btn btn-outline-secondary" id="btnReadNext" onclick="cambiarPaginaRead(1)">
-                Siguiente <i class="fa-solid fa-chevron-right"></i>
+              <button type="button" class="btn btn-outline-secondary" id="btnReadNext" onclick="saltarPagina('read', 1)">
+                <i class="fa-solid fa-chevron-right"></i>
               </button>
             </div>
 
-            <div class="btn-group btn-group-sm" role="group" aria-label="Zoom y pantalla completa">
-              <button type="button" class="btn btn-outline-secondary" onclick="ajustarZoomRead(-0.2)" title="Reducir">
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn btn-outline-secondary" onclick="ajustarZoom('read', -0.2)" title="Reducir">
                 <i class="fa-solid fa-magnifying-glass-minus"></i>
               </button>
-              <button type="button" class="btn btn-outline-secondary" onclick="ajustarZoomRead(0.25)" title="Ampliar">
+              <button type="button" class="btn btn-outline-secondary" onclick="ajustarZoom('read', 0.25)" title="Ampliar">
                 <i class="fa-solid fa-magnifying-glass-plus"></i>
               </button>
-              <button type="button" class="btn btn-primary" id="btnToggleExpandRead" onclick="alternarPantallaCompletaRead()">
+              <button type="button" class="btn btn-primary" id="btnToggleExpandRead" onclick="alternarModoGrande('read')">
                 <i class="fa-solid fa-up-right-and-down-left-from-center me-1"></i> Hacer grande
               </button>
             </div>
           </div>
 
-          <div class="reader-canvas-wrap" id="readCanvasWrap">
-            <canvas id="readPreviewCanvas"></canvas>
-          </div>
+          <div class="viewer-stream-wrap" id="readStreamWrap" onscroll="alHacerScrollVisor('read')"></div>
         </div>
       `
     },
     merge: {
       titulo: "Unir archivos PDF",
-      desc: "Agrega 2 o más archivos PDF. Se unirán en el orden que aparecen en la lista.",
-      hint: "Solo archivos .pdf (puedes seleccionar varios)",
+      dropText: "Arrastra o haz clic para elegir PDF",
       accept: ".pdf,application/pdf",
       multiple: true,
       ocultarBotonDescargar: false,
@@ -452,61 +437,60 @@
     },
     split: {
       titulo: "Dividir / Extraer páginas de un PDF",
-      desc: "Carga un PDF para ver cuántas páginas tiene, revisar una vista previa y elegir de cuál a cuál página extraer.",
-      hint: "Un solo archivo .pdf",
+      dropText: "Arrastra o haz clic para elegir PDF",
       accept: ".pdf,application/pdf",
       multiple: false,
       ocultarBotonDescargar: false,
       extraHtml: `
-        <div id="splitInfoPanel" class="alert alert-info py-2 px-3 mb-2 small">
-          <i class="fa-solid fa-circle-info me-1"></i>
-          Carga o arrastra un PDF para detectar cuántas páginas contiene y elegir el rango.
-        </div>
+        <div id="splitInfoPanel" class="alert alert-success py-1 px-2 mb-1 small d-none"></div>
 
         <div id="splitControlsBox" class="d-none">
-          <div class="row g-2 align-items-end">
+          <div class="row g-2 align-items-end mb-1">
             <div class="col-6">
-              <label class="form-label fw-semibold small mb-1" for="pageFromInput">
-                <i class="fa-solid fa-file-export me-1 text-success"></i> Inicia en página:
-              </label>
-              <input type="number" id="pageFromInput" class="form-control" min="1" step="1" value="1" />
+              <label class="form-label fw-semibold small mb-0" for="pageFromInput">Inicia en página:</label>
+              <input type="number" id="pageFromInput" class="form-control form-control-sm" min="1" step="1" value="1" />
             </div>
             <div class="col-6">
-              <label class="form-label fw-semibold small mb-1" for="pageToInput">
-                <i class="fa-solid fa-file-import me-1 text-success"></i> Termina en página:
-              </label>
-              <input type="number" id="pageToInput" class="form-control" min="1" step="1" value="1" />
+              <label class="form-label fw-semibold small mb-0" for="pageToInput">Termina en página:</label>
+              <input type="number" id="pageToInput" class="form-control form-control-sm" min="1" step="1" value="1" />
             </div>
           </div>
 
-          <div class="split-preview-box">
-            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-              <span class="small fw-semibold text-secondary">
-                <i class="fa-regular fa-eye me-1"></i> Visor rápido de páginas
-              </span>
-              <div class="btn-group btn-group-sm" role="group" aria-label="Navegar páginas">
-                <button type="button" class="btn btn-outline-secondary" id="btnPrevPage" onclick="cambiarPaginaPreview(-1)">
-                  <i class="fa-solid fa-chevron-left"></i> Anterior
+          <div id="splitViewerBox" class="viewer-box">
+            <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
+              <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-secondary" id="btnSplitPrev" onclick="saltarPagina('split', -1)">
+                  <i class="fa-solid fa-chevron-left"></i>
                 </button>
-                <span class="btn btn-light border disabled text-dark fw-semibold" id="previewPageLabel">
-                  Página 0 / 0
+                <span class="btn btn-light border disabled text-dark fw-semibold" id="splitPageLabel">
+                  0 / 0
                 </span>
-                <button type="button" class="btn btn-outline-secondary" id="btnNextPage" onclick="cambiarPaginaPreview(1)">
-                  Siguiente <i class="fa-solid fa-chevron-right"></i>
+                <button type="button" class="btn btn-outline-secondary" id="btnSplitNext" onclick="saltarPagina('split', 1)">
+                  <i class="fa-solid fa-chevron-right"></i>
+                </button>
+              </div>
+
+              <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-secondary" onclick="ajustarZoom('split', -0.2)" title="Reducir">
+                  <i class="fa-solid fa-magnifying-glass-minus"></i>
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="ajustarZoom('split', 0.25)" title="Ampliar">
+                  <i class="fa-solid fa-magnifying-glass-plus"></i>
+                </button>
+                <button type="button" class="btn btn-success" id="btnToggleExpandSplit" onclick="alternarModoGrande('split')">
+                  <i class="fa-solid fa-up-right-and-down-left-from-center me-1"></i> Hacer grande
                 </button>
               </div>
             </div>
-            <div class="split-canvas-wrap">
-              <canvas id="splitPreviewCanvas"></canvas>
-            </div>
+
+            <div class="viewer-stream-wrap" id="splitStreamWrap" onscroll="alHacerScrollVisor('split')"></div>
           </div>
         </div>
       `
     },
     img2pdf: {
-      titulo: "Convertir imágenes (JPG / PNG) a PDF",
-      desc: "Selecciona una o varias imágenes para armar un solo archivo PDF.",
-      hint: "Archivos .jpg, .jpeg o .png",
+      titulo: "Convertir imágenes a PDF",
+      dropText: "Arrastra o haz clic para elegir imágenes",
       accept: "image/jpeg,image/png,.jpg,.jpeg,.png",
       multiple: true,
       ocultarBotonDescargar: false,
@@ -514,17 +498,16 @@
     },
     rotate: {
       titulo: "Rotar páginas de un PDF",
-      desc: "Selecciona un PDF y elige el ángulo de rotación para todas sus páginas.",
-      hint: "Un solo archivo .pdf",
+      dropText: "Arrastra o haz clic para elegir PDF",
       accept: ".pdf,application/pdf",
       multiple: false,
       ocultarBotonDescargar: false,
       extraHtml: `
-        <label class="form-label fw-semibold" for="rotateAngle">Ángulo de rotación (sentido horario):</label>
-        <select id="rotateAngle" class="form-select">
-          <option value="90">90° (a la derecha)</option>
+        <label class="form-label fw-semibold small mb-1" for="rotateAngle">Ángulo de rotación:</label>
+        <select id="rotateAngle" class="form-select form-select-sm">
+          <option value="90">90° (derecha)</option>
           <option value="180">180° (invertir)</option>
-          <option value="270">270° (a la izquierda)</option>
+          <option value="270">270° (izquierda)</option>
         </select>
       `
     }
@@ -535,20 +518,23 @@
     archivosSeleccionados = [];
 
     totalPaginasSplit = 0;
-    paginaVistaPrevia = 1;
+    paginaActualSplit = 1;
+    zoomSplit = 0.6;
     pdfJsDocSplit = null;
+    modoGrandeSplit = false;
+    paginasRenderizadasSplit.clear();
 
     totalPaginasRead = 0;
     paginaActualRead = 1;
     zoomRead = 0.65;
     pdfJsDocRead = null;
-    modoPantallaCompletaRead = false;
+    modoGrandeRead = false;
+    paginasRenderizadasRead.clear();
 
     const cfg = configHerramientas[tipo];
 
     document.getElementById("pdfModalTitle").textContent = cfg.titulo;
-    document.getElementById("pdfModalDesc").textContent = cfg.desc;
-    document.getElementById("dropZoneHint").textContent = cfg.hint;
+    document.getElementById("dropZoneText").textContent = cfg.dropText;
 
     btnProcess.classList.toggle("d-none", Boolean(cfg.ocultarBotonDescargar));
 
@@ -572,24 +558,14 @@
     modalInstance.show();
   }
 
-  // Click y Drag & Drop en la zona
   dropZone.addEventListener("click", () => fileInput.click());
-
-  dropZone.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    dropZone.classList.add("dragover");
-  });
-
-  dropZone.addEventListener("dragleave", () => {
-    dropZone.classList.remove("dragover");
-  });
-
+  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
   dropZone.addEventListener("drop", (e) => {
     e.preventDefault();
     dropZone.classList.remove("dragover");
     agregarArchivos(e.dataTransfer.files);
   });
-
   fileInput.addEventListener("change", (e) => {
     agregarArchivos(e.target.files);
     fileInput.value = "";
@@ -608,118 +584,275 @@
     renderizarListaArchivos();
 
     if (herramientaActual === "split" && archivosSeleccionados[0]) {
-      await prepararVistaSplit(archivosSeleccionados[0]);
+      await prepararVisorContinuo("split", archivosSeleccionados[0]);
     } else if (herramientaActual === "read" && archivosSeleccionados[0]) {
-      await prepararLectorPDF(archivosSeleccionados[0]);
+      await prepararVisorContinuo("read", archivosSeleccionados[0]);
     }
   }
 
-  // --- LECTOR PDF ---
-  async function prepararLectorPDF(file) {
-    const infoPanel = document.getElementById("readInfoPanel");
-    const viewerBox = document.getElementById("readViewerBox");
-    if (!infoPanel || !viewerBox) return;
+  async function prepararVisorContinuo(modo, file) {
+    const isRead = modo === "read";
+    const infoPanel = document.getElementById(isRead ? "readInfoPanel" : "splitInfoPanel");
+    const streamWrap = document.getElementById(isRead ? "readStreamWrap" : "splitStreamWrap");
+    if (!infoPanel || !streamWrap) return;
 
-    infoPanel.className = "alert alert-secondary py-2 px-3 mb-2 small";
-    infoPanel.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Abriendo documento en el visor local...`;
+    infoPanel.classList.remove("d-none");
+    infoPanel.className = "alert alert-secondary py-1 px-2 mb-1 small";
+    infoPanel.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Cargando...`;
 
     try {
       const arrayBuffer = await file.arrayBuffer();
       const { PDFDocument } = PDFLib;
       const pdfDoc = await PDFDocument.load(arrayBuffer.slice(0));
-      totalPaginasRead = pdfDoc.getPageCount();
-      paginaActualRead = 1;
-      zoomRead = 0.65;
+      const total = pdfDoc.getPageCount();
 
-      infoPanel.className = "alert alert-success py-2 px-3 mb-2 small";
-      infoPanel.innerHTML = `
-        <i class="fa-solid fa-check-circle me-1"></i>
-        Documento cargado: <strong>${totalPaginasRead}</strong> ${totalPaginasRead === 1 ? "página" : "páginas"}. Puedes leerlo aquí en tamaño compacto o usar <strong>Hacer grande</strong>.
-      `;
+      if (isRead) {
+        totalPaginasRead = total;
+        paginaActualRead = 1;
+        zoomRead = 0.65;
+        paginasRenderizadasRead.clear();
+        document.getElementById("readViewerBox").classList.remove("d-none");
+      } else {
+        totalPaginasSplit = total;
+        paginaActualSplit = 1;
+        zoomSplit = 0.6;
+        paginasRenderizadasSplit.clear();
 
-      viewerBox.classList.remove("d-none");
+        const fromEl = document.getElementById("pageFromInput");
+        const toEl = document.getElementById("pageToInput");
+        fromEl.min = 1;
+        fromEl.max = total;
+        fromEl.value = 1;
+        toEl.min = 1;
+        toEl.max = total;
+        toEl.value = total;
 
+        fromEl.oninput = () => validarYNormalizarRango("from");
+        fromEl.onchange = () => validarYNormalizarRango("from");
+        toEl.oninput = () => validarYNormalizarRango("to");
+        toEl.onchange = () => validarYNormalizarRango("to");
+
+        document.getElementById("splitControlsBox").classList.remove("d-none");
+      }
+
+      infoPanel.className = "alert alert-success py-1 px-2 mb-1 small";
+      infoPanel.textContent = `${total} ${total === 1 ? "página" : "páginas"}.`;
+
+      streamWrap.innerHTML = "";
       if (window.pdfjsLib) {
-        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) });
-        pdfJsDocRead = await loadingTask.promise;
-        await renderizarPaginaRead();
+        const doc = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+        if (isRead) {
+          pdfJsDocRead = doc;
+        } else {
+          pdfJsDocSplit = doc;
+        }
+
+        const firstPage = await doc.getPage(1);
+        const baseVp = firstPage.getViewport({ scale: isRead ? zoomRead : zoomSplit });
+
+        for (let p = 1; p <= total; p++) {
+          const slot = document.createElement("div");
+          slot.className = "pdf-page-slot";
+          slot.dataset.page = String(p);
+          slot.style.width = `${Math.round(baseVp.width)}px`;
+          slot.style.height = `${Math.round(baseVp.height)}px`;
+          slot.innerHTML = `<span class="text-muted small">Pág. ${p}</span>`;
+          streamWrap.appendChild(slot);
+        }
+
+        actualizarEtiquetaPagina(modo, 1);
+        await asegurarPaginasCercanas(modo, 1);
       }
     } catch (err) {
-      totalPaginasRead = 0;
-      pdfJsDocRead = null;
-      viewerBox.classList.add("d-none");
-      infoPanel.className = "alert alert-danger py-2 px-3 mb-2 small";
-      infoPanel.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-1"></i> No se pudo abrir el archivo PDF en el visor.`;
+      infoPanel.className = "alert alert-danger py-1 px-2 mb-1 small";
+      infoPanel.textContent = "No se pudo abrir el PDF.";
     }
   }
 
-  async function renderizarPaginaRead() {
-    const labelEl = document.getElementById("readPageLabel");
-    const btnPrev = document.getElementById("btnReadPrev");
-    const btnNext = document.getElementById("btnReadNext");
-    const canvasEl = document.getElementById("readPreviewCanvas");
+  async function asegurarPaginasCercanas(modo, paginaCentro) {
+    const isRead = modo === "read";
+    const doc = isRead ? pdfJsDocRead : pdfJsDocSplit;
+    const total = isRead ? totalPaginasRead : totalPaginasSplit;
+    const scale = isRead ? zoomRead : zoomSplit;
+    const renderSet = isRead ? paginasRenderizadasRead : paginasRenderizadasSplit;
+    const streamWrap = document.getElementById(isRead ? "readStreamWrap" : "splitStreamWrap");
 
-    if (!pdfJsDocRead || !canvasEl || totalPaginasRead === 0) return;
+    if (!doc || !streamWrap || total === 0) return;
 
-    if (paginaActualRead < 1) paginaActualRead = 1;
-    if (paginaActualRead > totalPaginasRead) paginaActualRead = totalPaginasRead;
+    const inicio = Math.max(1, paginaCentro - 2);
+    const fin = Math.min(total, paginaCentro + 2);
 
-    if (labelEl) labelEl.textContent = `Página ${paginaActualRead} / ${totalPaginasRead}`;
-    if (btnPrev) btnPrev.disabled = paginaActualRead <= 1;
-    if (btnNext) btnNext.disabled = paginaActualRead >= totalPaginasRead;
+    for (let p = inicio; p <= fin; p++) {
+      const key = `${p}_${scale}`;
+      if (renderSet.has(key)) continue;
 
-    try {
-      const page = await pdfJsDocRead.getPage(paginaActualRead);
-      const viewport = page.getViewport({ scale: zoomRead });
-      const ctx = canvasEl.getContext("2d");
-      canvasEl.width = viewport.width;
-      canvasEl.height = viewport.height;
-      await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-    } catch (e) {
-      console.warn("No se pudo renderizar página del lector:", e);
+      const slot = streamWrap.querySelector(`.pdf-page-slot[data-page="${p}"]`);
+      if (!slot) continue;
+
+      try {
+        const page = await doc.getPage(p);
+        const vp = page.getViewport({ scale });
+        slot.style.width = `${Math.round(vp.width)}px`;
+        slot.style.height = `${Math.round(vp.height)}px`;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        const ctx = canvas.getContext("2d");
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+        slot.innerHTML = "";
+        slot.appendChild(canvas);
+        renderSet.add(key);
+      } catch (_) {}
     }
   }
 
-  function cambiarPaginaRead(delta) {
-    paginaActualRead += delta;
-    renderizarPaginaRead();
+  function actualizarEtiquetaPagina(modo, pagina) {
+    const isRead = modo === "read";
+    const total = isRead ? totalPaginasRead : totalPaginasSplit;
+    const label = document.getElementById(isRead ? "readPageLabel" : "splitPageLabel");
+    const prevBtn = document.getElementById(isRead ? "btnReadPrev" : "btnSplitPrev");
+    const nextBtn = document.getElementById(isRead ? "btnReadNext" : "btnSplitNext");
+
+    if (label) label.textContent = `${pagina} / ${total}`;
+    if (prevBtn) prevBtn.disabled = pagina <= 1;
+    if (nextBtn) nextBtn.disabled = pagina >= total;
   }
 
-  function ajustarZoomRead(delta) {
-    zoomRead = Math.max(0.4, Math.min(2.2, Number((zoomRead + delta).toFixed(2))));
-    renderizarPaginaRead();
-  }
+  let scrollTimer = null;
+  function alHacerScrollVisor(modo) {
+    const isRead = modo === "read";
+    const streamWrap = document.getElementById(isRead ? "readStreamWrap" : "splitStreamWrap");
+    const total = isRead ? totalPaginasRead : totalPaginasSplit;
+    if (!streamWrap || total === 0) return;
 
-  async function alternarPantallaCompletaRead() {
-    const viewerBox = document.getElementById("readViewerBox");
-    const btnExpand = document.getElementById("btnToggleExpandRead");
-    if (!viewerBox) return;
+    const slots = Array.from(streamWrap.querySelectorAll(".pdf-page-slot"));
+    const wrapRect = streamWrap.getBoundingClientRect();
+    const centroY = wrapRect.top + wrapRect.height * 0.35;
 
-    modoPantallaCompletaRead = !modoPantallaCompletaRead;
-    viewerBox.classList.toggle("expanded-mode", modoPantallaCompletaRead);
+    let paginaMasCercana = isRead ? paginaActualRead : paginaActualSplit;
+    let menorDistancia = Infinity;
 
-    if (modoPantallaCompletaRead) {
-      zoomRead = Math.max(zoomRead, 1.15);
-      if (btnExpand) {
-        btnExpand.innerHTML = `<i class="fa-solid fa-down-left-and-up-right-to-center me-1"></i> Tamaño normal`;
+    for (const slot of slots) {
+      const r = slot.getBoundingClientRect();
+      const mid = r.top + r.height / 2;
+      const dist = Math.abs(mid - centroY);
+      if (dist < menorDistancia) {
+        menorDistancia = dist;
+        paginaMasCercana = parseInt(slot.dataset.page, 10) || 1;
       }
-      if (viewerBox.requestFullscreen && !document.fullscreenElement) {
-        try { await viewerBox.requestFullscreen(); } catch (_) {}
+    }
+
+    if (isRead) {
+      paginaActualRead = paginaMasCercana;
+    } else {
+      paginaActualSplit = paginaMasCercana;
+    }
+    actualizarEtiquetaPagina(modo, paginaMasCercana);
+
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      asegurarPaginasCercanas(modo, paginaMasCercana);
+    }, 80);
+  }
+
+  async function saltarPagina(modo, delta) {
+    const isRead = modo === "read";
+    const total = isRead ? totalPaginasRead : totalPaginasSplit;
+    if (total === 0) return;
+
+    let nueva = (isRead ? paginaActualRead : paginaActualSplit) + delta;
+    if (nueva < 1) nueva = 1;
+    if (nueva > total) nueva = total;
+
+    if (isRead) paginaActualRead = nueva;
+    else paginaActualSplit = nueva;
+
+    actualizarEtiquetaPagina(modo, nueva);
+    await asegurarPaginasCercanas(modo, nueva);
+
+    const streamWrap = document.getElementById(isRead ? "readStreamWrap" : "splitStreamWrap");
+    const slot = streamWrap?.querySelector(`.pdf-page-slot[data-page="${nueva}"]`);
+    if (slot) slot.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function ajustarZoom(modo, delta) {
+    const isRead = modo === "read";
+    const doc = isRead ? pdfJsDocRead : pdfJsDocSplit;
+    const total = isRead ? totalPaginasRead : totalPaginasSplit;
+    if (!doc || total === 0) return;
+
+    if (isRead) {
+      zoomRead = Math.max(0.4, Math.min(2.2, Number((zoomRead + delta).toFixed(2))));
+      paginasRenderizadasRead.clear();
+    } else {
+      zoomSplit = Math.max(0.4, Math.min(2.2, Number((zoomSplit + delta).toFixed(2))));
+      paginasRenderizadasSplit.clear();
+    }
+
+    await reconstruirSlotsYRenderizar(modo);
+  }
+
+  async function alternarModoGrande(modo) {
+    const isRead = modo === "read";
+    const box = document.getElementById(isRead ? "readViewerBox" : "splitViewerBox");
+    const btn = document.getElementById(isRead ? "btnToggleExpandRead" : "btnToggleExpandSplit");
+    if (!box) return;
+
+    if (isRead) {
+      modoGrandeRead = !modoGrandeRead;
+      box.classList.toggle("expanded-mode", modoGrandeRead);
+      zoomRead = modoGrandeRead ? Math.max(zoomRead, 1.1) : 0.65;
+      paginasRenderizadasRead.clear();
+      if (btn) {
+        btn.innerHTML = modoGrandeRead
+          ? `<i class="fa-solid fa-down-left-and-up-right-to-center me-1"></i> Normal`
+          : `<i class="fa-solid fa-up-right-and-down-left-from-center me-1"></i> Hacer grande`;
       }
     } else {
-      zoomRead = 0.65;
-      if (btnExpand) {
-        btnExpand.innerHTML = `<i class="fa-solid fa-up-right-and-down-left-from-center me-1"></i> Hacer grande`;
-      }
-      if (document.fullscreenElement && document.exitFullscreen) {
-        try { await document.exitFullscreen(); } catch (_) {}
+      modoGrandeSplit = !modoGrandeSplit;
+      box.classList.toggle("expanded-mode", modoGrandeSplit);
+      zoomSplit = modoGrandeSplit ? Math.max(zoomSplit, 1.1) : 0.6;
+      paginasRenderizadasSplit.clear();
+      if (btn) {
+        btn.innerHTML = modoGrandeSplit
+          ? `<i class="fa-solid fa-down-left-and-up-right-to-center me-1"></i> Normal`
+          : `<i class="fa-solid fa-up-right-and-down-left-from-center me-1"></i> Hacer grande`;
       }
     }
 
-    await renderizarPaginaRead();
+    await reconstruirSlotsYRenderizar(modo);
   }
 
-  // --- DIVIDIR / EXTRAER ---
+  async function reconstruirSlotsYRenderizar(modo) {
+    const isRead = modo === "read";
+    const doc = isRead ? pdfJsDocRead : pdfJsDocSplit;
+    const total = isRead ? totalPaginasRead : totalPaginasSplit;
+    const scale = isRead ? zoomRead : zoomSplit;
+    const paginaActual = isRead ? paginaActualRead : paginaActualSplit;
+    const streamWrap = document.getElementById(isRead ? "readStreamWrap" : "splitStreamWrap");
+    if (!doc || !streamWrap || total === 0) return;
+
+    const firstPage = await doc.getPage(1);
+    const baseVp = firstPage.getViewport({ scale });
+
+    streamWrap.innerHTML = "";
+    for (let p = 1; p <= total; p++) {
+      const slot = document.createElement("div");
+      slot.className = "pdf-page-slot";
+      slot.dataset.page = String(p);
+      slot.style.width = `${Math.round(baseVp.width)}px`;
+      slot.style.height = `${Math.round(baseVp.height)}px`;
+      slot.innerHTML = `<span class="text-muted small">Pág. ${p}</span>`;
+      streamWrap.appendChild(slot);
+    }
+
+    await asegurarPaginasCercanas(modo, paginaActual);
+    const slotActual = streamWrap.querySelector(`.pdf-page-slot[data-page="${paginaActual}"]`);
+    if (slotActual) slotActual.scrollIntoView({ block: "start" });
+  }
+
   function validarYNormalizarRango(origenCambio) {
     const pageFromInput = document.getElementById("pageFromInput");
     const pageToInput = document.getElementById("pageToInput");
@@ -736,101 +869,16 @@
 
     if (origenCambio === "from") {
       if (hasta < desde) hasta = desde;
-      paginaVistaPrevia = desde;
+      paginaActualSplit = desde;
     } else if (origenCambio === "to") {
       if (desde > hasta) desde = hasta;
-      paginaVistaPrevia = hasta;
+      paginaActualSplit = hasta;
     }
 
     pageFromInput.value = desde;
     pageToInput.value = hasta;
-    renderizarPaginaPreview();
-  }
-
-  async function prepararVistaSplit(file) {
-    const infoPanel = document.getElementById("splitInfoPanel");
-    const controlsBox = document.getElementById("splitControlsBox");
-    const pageFromInput = document.getElementById("pageFromInput");
-    const pageToInput = document.getElementById("pageToInput");
-
-    if (!infoPanel || !controlsBox) return;
-
-    infoPanel.className = "alert alert-secondary py-2 px-3 mb-2 small";
-    infoPanel.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Analizando documento y páginas...`;
-
-    try {
-      const arrayBuffer = await file.arrayBuffer();
-      const { PDFDocument } = PDFLib;
-      const pdfDoc = await PDFDocument.load(arrayBuffer.slice(0));
-      totalPaginasSplit = pdfDoc.getPageCount();
-
-      pageFromInput.min = 1;
-      pageFromInput.max = totalPaginasSplit;
-      pageFromInput.value = 1;
-
-      pageToInput.min = 1;
-      pageToInput.max = totalPaginasSplit;
-      pageToInput.value = totalPaginasSplit;
-
-      pageFromInput.addEventListener("input", () => validarYNormalizarRango("from"));
-      pageFromInput.addEventListener("change", () => validarYNormalizarRango("from"));
-      pageToInput.addEventListener("input", () => validarYNormalizarRango("to"));
-      pageToInput.addEventListener("change", () => validarYNormalizarRango("to"));
-
-      infoPanel.className = "alert alert-success py-2 px-3 mb-2 small";
-      infoPanel.innerHTML = `
-        <i class="fa-solid fa-file-lines me-1"></i>
-        Este archivo contiene <strong>${totalPaginasSplit}</strong> ${totalPaginasSplit === 1 ? "página" : "páginas"}.
-        Usa los controles para elegir <strong>desde cuál página</strong> hasta <strong>cuál página</strong> extraer (si quieres solo una, pon el mismo número en ambas).
-      `;
-
-      controlsBox.classList.remove("d-none");
-
-      if (window.pdfjsLib) {
-        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) });
-        pdfJsDocSplit = await loadingTask.promise;
-        paginaVistaPrevia = 1;
-        await renderizarPaginaPreview();
-      }
-    } catch (err) {
-      totalPaginasSplit = 0;
-      pdfJsDocSplit = null;
-      controlsBox.classList.add("d-none");
-      infoPanel.className = "alert alert-danger py-2 px-3 mb-2 small";
-      infoPanel.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-1"></i> No se pudo leer el PDF para contar páginas.`;
-    }
-  }
-
-  async function renderizarPaginaPreview() {
-    const labelEl = document.getElementById("previewPageLabel");
-    const btnPrev = document.getElementById("btnPrevPage");
-    const btnNext = document.getElementById("btnNextPage");
-    const canvasEl = document.getElementById("splitPreviewCanvas");
-
-    if (!pdfJsDocSplit || !canvasEl || totalPaginasSplit === 0) return;
-
-    if (paginaVistaPrevia < 1) paginaVistaPrevia = 1;
-    if (paginaVistaPrevia > totalPaginasSplit) paginaVistaPrevia = totalPaginasSplit;
-
-    if (labelEl) labelEl.textContent = `Página ${paginaVistaPrevia} / ${totalPaginasSplit}`;
-    if (btnPrev) btnPrev.disabled = paginaVistaPrevia <= 1;
-    if (btnNext) btnNext.disabled = paginaVistaPrevia >= totalPaginasSplit;
-
-    try {
-      const page = await pdfJsDocSplit.getPage(paginaVistaPrevia);
-      const viewport = page.getViewport({ scale: 0.55 });
-      const ctx = canvasEl.getContext("2d");
-      canvasEl.width = viewport.width;
-      canvasEl.height = viewport.height;
-      await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-    } catch (e) {
-      console.warn("No se pudo renderizar vista previa:", e);
-    }
-  }
-
-  function cambiarPaginaPreview(delta) {
-    paginaVistaPrevia += delta;
-    renderizarPaginaPreview();
+    actualizarEtiquetaPagina("split", paginaActualSplit);
+    asegurarPaginasCercanas("split", paginaActualSplit);
   }
 
   function quitarArchivo(index) {
@@ -839,30 +887,24 @@
 
     if (herramientaActual === "split") {
       totalPaginasSplit = 0;
-      paginaVistaPrevia = 1;
+      paginaActualSplit = 1;
       pdfJsDocSplit = null;
-      const infoPanel = document.getElementById("splitInfoPanel");
-      const controlsBox = document.getElementById("splitControlsBox");
-      if (controlsBox) controlsBox.classList.add("d-none");
-      if (infoPanel) {
-        infoPanel.className = "alert alert-info py-2 px-3 mb-2 small";
-        infoPanel.innerHTML = `<i class="fa-solid fa-circle-info me-1"></i> Carga o arrastra un PDF para detectar cuántas páginas contiene y elegir el rango.`;
-      }
+      modoGrandeSplit = false;
+      const box = document.getElementById("splitViewerBox");
+      if (box) box.classList.remove("expanded-mode");
+      document.getElementById("splitControlsBox")?.classList.add("d-none");
+      document.getElementById("splitInfoPanel")?.classList.add("d-none");
     } else if (herramientaActual === "read") {
       totalPaginasRead = 0;
       paginaActualRead = 1;
       pdfJsDocRead = null;
-      modoPantallaCompletaRead = false;
-      const infoPanel = document.getElementById("readInfoPanel");
-      const viewerBox = document.getElementById("readViewerBox");
-      if (viewerBox) {
-        viewerBox.classList.add("d-none");
-        viewerBox.classList.remove("expanded-mode");
+      modoGrandeRead = false;
+      const box = document.getElementById("readViewerBox");
+      if (box) {
+        box.classList.remove("expanded-mode");
+        box.classList.add("d-none");
       }
-      if (infoPanel) {
-        infoPanel.className = "alert alert-info py-2 px-3 mb-2 small";
-        infoPanel.innerHTML = `<i class="fa-solid fa-circle-info me-1"></i> Selecciona o arrastra un archivo PDF para comenzar a leerlo.`;
-      }
+      document.getElementById("readInfoPanel")?.classList.add("d-none");
     }
   }
 
@@ -870,10 +912,10 @@
     filesListEl.innerHTML = "";
     archivosSeleccionados.forEach((file, idx) => {
       const li = document.createElement("li");
-      li.className = "list-group-item d-flex justify-content-between align-items-center py-2";
+      li.className = "list-group-item d-flex justify-content-between align-items-center py-1 px-2 small";
       li.innerHTML = `
-        <span class="text-truncate me-2"><i class="fa-regular fa-file me-2 text-primary"></i>${file.name}</span>
-        <button type="button" class="btn btn-sm btn-outline-danger" onclick="quitarArchivo(${idx})" title="Quitar">
+        <span class="text-truncate me-2"><i class="fa-regular fa-file me-1 text-primary"></i>${file.name}</span>
+        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="quitarArchivo(${idx})" title="Quitar">
           <i class="fa-solid fa-trash"></i>
         </button>
       `;
