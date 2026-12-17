@@ -200,6 +200,11 @@
       transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
 
+    .merge-thumb-card.active-edit {
+      border-color: #d97706;
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.25);
+    }
+
     .merge-thumb-card:active {
       cursor: grabbing;
     }
@@ -254,6 +259,36 @@
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+
+    /* Panel de ajuste / recorte / escáner por foto */
+    .scan-editor-box {
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 0.55rem;
+      margin-top: 0.5rem;
+    }
+
+    .scan-preview-stage {
+      background-color: #334155;
+      border-radius: 8px;
+      padding: 0.45rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-height: 210px;
+      overflow: hidden;
+      margin-bottom: 0.5rem;
+    }
+
+    .scan-preview-stage canvas {
+      max-width: 100%;
+      max-height: 195px;
+      width: auto;
+      height: auto;
+      display: block;
+      background: #ffffff;
     }
 
     /* Cuadrícula de miniaturas seleccionables para Rotar PDF */
@@ -461,7 +496,7 @@
               </div>
             </div>
             <h5>Imágenes a PDF / Escanear documentos</h5>
-            <p>Convierte fotos JPG/PNG o escanea hojas con cámara a un PDF.</p>
+            <p>Convierte fotos o escanea hojas con recorte de bordes y modo escáner a PDF.</p>
           </div>
           <button type="button" class="btn btn-warning w-100 fw-semibold text-dark">
             <i class="fa-solid fa-file-pdf me-1"></i> Imágenes / Escanear
@@ -523,6 +558,47 @@
         <!-- Lista horizontal con miniaturas (Unir PDF / Imágenes a PDF) -->
         <div id="mergeHorizontalStrip" class="merge-horizontal-strip d-none"></div>
 
+        <!-- Editor de recorte / giro / modo escáner para Imágenes a PDF -->
+        <div id="scanEditorBox" class="scan-editor-box d-none">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+            <span class="small fw-bold text-dark" id="scanEditTitle">Ajustar foto #1</span>
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn btn-outline-secondary" onclick="girarFotoActiva(-90)" title="Girar izquierda">
+                <i class="fa-solid fa-rotate-left"></i>
+              </button>
+              <button type="button" class="btn btn-outline-secondary" onclick="girarFotoActiva(90)" title="Girar derecha">
+                <i class="fa-solid fa-rotate-right"></i>
+              </button>
+              <button type="button" class="btn btn-outline-primary" id="btnScanModeToggle" onclick="alternarModoEscannerFoto()">
+                <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Modo Escáner: OFF
+              </button>
+            </div>
+          </div>
+
+          <div class="scan-preview-stage">
+            <canvas id="scanPreviewCanvas"></canvas>
+          </div>
+
+          <div class="row g-2 small">
+            <div class="col-6 col-sm-3">
+              <label class="form-label mb-0" for="cropTop">Arriba (%)</label>
+              <input type="range" class="form-range" id="cropTop" min="0" max="40" value="0" oninput="actualizarRecorteFoto()" />
+            </div>
+            <div class="col-6 col-sm-3">
+              <label class="form-label mb-0" for="cropBottom">Abajo (%)</label>
+              <input type="range" class="form-range" id="cropBottom" min="0" max="40" value="0" oninput="actualizarRecorteFoto()" />
+            </div>
+            <div class="col-6 col-sm-3">
+              <label class="form-label mb-0" for="cropLeft">Izq (%)</label>
+              <input type="range" class="form-range" id="cropLeft" min="0" max="40" value="0" oninput="actualizarRecorteFoto()" />
+            </div>
+            <div class="col-6 col-sm-3">
+              <label class="form-label mb-0" for="cropRight">Der (%)</label>
+              <input type="range" class="form-range" id="cropRight" min="0" max="40" value="0" oninput="actualizarRecorteFoto()" />
+            </div>
+          </div>
+        </div>
+
         <!-- Lista vertical (otras herramientas) -->
         <ul id="selectedFilesList" class="list-group file-list"></ul>
       </div>
@@ -545,6 +621,8 @@
 
   let herramientaActual = null;
   let archivosSeleccionados = [];
+  let ajustesFotos = [];
+  let fotoActivaIdx = 0;
   let modalInstance = null;
   let indiceArrastrado = null;
   let indiceTactilOrigen = null;
@@ -577,6 +655,7 @@
   const cameraFileInput = document.getElementById("cameraFileInput");
   const imgCountBadge = document.getElementById("imgCountBadge");
   const mergeStripEl = document.getElementById("mergeHorizontalStrip");
+  const scanEditorBox = document.getElementById("scanEditorBox");
   const filesListEl = document.getElementById("selectedFilesList");
   const extraOptionsEl = document.getElementById("extraOptions");
   const btnProcess = document.getElementById("btnProcessPdf");
@@ -737,6 +816,10 @@
     }
   };
 
+  function crearAjusteFotoPorDefecto() {
+    return { rotate: 0, top: 0, bottom: 0, left: 0, right: 0, scanMode: false };
+  }
+
   function abrirCamaraFoto() {
     cameraFileInput.value = "";
     cameraFileInput.click();
@@ -751,6 +834,8 @@
   function abrirHerramienta(tipo) {
     herramientaActual = tipo;
     archivosSeleccionados = [];
+    ajustesFotos = [];
+    fotoActivaIdx = 0;
     indiceArrastrado = null;
     indiceTactilOrigen = null;
     indiceTactilDestino = null;
@@ -780,6 +865,7 @@
 
     btnProcess.classList.toggle("d-none", Boolean(cfg.ocultarBotonDescargar));
     cameraCaptureWrap.classList.toggle("d-none", tipo !== "img2pdf");
+    scanEditorBox.classList.add("d-none");
 
     fileInput.accept = cfg.accept;
     fileInput.multiple = cfg.multiple;
@@ -827,19 +913,159 @@
 
     if (cfg.multiple) {
       archivosSeleccionados.push(...nuevos);
+      if (herramientaActual === "img2pdf") {
+        nuevos.forEach(() => ajustesFotos.push(crearAjusteFotoPorDefecto()));
+        fotoActivaIdx = archivosSeleccionados.length - 1;
+      }
     } else {
       archivosSeleccionados = [nuevos[0]];
     }
+
     actualizarContadorFotos();
     renderizarListaArchivos();
 
-    if (herramientaActual === "split" && archivosSeleccionados[0]) {
+    if (herramientaActual === "img2pdf" && archivosSeleccionados.length > 0) {
+      scanEditorBox.classList.remove("d-none");
+      cargarControlesFotoActiva();
+      await renderizarVistaPreviaFotoActiva();
+    } else if (herramientaActual === "split" && archivosSeleccionados[0]) {
       await prepararVisorContinuo("split", archivosSeleccionados[0]);
     } else if (herramientaActual === "read" && archivosSeleccionados[0]) {
       await prepararVisorContinuo("read", archivosSeleccionados[0]);
     } else if (herramientaActual === "rotate" && archivosSeleccionados[0]) {
       await prepararCuadriculaRotate(archivosSeleccionados[0]);
     }
+  }
+
+  function cargarControlesFotoActiva() {
+    const aj = ajustesFotos[fotoActivaIdx] || crearAjusteFotoPorDefecto();
+    document.getElementById("scanEditTitle").textContent = `Ajustar foto #${fotoActivaIdx + 1}`;
+    document.getElementById("cropTop").value = aj.top;
+    document.getElementById("cropBottom").value = aj.bottom;
+    document.getElementById("cropLeft").value = aj.left;
+    document.getElementById("cropRight").value = aj.right;
+
+    const btnScan = document.getElementById("btnScanModeToggle");
+    if (btnScan) {
+      btnScan.innerHTML = aj.scanMode
+        ? `<i class="fa-solid fa-wand-magic-sparkles me-1"></i> Modo Escáner: ON`
+        : `<i class="fa-solid fa-wand-magic-sparkles me-1"></i> Modo Escáner: OFF`;
+      btnScan.className = aj.scanMode ? "btn btn-success" : "btn btn-outline-primary";
+    }
+  }
+
+  function seleccionarFotoParaEditar(idx) {
+    if (idx < 0 || idx >= archivosSeleccionados.length) return;
+    fotoActivaIdx = idx;
+    cargarControlesFotoActiva();
+    renderizarListaArchivos();
+    renderizarVistaPreviaFotoActiva();
+  }
+
+  function girarFotoActiva(delta) {
+    if (!ajustesFotos[fotoActivaIdx]) return;
+    ajustesFotos[fotoActivaIdx].rotate = (ajustesFotos[fotoActivaIdx].rotate + delta + 360) % 360;
+    renderizarVistaPreviaFotoActiva();
+  }
+
+  function alternarModoEscannerFoto() {
+    if (!ajustesFotos[fotoActivaIdx]) return;
+    ajustesFotos[fotoActivaIdx].scanMode = !ajustesFotos[fotoActivaIdx].scanMode;
+    cargarControlesFotoActiva();
+    renderizarVistaPreviaFotoActiva();
+  }
+
+  function actualizarRecorteFoto() {
+    if (!ajustesFotos[fotoActivaIdx]) return;
+    ajustesFotos[fotoActivaIdx].top = parseInt(document.getElementById("cropTop").value, 10) || 0;
+    ajustesFotos[fotoActivaIdx].bottom = parseInt(document.getElementById("cropBottom").value, 10) || 0;
+    ajustesFotos[fotoActivaIdx].left = parseInt(document.getElementById("cropLeft").value, 10) || 0;
+    ajustesFotos[fotoActivaIdx].right = parseInt(document.getElementById("cropRight").value, 10) || 0;
+    renderizarVistaPreviaFotoActiva();
+  }
+
+  async function cargarImagenRespetandoOrientacion(file) {
+    if ("createImageBitmap" in window) {
+      try {
+        return await createImageBitmap(file, { imageOrientation: "from-image" });
+      } catch (_) {}
+    }
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("No se pudo leer la imagen."));
+      };
+      img.src = url;
+    });
+  }
+
+  async function renderizarFotoProcesadaEnCanvas(file, ajuste, canvasEl, maxSide = 1600) {
+    const source = await cargarImagenRespetandoOrientacion(file);
+    const srcW = source.width;
+    const srcH = source.height;
+
+    const rotCanvas = document.createElement("canvas");
+    const rotDeg = (ajuste.rotate || 0) % 360;
+    const swap = rotDeg === 90 || rotDeg === 270;
+    rotCanvas.width = swap ? srcH : srcW;
+    rotCanvas.height = swap ? srcW : srcH;
+
+    const rCtx = rotCanvas.getContext("2d");
+    rCtx.save();
+    rCtx.translate(rotCanvas.width / 2, rotCanvas.height / 2);
+    rCtx.rotate((rotDeg * Math.PI) / 180);
+    rCtx.drawImage(source, -srcW / 2, -srcH / 2, srcW, srcH);
+    rCtx.restore();
+
+    if (typeof source.close === "function") {
+      try { source.close(); } catch (_) {}
+    }
+
+    const leftPct = Math.min(40, Math.max(0, ajuste.left || 0)) / 100;
+    const rightPct = Math.min(40, Math.max(0, ajuste.right || 0)) / 100;
+    const topPct = Math.min(40, Math.max(0, ajuste.top || 0)) / 100;
+    const bottomPct = Math.min(40, Math.max(0, ajuste.bottom || 0)) / 100;
+
+    const cropX = Math.round(rotCanvas.width * leftPct);
+    const cropY = Math.round(rotCanvas.height * topPct);
+    const cropW = Math.max(10, Math.round(rotCanvas.width * (1 - leftPct - rightPct)));
+    const cropH = Math.max(10, Math.round(rotCanvas.height * (1 - topPct - bottomPct)));
+
+    let outW = cropW;
+    let outH = cropH;
+    if (Math.max(outW, outH) > maxSide) {
+      const factor = maxSide / Math.max(outW, outH);
+      outW = Math.round(outW * factor);
+      outH = Math.round(outH * factor);
+    }
+
+    canvasEl.width = outW;
+    canvasEl.height = outH;
+    const oCtx = canvasEl.getContext("2d");
+    oCtx.fillStyle = "#ffffff";
+    oCtx.fillRect(0, 0, outW, outH);
+
+    if (ajuste.scanMode) {
+      oCtx.filter = "contrast(1.45) brightness(1.12)";
+    } else {
+      oCtx.filter = "none";
+    }
+    oCtx.drawImage(rotCanvas, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
+    oCtx.filter = "none";
+  }
+
+  async function renderizarVistaPreviaFotoActiva() {
+    const file = archivosSeleccionados[fotoActivaIdx];
+    const aj = ajustesFotos[fotoActivaIdx] || crearAjusteFotoPorDefecto();
+    const prevCanvas = document.getElementById("scanPreviewCanvas");
+    if (!file || !prevCanvas) return;
+    await renderizarFotoProcesadaEnCanvas(file, aj, prevCanvas, 900);
   }
 
   // --- ROTAR PDF CON SELECCIÓN DE PÁGINAS ---
@@ -984,6 +1210,15 @@
 
     const [item] = archivosSeleccionados.splice(fromIdx, 1);
     archivosSeleccionados.splice(toIdx, 0, item);
+
+    if (herramientaActual === "img2pdf" && ajustesFotos.length === archivosSeleccionados.length) {
+      const [ajItem] = ajustesFotos.splice(fromIdx, 1);
+      ajustesFotos.splice(toIdx, 0, ajItem);
+      fotoActivaIdx = toIdx;
+      cargarControlesFotoActiva();
+      renderizarVistaPreviaFotoActiva();
+    }
+
     renderizarListaArchivos();
   }
 
@@ -1281,6 +1516,17 @@
 
   function quitarArchivo(index) {
     archivosSeleccionados.splice(index, 1);
+    if (herramientaActual === "img2pdf") {
+      ajustesFotos.splice(index, 1);
+      if (archivosSeleccionados.length === 0) {
+        fotoActivaIdx = 0;
+        scanEditorBox.classList.add("d-none");
+      } else {
+        fotoActivaIdx = Math.min(fotoActivaIdx, archivosSeleccionados.length - 1);
+        cargarControlesFotoActiva();
+        renderizarVistaPreviaFotoActiva();
+      }
+    }
     actualizarContadorFotos();
     renderizarListaArchivos();
 
@@ -1341,7 +1587,8 @@
     if (usarHorizontal) {
       archivosSeleccionados.forEach((file, idx) => {
         const card = document.createElement("div");
-        card.className = "merge-thumb-card";
+        const esActiva = herramientaActual === "img2pdf" && idx === fotoActivaIdx;
+        card.className = "merge-thumb-card" + (esActiva ? " active-edit" : "");
         card.draggable = true;
         card.dataset.index = String(idx);
 
@@ -1352,7 +1599,7 @@
         card.innerHTML = `
           <div>
             <div class="merge-thumb-top">
-              <span class="badge bg-primary">${idx + 1}</span>
+              <span class="badge ${esActiva ? "bg-warning text-dark" : "bg-primary"}">${idx + 1}</span>
               <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="event.stopPropagation(); quitarArchivo(${idx})" title="Quitar">
                 <i class="fa-solid fa-xmark"></i>
               </button>
@@ -1361,6 +1608,10 @@
           </div>
           <div class="merge-thumb-name" title="${file.name}">${file.name}</div>
         `;
+
+        if (herramientaActual === "img2pdf") {
+          card.addEventListener("click", () => seleccionarFotoParaEditar(idx));
+        }
 
         card.addEventListener("dragstart", () => {
           indiceArrastrado = idx;
@@ -1457,29 +1708,14 @@
     });
   }
 
-  async function convertirImagenAJpegBytes(file) {
+  async function exportarFotoAJpegBytes(file, ajuste) {
+    const tempCanvas = document.createElement("canvas");
+    await renderizarFotoProcesadaEnCanvas(file, ajuste || crearAjusteFotoPorDefecto(), tempCanvas, 2200);
     return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = img.naturalWidth || img.width;
-        canvas.height = img.naturalHeight || img.height;
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0);
-        URL.revokeObjectURL(url);
-        canvas.toBlob(async (blob) => {
-          if (!blob) return reject(new Error("No se pudo convertir la imagen."));
-          resolve(await blob.arrayBuffer());
-        }, "image/jpeg", 0.92);
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error("No se pudo leer la imagen."));
-      };
-      img.src = url;
+      tempCanvas.toBlob(async (blob) => {
+        if (!blob) return reject(new Error("No se pudo procesar la foto."));
+        resolve(await blob.arrayBuffer());
+      }, "image/jpeg", 0.92);
     });
   }
 
@@ -1547,22 +1783,11 @@
 
       } else if (herramientaActual === "img2pdf") {
         const pdfDoc = await PDFDocument.create();
-        for (const file of archivosSeleccionados) {
-          const type = (file.type || "").toLowerCase();
-          const name = (file.name || "").toLowerCase();
-          let img;
-
-          if (type === "image/png" || name.endsWith(".png")) {
-            const buffer = await file.arrayBuffer();
-            img = await pdfDoc.embedPng(buffer);
-          } else if (type === "image/jpeg" || type === "image/jpg" || name.endsWith(".jpg") || name.endsWith(".jpeg")) {
-            const buffer = await file.arrayBuffer();
-            img = await pdfDoc.embedJpg(buffer);
-          } else {
-            const jpegBuf = await convertirImagenAJpegBytes(file);
-            img = await pdfDoc.embedJpg(jpegBuf);
-          }
-
+        for (let i = 0; i < archivosSeleccionados.length; i++) {
+          const file = archivosSeleccionados[i];
+          const ajuste = ajustesFotos[i] || crearAjusteFotoPorDefecto();
+          const jpegBuf = await exportarFotoAJpegBytes(file, ajuste);
+          const img = await pdfDoc.embedJpg(jpegBuf);
           const page = pdfDoc.addPage([img.width, img.height]);
           page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
         }
