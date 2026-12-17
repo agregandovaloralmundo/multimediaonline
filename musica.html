@@ -713,7 +713,7 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
     }
   });
 
-  // Visualizer Setup (SIN CAMBIOS)
+  // Visualizer Setup (colores según altura manteniendo ritmo y dimensiones)
   function iniciarVisualizador() {
     if (!audioCtx || audioCtx.state === 'closed') {
       try {
@@ -757,7 +757,6 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
           const barGap = 1; // Mantenido
           const segmentWidth = canvas.width / bufferLength;
           let barWidth = Math.max(1, segmentWidth - barGap);
-          canvasCtx.fillStyle = "#00aaff";
 
           for (let i = 0; i < bufferLength; i++) {
               const x = i * segmentWidth;
@@ -765,6 +764,14 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
               let currentBarWidth = barWidth;
               if (i === bufferLength - 1) {
                   currentBarWidth = Math.max(1, canvas.width - x);
+              }
+              const ratio = canvas.height > 0 ? (barHeight / canvas.height) : 0;
+              if (ratio > 0.72) {
+                canvasCtx.fillStyle = "#0056b3";
+              } else if (ratio > 0.38) {
+                canvasCtx.fillStyle = "#0099ff";
+              } else {
+                canvasCtx.fillStyle = "#00c8ff";
               }
               canvasCtx.fillRect(x, canvas.height - barHeight, currentBarWidth, barHeight);
           }
