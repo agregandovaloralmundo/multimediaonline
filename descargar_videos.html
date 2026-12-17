@@ -314,16 +314,17 @@
 
       function ejecutarPasoInstalar() {
         setSemaforo('amarillo');
-        dispararDescargaArchivo("instalar_y_arrancar.bat", "instalar_y_arrancar.bat");
         habilitarBoton(btnPasoEncender, true, 'btn-light');
 
         Swal.fire({
           icon: 'info',
-          title: 'Instalador listo en Descargas',
+          title: 'Paso 2: Ejecutar instalar_y_arrancar.bat',
+          width: 540,
           html: `
             <div style="text-align:left; font-size:0.95rem; color:#1e293b;">
-              <p>Se descargó <b>instalar_y_arrancar.bat</b> en tu carpeta <b>Descargas</b>.</p>
-              <p class="mb-0">Abrilo para armar <code>C:\\AVM_MultimediaOnline</code>, copiar los archivos e instalar lo necesario, y luego pulsá <b>3. Encender servidor</b>.</p>
+              <p>Los archivos ya se descargaron en tu carpeta <b>Descargas</b> en el Paso 1 (por seguridad del navegador no se puede abrir la carpeta ni mover archivos directo a <code>C:\\</code> desde la web).</p>
+              <p>Presioná <b>Ctrl + J</b> en el navegador para ver las descargas recientes y abrí el último <b>instalar_y_arrancar.bat</b> (si tenés varios <code>(1)</code>, <code>(2)</code>, elegí el más reciente o limpiá duplicados).</p>
+              <p class="mb-0">Él creará/actualizará <code>C:\\AVM_MultimediaOnline</code>, copiará/sobrescribirá los 3 archivos desde <b>Descargas</b> e instalará lo necesario. Luego pulsá <b>3. Encender servidor</b>.</p>
             </div>
           `,
           confirmButtonText: 'Entendido'
@@ -358,7 +359,7 @@
             html: `
               <div style="text-align:left; font-size:0.93rem; color:#1e293b;">
                 <p>El servidor local en <code>127.0.0.1:5000</code> aún no está encendido.</p>
-                <p class="mb-0">Ejecutá <b>instalar_y_arrancar.bat</b> (o <b>arrancar_backend.bat</b>) para abrir la ventana negra del servidor Python y volvé a pulsar <b>3. Encender servidor</b>.</p>
+                <p class="mb-0">Ejecutá <b>instalar_y_arrancar.bat</b> (o <b>arrancar_backend.bat</b> desde <code>C:\\AVM_MultimediaOnline</code>) para abrir la ventana negra del servidor Python y volvé a pulsar <b>3. Encender servidor</b>.</p>
               </div>
             `,
             confirmButtonText: 'Entendido'
@@ -377,7 +378,7 @@
               <div class="swal-step-box">
                 <div class="fw-bold mb-1">1. Descargar archivos / 2. Instalar / 3. Encender servidor:</div>
                 <div class="small">
-                  Bajá los archivos y ejecutá <b>instalar_y_arrancar.bat</b>: él crea <code>C:\\AVM_MultimediaOnline</code>, pasa los archivos desde <b>Descargas</b>, instala dependencias y arranca el servidor. Luego <b>3. Encender servidor</b> comprueba el semáforo (<b>Rojo</b> apagado, <b>Amarillo</b> verificando, <b>Verde</b> listo).
+                  En el Paso 1 se bajan los 3 archivos a <b>Descargas</b>. En el Paso 2 abrís <b>instalar_y_arrancar.bat</b> (podés ver tus descargas con <b>Ctrl + J</b>); él arma <code>C:\\AVM_MultimediaOnline</code>, copia/sobrescribe los archivos desde <b>Descargas</b>, instala dependencias y arranca el servidor. Luego <b>3. Encender servidor</b> comprueba el semáforo (<b>Rojo</b> apagado, <b>Amarillo</b> verificando, <b>Verde</b> listo).
                 </div>
               </div>
               <div class="swal-step-box mb-0">
