@@ -128,6 +128,23 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
     .music-header-content p {
       margin-bottom: 0.45rem;
     }
+
+    .music-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .music-btn-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-label-mobile {
+      display: none;
+    }
     /* --- FIN: CSS Ajustado --- */
 
     /* --- Opción de ciclado a la derecha de los botones --- */
@@ -156,6 +173,7 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
       padding: 0;
       margin: 0 auto;
       width: 100%;
+      max-width: 800px;
       flex: 1 1 auto;
       min-height: 90px;
       max-height: none;
@@ -163,9 +181,12 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
       overflow-x: hidden;
       background-color: #e7f5ff;
       border-radius: 6px;
+      scroll-behavior: smooth;
     }
     #playlist li {
-      padding: 0.42rem 0.65rem;
+      padding: 0.4rem 0.65rem;
+      font-size: 0.92rem;
+      line-height: 1.25;
       cursor: pointer;
       background-color: transparent;
     }
@@ -187,6 +208,79 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
       flex-shrink: 0;
       background-color: #e7f5ff;
       border-radius: 5px;
+    }
+
+    /* --- Ajustes exclusivos para teléfonos --- */
+    @media (max-width: 767.98px) {
+      main {
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+      }
+
+      .music-header {
+        gap: 0.65rem;
+        margin-bottom: 0.35rem;
+      }
+
+      .music-header-image img {
+        max-width: 66px;
+      }
+
+      .music-header-content h3 {
+        font-size: 1.15rem;
+        margin-bottom: 0.15rem;
+      }
+
+      .music-header-content p {
+        font-size: 0.8rem;
+        line-height: 1.2;
+        margin-bottom: 0.35rem;
+      }
+
+      .music-actions {
+        gap: 0.35rem;
+      }
+
+      .music-btn-group {
+        width: 100%;
+        gap: 0.35rem;
+      }
+
+      .music-btn-group .btn {
+        flex: 1 1 0;
+        font-size: 0.82rem;
+        padding: 0.38rem 0.45rem;
+        white-space: nowrap;
+      }
+
+      .btn-label-desktop {
+        display: none;
+      }
+
+      .btn-label-mobile {
+        display: inline;
+      }
+
+      .loop-option {
+        margin-left: 0;
+        font-size: 0.84rem;
+      }
+
+      #audio-player {
+        height: 36px;
+        margin: 0.25rem auto 0.35rem auto;
+      }
+
+      #playlist li {
+        padding: 0.34rem 0.55rem;
+        font-size: 0.84rem;
+        line-height: 1.2;
+      }
+
+      #visualizer {
+        height: 46px;
+        margin-top: 0.4rem;
+      }
     }
   </style>
 </head>
@@ -210,10 +304,16 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
         <div class="music-header-content">
             <h3>Música desde tu dispositivo</h3>
             <p>Selecciona canciones MP3 desde tu computadora o memoria USB</p>
-            <div class="d-flex align-items-center flex-wrap gap-2">
+            <div class="music-actions">
                 <input type="file" id="file-input" accept=".mp3" multiple hidden />
-                <button class="btn btn-primary" onclick="document.getElementById('file-input').click()">🎵 Cargar canciones MP3</button>
-                <button class="btn btn-danger" onclick="limpiarLista()">🗑️ Limpiar lista</button>
+                <div class="music-btn-group">
+                    <button type="button" class="btn btn-primary" onclick="document.getElementById('file-input').click()">
+                        🎵 <span class="btn-label-desktop">Cargar canciones MP3</span><span class="btn-label-mobile">Cargar MP3</span>
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="limpiarLista()">
+                        🗑️ <span class="btn-label-desktop">Limpiar lista</span><span class="btn-label-mobile">Limpiar</span>
+                    </button>
+                </div>
                 <label class="loop-option" for="loop-checkbox">
                     <input type="checkbox" id="loop-checkbox" checked />
                     <span>Reproducir lista</span>
@@ -475,11 +575,7 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
       });
       playlist.appendChild(li);
     });
-    marcarActivo();
-    const activeItem = playlist.querySelector("li.active");
-    if (activeItem) {
-      activeItem.scrollIntoView({ block: "nearest" });
-    }
+    marcarActivo(true);
   }
 
   function reproducir(song) {
@@ -528,11 +624,22 @@ sin internet, música local, visualizador musical, mp3 desde usb, audio player h
     guardarEstadoEnLocalStorage(true);
   }
 
-  function marcarActivo() {
+  function marcarActivo(instantScroll = false) {
     const items = playlist.querySelectorAll("li");
+    let activeItem = null;
     items.forEach((li, i) => {
-      li.classList.toggle("active", i === currentIndex);
+      const isActive = i === currentIndex;
+      li.classList.toggle("active", isActive);
+      if (isActive) {
+        activeItem = li;
+      }
     });
+    if (activeItem) {
+      activeItem.scrollIntoView({
+        behavior: instantScroll ? "auto" : "smooth",
+        block: "nearest"
+      });
+    }
   }
 
   async function limpiarLista() {
